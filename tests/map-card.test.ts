@@ -21,8 +21,8 @@ async function scope() {
 }
 
 const graphText = [
-  "f.go exits{value} reads{} writes{fixture.step.set} calls{?,f.wait}",
-  "f.ask exits{value} reads{?} writes{?} calls{}",
+  "f.go exits{value} faults{?} reads{} writes{fixture.step.set} calls{?,f.wait} uses{}",
+  "f.ask exits{value} faults{} reads{?} writes{?} calls{} uses{}",
   "",
   "not a line of the graph",
 ].join("\n");
@@ -142,7 +142,7 @@ test("the card of a state shows its sample, each action with its graph, and each
       },
       {
         head: "Not known",
-        lines: ["tinker.graph shows ? for a call of the server: lagz0ne/tinkered#59"],
+        lines: ["tinker.graph shows ? for a call that it cannot name, such as a bare rpc() const"],
       },
     ],
   });
@@ -170,7 +170,7 @@ test("the card of a state tells an action that goes on from an earlier state, an
     },
     {
       head: "Not known",
-      lines: ["tinker.graph shows ? for a call of the server: lagz0ne/tinkered#59"],
+      lines: ["tinker.graph shows ? for a call that it cannot name, such as a bare rpc() const"],
     },
   ]);
 
@@ -206,7 +206,7 @@ test("the card of a run state names the run, its answer, and the state whose mov
       },
       {
         head: "Not known",
-        lines: ["tinker.graph shows ? for a call of the server: lagz0ne/tinkered#59"],
+        lines: ["tinker.graph shows ? for a call that it cannot name, such as a bare rpc() const"],
       },
     ],
   });

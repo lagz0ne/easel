@@ -18,7 +18,8 @@ export const mapGraph = operation({
   label: "map.graph",
   input: z.string(),
   run: (_, { input }): MapGraph => {
-    const line = /^(\S+) exits\{[^}]*\} reads\{([^}]*)\} writes\{([^}]*)\} calls\{([^}]*)\}$/;
+    const line =
+      /^(\S+) exits\{[^}]*\} faults\{[^}]*\} reads\{([^}]*)\} writes\{([^}]*)\} calls\{([^}]*)\} uses\{[^}]*\}$/;
     return Object.fromEntries(
       input.split("\n").flatMap((text) => {
         const found = line.exec(text.trim());
@@ -52,7 +53,8 @@ export const cardWords = resource({
     const unknownMark = "?";
     const notKnown = "not known";
     const nothing = "nothing";
-    const notKnownNote = "tinker.graph shows ? for a call of the server: lagz0ne/tinkered#59";
+    const notKnownNote =
+      "tinker.graph shows ? for a call that it cannot name, such as a bare rpc() const";
     const fieldMark = ": ";
     const faultWord = "fault";
     const effectsWord = ", effects: ";
