@@ -112,6 +112,32 @@ test("the graph gives the reads, the writes and the calls of each label, and kee
   });
 });
 
+const graphTextOfFormat3 = [
+  "# tinker.graph 3",
+  "access.load exits{value} faults{} reads{access.users.get} writes{access.browserCodes.set,access.logins.set,access.sessions.set,access.setupCode.set,access.users.set} calls{access.newCode,access.readTables,access.warnOwners} uses{?}",
+  "view src/home/home.tsx#Again reads{} runs{home.askAgain}",
+  "hook accessServer#start reads{} writes{} runs{access.checkFile,access.checkMode,access.load} wraps{} uses{}",
+].join("\n");
+
+test("a graph in format 3 gives each op line with its 6 fields, and its header, view and hook lines give no op", async () => {
+  const app = await scope();
+  const graph = app.run(mapGraph, { input: graphTextOfFormat3 });
+
+  expect(graph).toEqual({
+    "access.load": {
+      reads: ["access.users.get"],
+      writes: [
+        "access.browserCodes.set",
+        "access.logins.set",
+        "access.sessions.set",
+        "access.setupCode.set",
+        "access.users.set",
+      ],
+      calls: ["access.newCode", "access.readTables", "access.warnOwners"],
+    },
+  });
+});
+
 test("the card of a state shows its sample, each action with its graph, and each answer in the order of the contract with the state that it leads to", async () => {
   const app = await scope();
   const graph = app.run(mapGraph, { input: graphText });
