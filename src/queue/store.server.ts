@@ -11,7 +11,7 @@ import { firstPageOf, hasPage } from "@/frames/store.server";
 import { agreementRule } from "./agreement.server";
 import { message, messages, request, requests } from "./cells";
 import { maxTries, stateOf } from "./contract";
-import { guardSql, moveSql, moves, movesSql, writtenMove } from "./moves";
+import { guardSql, lapseToWaiting, moveSql, moves, movesSql, writtenMove } from "./moves";
 import { perAddress, perPass } from "./settings";
 
 const referred = `(EXISTS (SELECT 1 FROM queue_requests r WHERE r.canvas = OLD.canvas AND r.frame_id = OLD.id
@@ -524,22 +524,24 @@ export const claimRequest = operation({
   },
 });
 
-const lapseGuard = guardSql.parse({ ...moves.leaseEnd.from, triesBelow: "maxTries" });
+const lapseGuard = guardSql.parse(lapseToWaiting);
+
+const soonestEndSql = `SELECT MIN(claimed_until) AS until FROM queue_requests
+  WHERE (${lapseGuard})
+    AND ($canvas IS NULL OR canvas = $canvas) AND ($n IS NULL OR n = $n)`;
 
 export const soonestEnd = operation({
   label: "queue.soonestEnd",
   input: z.object({ canvas: z.string().nullable(), n: z.number().nullable(), now: z.number() }),
   depends: { connection: bunSqlite.connection },
   run: async ({ connection }, { input }) =>
-    z.object({ until: z.number().nullable() }).parse(
-      connection.db.$client
-        .query(
-          `SELECT MIN(claimed_until) AS until FROM queue_requests
-             WHERE (${lapseGuard})
-               AND ($canvas IS NULL OR canvas = $canvas) AND ($n IS NULL OR n = $n)`,
-        )
-        .get({ $now: input.now, $max: maxTries, $canvas: input.canvas, $n: input.n }),
-    ).until,
+    z
+      .object({ until: z.number().nullable() })
+      .parse(
+        connection.db.$client
+          .query(soonestEndSql)
+          .get({ $now: input.now, $max: maxTries, $canvas: input.canvas, $n: input.n }),
+      ).until,
 });
 
 const tryWrite = z.object({

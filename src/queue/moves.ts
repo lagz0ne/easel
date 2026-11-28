@@ -5,7 +5,8 @@ import { maxOpen } from "./contract";
 
 export type RequestStatus = z.infer<typeof requestStatus>;
 
-const guardSchema = z.object({
+export const guardSchema = z.object({
+  posted: z.literal(false).optional(),
   status: requestStatus.array().readonly().optional(),
   live: z.boolean().optional(),
   holder: z.literal(true).optional(),
@@ -23,17 +24,21 @@ const claimWord = z.enum(["take", "drop", "extend", "lapse"]);
 
 const acceptedWord = z.enum(["who", "nobody"]);
 
+export const setSchema = z.object({
+  status: requestStatus.optional(),
+  tries: triesWord.optional(),
+  claim: claimWord.optional(),
+  acceptedBy: acceptedWord.optional(),
+  queued: z.literal("now").optional(),
+  agreement: z.literal("renew").optional(),
+});
+
+export const moveActor = z.enum(["viewer", "agent", "clock"]);
+
 export type Move = {
-  readonly actor: "viewer" | "agent" | "clock";
+  readonly actor: z.infer<typeof moveActor>;
   readonly from: Guard | readonly Guard[];
-  readonly set: {
-    readonly status?: RequestStatus;
-    readonly tries?: z.infer<typeof triesWord>;
-    readonly claim?: z.infer<typeof claimWord>;
-    readonly acceptedBy?: z.infer<typeof acceptedWord>;
-    readonly queued?: "now";
-    readonly agreement?: "renew";
-  };
+  readonly set: Readonly<z.input<typeof setSchema>>;
 };
 
 export const moveName = z.enum([
@@ -66,7 +71,7 @@ export const holdsRoom = ["open", "asking", "person"] as const satisfies readonl
 export const moves = {
   add: {
     actor: "viewer",
-    from: { room: true },
+    from: { posted: false, room: true },
     set: { status: "open", tries: "zero", queued: "now", agreement: "renew" },
   },
   next: {
@@ -112,6 +117,11 @@ export const moves = {
   leaseEnd: { actor: "clock", from: inWork, set: { claim: "lapse" } },
 } as const satisfies MoveTable;
 
+export const lapseToWaiting = {
+  ...moves.leaseEnd.from,
+  triesBelow: moves.next.from.triesBelow,
+} as const satisfies Guard;
+
 const statusIn = requestStatus
   .array()
   .readonly()
@@ -127,37 +137,86 @@ const liveTerm = {
   notLive: "(claimed_until IS NULL OR claimed_until <= $now)",
 } as const;
 
-const flagWord = z.enum(["holder", "triesBelow", "accepted", "room", "agreed"]);
+export const guardWord = guardSchema.keyof();
 
-const flagTerm = {
-  holder: "claim_digest = $digest AND claimed_until > $now",
-  triesBelow: "tries < $max",
-  accepted: "accepted_by IS NULL",
-  room: `(${openCount}) < ${maxOpen}`,
-  agreed: "(agreed_at IS NOT NULL OR $open = 1)",
-} as const satisfies Record<z.infer<typeof flagWord>, string>;
+export type GuardWord = z.infer<typeof guardWord>;
 
-const termsOf = guardSchema.transform((guard) => [
-  ...[guard.status]
-    .filter((status) => status !== undefined)
-    .map((status) => statusIn.parse(status)),
-  ...[guard.live]
-    .filter((live) => live !== undefined)
-    .map((live) => liveTerm[live ? "live" : "notLive"]),
-  ...flagWord.options.filter((word) => guard[word] !== undefined).map((word) => flagTerm[word]),
+const sqlSide = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("where"), term: z.string() }),
+  z.object({ kind: z.literal("newRow"), reason: z.string() }),
 ]);
 
-export const guardSql = z
-  .union([termsOf.transform((terms) => [terms]), termsOf.array().readonly()])
+export type SqlSide = z.infer<typeof sqlSide>;
+
+const whereTerm = z.string().transform((term): SqlSide => ({ kind: "where", term }));
+
+export const guardWordSql = {
+  posted: guardSchema.shape.posted.unwrap().transform((): SqlSide => ({
+    kind: "newRow",
+    reason: "the INSERT of add makes the row, so no WHERE term tests it",
+  })),
+  status: statusIn.pipe(whereTerm),
+  live: guardSchema.shape.live
+    .unwrap()
+    .transform((live): string => liveTerm[live ? "live" : "notLive"])
+    .pipe(whereTerm),
+  holder: guardSchema.shape.holder
+    .unwrap()
+    .transform(() => "claim_digest = $digest AND claimed_until > $now")
+    .pipe(whereTerm),
+  triesBelow: guardSchema.shape.triesBelow
+    .unwrap()
+    .transform(() => "tries < $max")
+    .pipe(whereTerm),
+  accepted: guardSchema.shape.accepted
+    .unwrap()
+    .transform(() => "accepted_by IS NULL")
+    .pipe(whereTerm),
+  room: guardSchema.shape.room
+    .unwrap()
+    .transform(() => `(${openCount}) < ${maxOpen}`)
+    .pipe(whereTerm),
+  agreed: guardSchema.shape.agreed
+    .unwrap()
+    .transform(() => "(agreed_at IS NOT NULL OR $open = 1)")
+    .pipe(whereTerm),
+} as const satisfies Record<GuardWord, z.ZodType<SqlSide>>;
+
+const sidesOfGuard = guardSchema.transform((guard) =>
+  guardWord.options.flatMap((word) =>
+    guard[word] === undefined ? [] : [guardWordSql[word].parse(guard[word])],
+  ),
+);
+
+const alternativesSql = z.union([
+  sidesOfGuard.transform((sides) => [sides]),
+  sidesOfGuard.array().readonly(),
+]);
+
+const whereOfAlternatives = sqlSide
+  .array()
+  .array()
+  .readonly()
   .transform((alternatives) =>
     alternatives
-      .map((terms) =>
-        alternatives.length > 1 && terms.length > 1
+      .map((sides) => sides.flatMap((side) => (side.kind === "where" ? [side.term] : [])))
+      .map((terms) => {
+        if (terms.length === 0) return "TRUE";
+
+        return alternatives.length > 1 && terms.length > 1
           ? `(${terms.join(" AND ")})`
-          : terms.join(" AND "),
-      )
+          : terms.join(" AND ");
+      })
       .join(" OR "),
   );
+
+export const guardSql = alternativesSql
+  .refine((alternatives) => alternatives.flat().every((side) => side.kind === "where"), {
+    message: "posted is a word of an INSERT: an UPDATE needs a row, so its guard cannot say posted",
+  })
+  .pipe(whereOfAlternatives);
+
+const insertGuardSql = alternativesSql.pipe(whereOfAlternatives);
 
 type Pair = readonly [column: string, value: string];
 
@@ -226,8 +285,12 @@ const setPairs = z
   .pipe(setItem.array())
   .transform((items) => items.flat().concat([["updated", "$now"]]));
 
-const moveSqlOf = z
-  .object({ actor: z.enum(["viewer", "agent", "clock"]), from: guardSql, set: setPairs })
+const moveTexts = z
+  .object({
+    actor: moveActor,
+    from: z.string(),
+    set: z.tuple([z.string(), z.string()]).readonly().array(),
+  })
   .transform(({ from, set }) => ({
     set: set.map(([column, value]) => `${column} = ${value}`).join(", "),
     where: from,
@@ -235,6 +298,21 @@ const moveSqlOf = z
     values: set.map(([, value]) => value).join(", "),
   }));
 
-export const movesSql = z.record(moveName, moveSqlOf);
+const updateSqlOf = z.object({ actor: moveActor, from: guardSql, set: setPairs }).pipe(moveTexts);
+
+const insertSqlOf = z
+  .object({ actor: moveActor, from: insertGuardSql, set: setPairs })
+  .pipe(moveTexts);
+
+const updateMove = writtenMove.exclude(["add"]);
+
+export const movesSql = z
+  .record(moveName, z.unknown())
+  .transform((table) => ({
+    add: table.add,
+    updates: Object.fromEntries(updateMove.options.map((name) => [name, table[name]])),
+  }))
+  .pipe(z.object({ add: insertSqlOf, updates: z.record(updateMove, updateSqlOf) }))
+  .transform(({ add, updates }) => ({ add, ...updates }));
 
 export const moveSql = movesSql.parse(moves);
