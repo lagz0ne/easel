@@ -168,8 +168,8 @@ one checkout.
 - Before the push, run the tests of your change yourself. Use `ship.sh --full` for a risky change:
   it adds `check:plain`, `build`, `bun run smoke` and, for `SPEC*.md` or `docs/statecharts/`,
   `scripts/statecharts.sh --check`.
-- After the push, CI `gates` runs all of these and the speed gate. A red main puts the live site
-  back on the last green commit and opens a `trunk-red` issue. The line stops: only
+- After the push, CI `gates` runs all of these and the speed gate. A red main opens a `trunk-red`
+  issue. The live site stays on the red commit until a fix or a revert is live. The line stops: only
   `ship.sh --fix` (fix forward) or `ship.sh -r <sha>` (revert) ship until it closes. Fix or
   revert within 10 minutes.
 - Before your session ends, check that CI `gates` is green on your last commit or a later one.

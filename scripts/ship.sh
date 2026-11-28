@@ -233,7 +233,7 @@ for attempt in 1 2 3; do
   stage=push
   if SHIP_GATED=1 git push -q origin main 2>/dev/null; then
     result=green
-    log "shipped ${commit:0:7} to origin/main (gate $((SECONDS - t0)) s). It deploys now (deploy.yml, ~45 s); CI gates run after it, and a red one rolls the site back and opens a trunk-red issue."
+    log "shipped ${commit:0:7} to origin/main (gate $((SECONDS - t0)) s). It deploys now (deploy.yml, ~45 s); CI gates run after it, and a red one opens a trunk-red issue. The site stays on the red commit until ship.sh --fix or ship.sh -r."
     find "$(dirname "$run")" -maxdepth 1 -name '2*' -mtime +3 -exec rm -rf {} + 2>/dev/null || true
     exit 0
   fi
