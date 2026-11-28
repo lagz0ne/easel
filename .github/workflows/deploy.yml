@@ -12,7 +12,7 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     concurrency:
       group: deploy-main
       cancel-in-progress: true
@@ -25,7 +25,6 @@ jobs:
       name: production
       url: https://easel.vibea.dev
     env:
-      HOOK: ${{ secrets.DOKPLOY_DEPLOY_HOOK }}
       SITE: https://easel.vibea.dev
       SHA: ${{ github.sha }}
     steps:
@@ -86,20 +85,27 @@ jobs:
             --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
             --label "org.opencontainers.image.revision=$SHA"
           crane tag "$IMAGE:$SHA" latest
-      - name: Call the Dokploy deploy hook
+      - name: The site serves this commit
         run: |
-          if [ -z "$HOOK" ]; then
-            echo "::notice::DOKPLOY_DEPLOY_HOOK is not set: image pushed, deploy skipped."
-            exit 0
-          fi
-          curl -fsS --max-time 30 -X POST "$HOOK" -H 'content-type: application/json' -d '{}'
+          git fetch --quiet origin main
+          deadline=$((SECONDS + 600))
+          live=""
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            live=$(curl -fsS --max-time 10 "$SITE/api/version" | jq -r '.commit // empty' || true)
+            if [ "$live" = "$SHA" ]; then echo "live: commit $live"; exit 0; fi
+            if [ -n "$live" ] && git cat-file -e "$live^{commit}" 2>/dev/null && git merge-base --is-ancestor "$SHA" "$live"; then
+              echo "live: commit $live, which contains $SHA"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$SITE/api/version did not show commit $SHA (or a later commit) in 10 minutes. It shows ${live:-nothing}. Check easel-host on the host."
+          exit 1
 
   live:
     needs: deploy
     runs-on: ubuntu-latest
     timeout-minutes: 6
     env:
-      HOOK: ${{ secrets.DOKPLOY_DEPLOY_HOOK }}
       SITE: https://easel.vibea.dev
       BUILD: ${{ needs.deploy.outputs.build }}
     environment:
@@ -107,7 +113,6 @@ jobs:
       url: https://easel.vibea.dev
     steps:
       - name: The site serves this build
-        if: env.HOOK != ''
         run: |
           for _ in $(seq 300); do
             live=$(curl -fsS --max-time 5 "$SITE/api/version" | jq -r '.build' || true)
@@ -131,7 +136,6 @@ jobs:
       name: production
       url: https://easel.vibea.dev
     env:
-      HOOK: ${{ secrets.DOKPLOY_DEPLOY_HOOK }}
       EASEL_TOKEN: ${{ secrets.EASEL_TOKEN }}
       EASEL_SERVER: https://easel.vibea.dev
       BUILD: ${{ needs.deploy.outputs.build }}
@@ -146,12 +150,12 @@ jobs:
           name: server-${{ github.sha }}
           path: dist
       - name: The live screens of this build on the page Live of product
-        if: env.HOOK != '' && env.EASEL_TOKEN != ''
+        if: env.EASEL_TOKEN != ''
         run: |
           chmod +x dist/server
           bun cmds/live-screens.ts --binary dist/server --build "$BUILD" --commit "$GIT_SHA"
       - name: The map of each screen of src/live/screens.ts on its page of product
-        if: ${{ !cancelled() && env.HOOK != '' && env.EASEL_TOKEN != '' }}
+        if: ${{ !cancelled() && env.EASEL_TOKEN != '' }}
         run: |
           chmod +x dist/server
           bun cmds/map-screens.ts --binary dist/server
