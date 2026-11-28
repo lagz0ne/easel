@@ -10,7 +10,8 @@ import { firstPageOf, hasPage } from "@/frames/store.server";
 
 import { agreementRule } from "./agreement.server";
 import { message, messages, request, requests } from "./cells";
-import { maxOpen, maxTries, stateOf } from "./contract";
+import { maxTries, stateOf } from "./contract";
+import { guardSql, moveSql, moves, movesSql, writtenMove } from "./moves";
 import { perAddress, perPass } from "./settings";
 
 const referred = `(EXISTS (SELECT 1 FROM queue_requests r WHERE r.canvas = OLD.canvas AND r.frame_id = OLD.id
@@ -118,16 +119,9 @@ const messageRow = message.extend({
     .transform((kept) => (kept === null ? null : z.array(z.string()).parse(JSON.parse(kept)))),
 });
 
-const waitingIn = `status = 'open' AND (claimed_until IS NULL OR claimed_until <= $now)
-  AND tries < $max AND ($canvas IS NULL OR canvas = $canvas) AND ($n IS NULL OR n = $n)
-  AND (agreed_at IS NOT NULL OR $open = 1)`;
-
-export const claimSql = `UPDATE queue_requests SET claimed_by = $me, claimed_until = $until,
-  claimed_at = $now, claim_digest = $digest, tries = tries + 1, updated = $now,
-  claim_version = (SELECT f.version FROM frames_frames f
-    WHERE f.canvas = queue_requests.canvas AND f.id = queue_requests.frame_id),
-  claim_kit = (SELECT MAX(version) FROM kit_versions)
-WHERE id = (SELECT id FROM queue_requests WHERE ${waitingIn}
+export const claimSql = `UPDATE queue_requests SET ${moveSql.next.set}
+WHERE id = (SELECT id FROM queue_requests WHERE (${moveSql.next.where})
+  AND ($canvas IS NULL OR canvas = $canvas) AND ($n IS NULL OR n = $n)
   ORDER BY queued_at, canvas, n LIMIT 1)
 RETURNING ${requestColumns}, claim_version AS claimVersion`;
 
@@ -254,8 +248,15 @@ const saveShot = operation({
   },
 });
 
-const openCount =
-  "SELECT COUNT(*) AS open FROM queue_requests WHERE canvas = $canvas AND status IN ('open', 'asking', 'person')";
+const roomSql = `SELECT ${moveSql.add.where} AS room`;
+
+const addSql = `INSERT INTO queue_requests (id, canvas, n, frame_id, version, kit, x, y, page, author, key,
+    created, ${moveSql.add.columns})
+  SELECT $id, $canvas, COALESCE(MAX(n), 0) + 1, $frame, $version,
+    MIN(COALESCE($kit, $past), (SELECT MAX(version) FROM kit_versions)), $x, $y, $page,
+    $author, $key, $now, ${moveSql.add.values}
+  FROM queue_requests WHERE canvas = $canvas
+  RETURNING ${requestColumns}`;
 
 const plainMessage = `INSERT INTO queue_messages (id, canvas, request, kind, sender, text, pick, created)
   VALUES ($id, $canvas, $request, $kind, $from, $text, $option, $now)
@@ -309,37 +310,26 @@ export const saveRequest = operation({
               .query("SELECT 1 FROM frames_frames WHERE canvas = $canvas AND id = $id")
               .get({ ...at, $id: input.frameId }) !== null;
       if (!there) return { kind: "gone" as const };
-      const open = z.object({ open: z.number() }).parse(db.query(openCount).get(at)).open;
-      if (open >= maxOpen) return { kind: "full" as const };
+      const { room } = z.object({ room: z.number() }).parse(db.query(roomSql).get(at));
+      if (room === 0) return { kind: "full" as const };
       if (!shotOnFrame.run({ input: { ...input, db } })) return { kind: "offFrame" as const };
 
       const row = request.parse(
-        db
-          .query(
-            `INSERT INTO queue_requests (id, canvas, n, frame_id, version, kit, x, y, page, author, key,
-               status, tries, queued_at, created, updated, agreed_at, agreed_by)
-             SELECT $id, $canvas, COALESCE(MAX(n), 0) + 1, $frame, $version,
-               MIN(COALESCE($kit, $past), (SELECT MAX(version) FROM kit_versions)), $x, $y, $page,
-               $author, $key,
-               'open', 0, $now, $now, $now, CASE WHEN $person THEN $now END,
-               CASE WHEN $person THEN $author END
-             FROM queue_requests WHERE canvas = $canvas
-             RETURNING ${requestColumns}`,
-          )
-          .get({
-            ...at,
-            $id: input.id,
-            $frame: input.frameId,
-            $version: input.version,
-            $kit: input.kit ?? null,
-            $past: Number.MAX_SAFE_INTEGER,
-            $x: input.x,
-            $y: input.y,
-            $page: page,
-            $author: input.author,
-            $key: input.key,
-            $person: Number(input.person),
-          }),
+        db.query(addSql).get({
+          ...at,
+          $id: input.id,
+          $frame: input.frameId,
+          $version: input.version,
+          $kit: input.kit ?? null,
+          $past: Number.MAX_SAFE_INTEGER,
+          $x: input.x,
+          $y: input.y,
+          $page: page,
+          $author: input.author,
+          $from: input.author,
+          $key: input.key,
+          $person: Number(input.person),
+        }),
       );
       const first = messageRow.parse(
         db.query(plainMessage).get({
@@ -384,41 +374,20 @@ const viewerWrite = z.object({
   now: z.number(),
 });
 
-const viewerSql = {
-  edit: {
-    set: `status = 'open', tries = 0, queued_at = $now, claimed_by = NULL, claimed_until = NULL,
-      claimed_at = NULL, claim_digest = NULL`,
-    where: `(status = 'open' AND (claimed_until IS NULL OR claimed_until <= $now)) OR status = 'person'`,
-  },
-  note: {
-    set: `tries = CASE WHEN status = 'open' AND claimed_until > $now THEN tries ELSE 0 END,
-      status = 'open'`,
-    where: "status IN ('open', 'person')",
-  },
-  answer: { set: "status = 'open', tries = 0", where: "status = 'asking'" },
-  accept: { set: "accepted_by = $from", where: "status = 'resolved' AND accepted_by IS NULL" },
-  reopen: {
-    set: "status = 'open', tries = 0, accepted_by = NULL, queued_at = $now",
-    where: `status = 'resolved' AND (${openCount}) < ${maxOpen}`,
-  },
-  close: {
-    set: `status = 'closed', claimed_by = NULL, claimed_until = NULL, claimed_at = NULL,
-      claim_digest = NULL`,
-    where: "status IN ('open', 'asking', 'person')",
-  },
-} as const;
+export const changeSqlOf = movesSql.transform((sql) =>
+  z.record(viewerWrite.shape.kind, z.string()).parse(
+    Object.fromEntries(
+      viewerWrite.shape.kind.options.map((kind) => [
+        kind,
+        `UPDATE queue_requests SET ${sql[kind].set}
+       WHERE canvas = $canvas AND n = $n AND (${sql[kind].where})
+       RETURNING ${requestColumns}`,
+      ]),
+    ),
+  ),
+);
 
-const newTextAgreement = `, agreed_at = CASE WHEN $person THEN $now END,
-  agreed_by = CASE WHEN $person THEN $from END`;
-
-const setOfWrite = {
-  edit: `${viewerSql.edit.set}${newTextAgreement}`,
-  note: `${viewerSql.note.set}${newTextAgreement}`,
-  answer: `${viewerSql.answer.set}${newTextAgreement}`,
-  accept: viewerSql.accept.set,
-  reopen: `${viewerSql.reopen.set}${newTextAgreement}`,
-  close: viewerSql.close.set,
-} as const;
+const changeSql = changeSqlOf.parse(moves);
 
 const missedChange = operation({
   label: "queue.missedChange",
@@ -458,18 +427,11 @@ export const changeRequest = operation({
     const at = { $canvas: input.canvas, $now: input.now, $n: input.n };
 
     const answer = db.transaction(() => {
-      const sql = viewerSql[input.kind];
-      const changed = db
-        .query(
-          `UPDATE queue_requests SET ${setOfWrite[input.kind]}, updated = $now
-           WHERE canvas = $canvas AND n = $n AND (${sql.where})
-           RETURNING ${requestColumns}`,
-        )
-        .get({
-          ...at,
-          $from: input.from,
-          $person: Number(input.person),
-        });
+      const changed = db.query(changeSql[input.kind]).get({
+        ...at,
+        $from: input.from,
+        $person: Number(input.person),
+      });
       if (changed === null) {
         const now = db
           .query(`SELECT ${requestColumns} FROM queue_requests WHERE canvas = $canvas AND n = $n`)
@@ -562,6 +524,8 @@ export const claimRequest = operation({
   },
 });
 
+const lapseGuard = guardSql.parse({ ...moves.leaseEnd.from, triesBelow: "maxTries" });
+
 export const soonestEnd = operation({
   label: "queue.soonestEnd",
   input: z.object({ canvas: z.string().nullable(), n: z.number().nullable(), now: z.number() }),
@@ -571,7 +535,7 @@ export const soonestEnd = operation({
       connection.db.$client
         .query(
           `SELECT MIN(claimed_until) AS until FROM queue_requests
-             WHERE status = 'open' AND claimed_until > $now AND tries < $max
+             WHERE (${lapseGuard})
                AND ($canvas IS NULL OR canvas = $canvas) AND ($n IS NULL OR n = $n)`,
         )
         .get({ $now: input.now, $max: maxTries, $canvas: input.canvas, $n: input.n }),
@@ -599,14 +563,29 @@ const endWrite = z.discriminatedUnion("kind", [
   tryWrite.extend({ kind: z.literal("resolve"), text: z.string(), html: z.string().nullable() }),
 ]);
 
-const endLease = "claimed_by = NULL, claimed_until = NULL, claimed_at = NULL, claim_digest = NULL";
+const endKind = writtenMove.extract(["extend", "release", "decline", "ask", "resolve"]);
 
-const endSql = {
-  extend: "claimed_until = $until",
-  release: `${endLease}, queued_at = $now`,
-  decline: `status = 'person', ${endLease}`,
-  ask: `status = 'asking', ${endLease}`,
-  resolve: `status = 'resolved', ${endLease}`,
+const endSql = z.record(endKind, z.string()).parse(
+  Object.fromEntries(
+    endKind.options.map((kind) => [
+      kind,
+      `UPDATE queue_requests SET ${moveSql[kind].set}
+       WHERE id = $id AND (${moveSql[kind].where})
+       RETURNING ${requestColumns}, claim_version AS claimVersion,
+         (SELECT f.version FROM frames_frames f
+           WHERE f.canvas = queue_requests.canvas AND f.id = queue_requests.frame_id) AS current,
+         COALESCE(claim_kit, 1) AS claimKit, (SELECT MAX(version) FROM kit_versions) AS kitNow`,
+    ]),
+  ),
+);
+
+export const moveStatements = {
+  change: changeSql,
+  end: endSql,
+  claim: claimSql,
+  lapse: lapseGuard,
+  room: roomSql,
+  add: addSql,
 } as const;
 
 const missedTry = operation({
@@ -687,21 +666,12 @@ export const endTry = operation({
     const db = connection.db.$client;
 
     const answer = db.transaction(() => {
-      const changed = db
-        .query(
-          `UPDATE queue_requests SET ${endSql[input.kind]}, updated = $now
-           WHERE id = $id AND status = 'open' AND claim_digest = $digest AND claimed_until > $now
-           RETURNING ${requestColumns}, claim_version AS claimVersion,
-             (SELECT f.version FROM frames_frames f
-               WHERE f.canvas = queue_requests.canvas AND f.id = queue_requests.frame_id) AS current,
-             COALESCE(claim_kit, 1) AS claimKit, (SELECT MAX(version) FROM kit_versions) AS kitNow`,
-        )
-        .get({
-          $id: input.id,
-          $digest: input.digest,
-          $now: input.now,
-          $until: input.kind === "extend" ? input.until : null,
-        });
+      const changed = db.query(endSql[input.kind]).get({
+        $id: input.id,
+        $digest: input.digest,
+        $now: input.now,
+        $until: input.kind === "extend" ? input.until : null,
+      });
       if (changed === null) {
         const now = db
           .query(`SELECT ${requestColumns} FROM queue_requests WHERE id = $id`)
