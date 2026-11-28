@@ -15,7 +15,10 @@
 \* conjuncts before the first primed variable, and its set gives the rest. The guard word posted
 \* gives status = "unposted"; in the SQL, the INSERT of add makes the row, so it gives no term.
 \* The guard words room and agreed (the count of open requests, and the agreement of a person)
-\* have no variable here, so they give no conjunct.
+\* have no variable here, so they give no conjunct. The set words queued and agreement (the
+\* order of the queue, and the agreement of a person) also give no conjunct.
+\* In the code, no agent claims a request with no agreement, so it waits.
+\* The model assumes that each request is agreed.
 
 EXTENDS Naturals
 

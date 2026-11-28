@@ -8,7 +8,9 @@ import {
   moveActor,
   moveName,
   setSchema,
+  setWord,
   type GuardWord,
+  type SetWord,
 } from "./moves";
 
 type MoveName = z.infer<typeof moveName>;
@@ -141,19 +143,44 @@ const acceptedAfter = {
   nobody: "FALSE",
 } as const satisfies Record<NonNullable<SetWords["acceptedBy"]>, string>;
 
+export const setWordTla = {
+  status: setSchema.shape.status
+    .unwrap()
+    .transform((status) => `status' = "${status}"`)
+    .pipe(conjunct),
+  claim: setSchema.shape.claim
+    .unwrap()
+    .transform((claim) => `live' = ${liveAfter[claim]}`)
+    .pipe(conjunct),
+  tries: setSchema.shape.tries
+    .unwrap()
+    .transform((tries) => `tries' = ${triesAfter[tries]}`)
+    .pipe(conjunct),
+  acceptedBy: setSchema.shape.acceptedBy
+    .unwrap()
+    .transform((who) => `accepted' = ${acceptedAfter[who]}`)
+    .pipe(conjunct),
+  queued: setSchema.shape.queued
+    .unwrap()
+    .transform((): TlaSide => ({ kind: "sqlOnly", reason: "the order of the queue" })),
+  agreement: setSchema.shape.agreement
+    .unwrap()
+    .transform((): TlaSide => ({ kind: "sqlOnly", reason: "the agreement of a person" })),
+} as const satisfies Record<SetWord, z.ZodType<TlaSide>>;
+
+const modelVariables = ["status", "live", "tries", "accepted"] as const;
+
 const setTla = setSchema.transform((set) => {
-  const primed: readonly (readonly [variable: string, value: string | undefined])[] = [
-    ["status", set.status === undefined ? undefined : `"${set.status}"`],
-    ["live", set.claim === undefined ? undefined : liveAfter[set.claim]],
-    ["tries", set.tries === undefined ? undefined : triesAfter[set.tries]],
-    ["accepted", set.acceptedBy === undefined ? undefined : acceptedAfter[set.acceptedBy]],
-  ];
-  const kept = primed.flatMap(([variable, value]) => (value === undefined ? [variable] : []));
+  const primed = setWord.options.flatMap((word) => {
+    const side = set[word] === undefined ? undefined : setWordTla[word].parse(set[word]);
+    return side?.kind === "conjunct" ? [side.conjunct] : [];
+  });
+  const kept = modelVariables.filter(
+    (variable) => !primed.some((term) => term.startsWith(`${variable}' = `)),
+  );
 
   return [
-    ...primed.flatMap(([variable, value]) =>
-      value === undefined ? [] : [`${variable}' = ${value}`],
-    ),
+    ...primed,
     ...(kept.length === 0
       ? []
       : [`UNCHANGED ${kept.length === 1 ? kept.join("") : `<<${kept.join(", ")}>>`}`]),
@@ -276,7 +303,10 @@ export const requestTla = z.record(moveName, moveTla).transform((table) => {
 \* conjuncts before the first primed variable, and its set gives the rest. The guard word posted
 \* gives status = "unposted"; in the SQL, the INSERT of add makes the row, so it gives no term.
 \* The guard words room and agreed (the count of open requests, and the agreement of a person)
-\* have no variable here, so they give no conjunct.`,
+\* have no variable here, so they give no conjunct. The set words queued and agreement (the
+\* order of the queue, and the agreement of a person) also give no conjunct.
+\* In the code, no agent claims a request with no agreement, so it waits.
+\* The model assumes that each request is agreed.`,
     top,
     ...named.map((move) =>
       [

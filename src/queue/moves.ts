@@ -26,12 +26,16 @@ const acceptedWord = z.enum(["who", "nobody"]);
 
 export const setSchema = z.object({
   status: requestStatus.optional(),
-  tries: triesWord.optional(),
   claim: claimWord.optional(),
+  tries: triesWord.optional(),
   acceptedBy: acceptedWord.optional(),
   queued: z.literal("now").optional(),
   agreement: z.literal("renew").optional(),
 });
+
+export const setWord = setSchema.keyof();
+
+export type SetWord = z.infer<typeof setWord>;
 
 export const moveActor = z.enum(["viewer", "agent", "clock"]);
 
@@ -258,25 +262,24 @@ const acceptedValue = {
   nobody: "NULL",
 } as const satisfies Record<z.infer<typeof acceptedWord>, string>;
 
+export const setWordSql = {
+  status: requestStatus.transform((status): readonly Pair[] => [["status", `'${status}'`]]),
+  claim: claimWord.transform((claim): readonly Pair[] => claimPairs[claim]),
+  tries: triesWord.transform((tries): readonly Pair[] => [["tries", triesValue[tries]]]),
+  acceptedBy: acceptedWord.transform((who): readonly Pair[] => [
+    ["accepted_by", acceptedValue[who]],
+  ]),
+  queued: z.literal("now").transform((): readonly Pair[] => [["queued_at", "$now"]]),
+  agreement: z.literal("renew").transform((): readonly Pair[] => agreementPairs),
+} as const satisfies Record<SetWord, z.ZodType<readonly Pair[]>>;
+
 const setItem = z.union([
-  z
-    .tuple([z.literal("status"), requestStatus])
-    .transform(([, status]): readonly Pair[] => [["status", `'${status}'`]]),
-  z
-    .tuple([z.literal("tries"), triesWord])
-    .transform(([, tries]): readonly Pair[] => [["tries", triesValue[tries]]]),
-  z
-    .tuple([z.literal("claim"), claimWord])
-    .transform(([, claim]): readonly Pair[] => claimPairs[claim]),
-  z
-    .tuple([z.literal("acceptedBy"), acceptedWord])
-    .transform(([, who]): readonly Pair[] => [["accepted_by", acceptedValue[who]]]),
-  z
-    .tuple([z.literal("queued"), z.literal("now")])
-    .transform((): readonly Pair[] => [["queued_at", "$now"]]),
-  z
-    .tuple([z.literal("agreement"), z.literal("renew")])
-    .transform((): readonly Pair[] => agreementPairs),
+  z.tuple([z.literal("status"), setWordSql.status]).transform(([, pairs]) => pairs),
+  z.tuple([z.literal("tries"), setWordSql.tries]).transform(([, pairs]) => pairs),
+  z.tuple([z.literal("claim"), setWordSql.claim]).transform(([, pairs]) => pairs),
+  z.tuple([z.literal("acceptedBy"), setWordSql.acceptedBy]).transform(([, pairs]) => pairs),
+  z.tuple([z.literal("queued"), setWordSql.queued]).transform(([, pairs]) => pairs),
+  z.tuple([z.literal("agreement"), setWordSql.agreement]).transform(([, pairs]) => pairs),
 ]);
 
 const setPairs = z

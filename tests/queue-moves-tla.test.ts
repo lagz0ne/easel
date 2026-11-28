@@ -3,8 +3,17 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vite-plus/test";
 import { z } from "zod";
 
-import { guardSchema, guardWord, guardWordSql, moves, movesSql } from "@/queue/moves";
-import { guardWordTla, requestTla } from "@/queue/moves-tla";
+import {
+  guardSchema,
+  guardWord,
+  guardWordSql,
+  moves,
+  movesSql,
+  setSchema,
+  setWord,
+  setWordSql,
+} from "@/queue/moves";
+import { guardWordTla, requestTla, setWordTla } from "@/queue/moves-tla";
 
 const checkedIn = readFileSync(
   new URL("../docs/statecharts/models/request/Request.tla", import.meta.url),
@@ -93,6 +102,36 @@ test("each guard word of the table has a defined SQL side and a defined TLA+ sid
       tla: side.word === "room" || side.word === "agreed" ? "sqlOnly" : "conjunct",
     });
   }
+});
+
+test("each set word of the table has a defined SQL side and a defined TLA+ side", () => {
+  const sides = Object.values(moves).flatMap((move) =>
+    setWord.options.flatMap((word) => {
+      const value = setSchema.parse(move.set)[word];
+      return value === undefined
+        ? []
+        : [
+            {
+              word,
+              sql: setWordSql[word].safeParse(value).success,
+              tla: setWordTla[word].parse(value).kind,
+            },
+          ];
+    }),
+  );
+
+  expect(new Set(sides.map((side) => side.word))).toEqual(new Set(setWord.options));
+  for (const side of sides) {
+    expect(side).toEqual({
+      word: side.word,
+      sql: true,
+      tla: side.word === "queued" || side.word === "agreement" ? "sqlOnly" : "conjunct",
+    });
+  }
+});
+
+test("the header of Request.tla says that the model assumes that each request is agreed", () => {
+  expect(requestTla.parse(moves)).toContain("The model assumes that each request is agreed.");
 });
 
 test("an UPDATE move whose guard says posted is refused; the INSERT of add takes it", () => {
