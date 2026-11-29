@@ -2,41 +2,75 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { z } from "zod";
-
 const dir = process.env.FAKE_EASEL_DIR ?? "";
 const stateFile = join(dir, "state.json");
 
-const state = z
-  .object({
-    n: z.number(),
-    calls: z.array(z.array(z.string())),
-    pages: z.array(z.object({ key: z.string(), name: z.string() })),
-    frames: z.array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        page: z.string().nullable(),
-        version: z.number(),
-        w: z.number(),
-        h: z.number(),
-      }),
-    ),
-    sections: z.array(
-      z.object({
-        key: z.string(),
-        name: z.string(),
-        page: z.string(),
-        gap: z.number(),
-        columns: z.array(z.array(z.string())),
-      }),
-    ),
-  })
-  .parse(
-    existsSync(stateFile)
-      ? JSON.parse(readFileSync(stateFile, "utf8"))
-      : { n: 0, calls: [], pages: [], frames: [], sections: [] },
-  );
+type Page = { key: string; name: string };
+
+type Frame = {
+  id: string;
+  name: string;
+  page: string | null;
+  version: number;
+  w: number;
+  h: number;
+};
+
+type Section = { key: string; name: string; page: string; gap: number; columns: string[][] };
+type State = { n: number; calls: string[][]; pages: Page[]; frames: Frame[]; sections: Section[] };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isString = (value: unknown): value is string => typeof value === "string";
+
+const isNumber = (value: unknown): value is number => typeof value === "number";
+
+const isListOf = <T>(value: unknown, isItem: (item: unknown) => item is T): value is T[] =>
+  Array.isArray(value) && value.every(isItem);
+
+const isStrings = (value: unknown): value is string[] => isListOf(value, isString);
+
+const isPage = (value: unknown): value is Page =>
+  isRecord(value) && isString(value.key) && isString(value.name);
+
+const isFrame = (value: unknown): value is Frame =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.name) &&
+  (value.page === null || isString(value.page)) &&
+  isNumber(value.version) &&
+  isNumber(value.w) &&
+  isNumber(value.h);
+
+const isSection = (value: unknown): value is Section =>
+  isRecord(value) &&
+  isString(value.key) &&
+  isString(value.name) &&
+  isString(value.page) &&
+  isNumber(value.gap) &&
+  isListOf(value.columns, isStrings);
+
+const isState = (value: unknown): value is State =>
+  isRecord(value) &&
+  isNumber(value.n) &&
+  isListOf(value.calls, isStrings) &&
+  isListOf(value.pages, isPage) &&
+  isListOf(value.frames, isFrame) &&
+  isListOf(value.sections, isSection);
+
+const emptyState: State = { n: 0, calls: [], pages: [], frames: [], sections: [] };
+
+const readState = (): State => {
+  if (!existsSync(stateFile)) return emptyState;
+  const read: unknown = JSON.parse(readFileSync(stateFile, "utf8"));
+  if (!isState(read)) {
+    throw new Error(`fake easel: ${stateFile} does not have the shape of a state`);
+  }
+  return read;
+};
+
+const state = readState();
 
 const { positionals, values } = parseArgs({
   args: process.argv.slice(2),
@@ -86,13 +120,11 @@ const columnOf = (id: string) => {
   return null;
 };
 
-type Frame = (typeof state.frames)[number];
-
 const sectionNamed = (page: string, name: string) => {
   const found = state.sections.find((each) => each.page === page && each.name === name);
   if (found) return found;
 
-  const made = { key: next("s"), name, page, gap: 0, columns: [] };
+  const made: Section = { key: next("s"), name, page, gap: 0, columns: [] };
   state.sections.push(made);
   return made;
 };
