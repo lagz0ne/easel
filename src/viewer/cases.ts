@@ -93,18 +93,22 @@ export const caseOnScreen = operation({
   }),
   depends: { caseOverBoard, caseSameValues },
   run: ({ caseOverBoard, caseSameValues }, { input: { board, shown, own, cases } }) => {
+    const hasOwnValues = own !== undefined && Object.keys(own).length > 0;
+
     const clicked = cases.findIndex(
       (one) =>
-        own !== undefined &&
+        hasOwnValues &&
         caseSameValues.run({
           input: { one: caseOverBoard.run({ input: { board: {}, values: one } }), other: own },
         }),
     );
+
     const merged = cases.findIndex((one) =>
       caseSameValues.run({
         input: { one: caseOverBoard.run({ input: { board, values: one } }), other: shown },
       }),
     );
+
     const at = clicked === -1 ? merged : clicked;
     const found = cases[at];
     return found ? { id: found.id, name: found.name, n: at + 1 } : null;

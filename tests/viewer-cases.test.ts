@@ -234,6 +234,34 @@ test("SPEC-cases decision 7: when two cases give the same values over the board,
   expect(onScreen({ locale: "vi" })).toEqual({ id: "dark-empty", name: "dark-empty", n: 2 });
 });
 
+test("SPEC-cases decision 7: a frame with no values of its own is not a click on the case with no values, so the first case with the values on the screen wins", async () => {
+  const scope = await app();
+  const blank = { id: "blank", name: "blank", fixture: null, switches: {} };
+  const dark = { id: "dark", name: "dark", fixture: null, switches: { theme: "dark" } };
+  const onScreen = (
+    cases: Array<typeof blank>,
+    board: Record<string, string>,
+    own: Record<string, string> | undefined,
+  ) => scope.run(caseOnScreen, { input: { board, shown: { ...board, ...own }, own, cases } });
+
+  expect(onScreen([blank, dark], {}, { theme: "dark" })).toEqual({
+    id: "dark",
+    name: "dark",
+    n: 2,
+  });
+  expect(onScreen([dark, blank], { theme: "dark" }, {})).toEqual({
+    id: "dark",
+    name: "dark",
+    n: 1,
+  });
+  expect(onScreen([dark, blank], { theme: "dark" }, undefined)).toEqual({
+    id: "dark",
+    name: "dark",
+    n: 1,
+  });
+  expect(onScreen([dark, blank], {}, {})).toEqual({ id: "blank", name: "blank", n: 2 });
+});
+
 const sourcePlace = {
   page: "home",
   frameId: "src",
