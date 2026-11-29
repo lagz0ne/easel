@@ -382,7 +382,8 @@ test("at most 12 live at rest, the nearest the centre, one per animation frame a
 test("a pan or a zoom changes no live frame and renders no React, until the camera rests", async () => {
   const server = await boot(grid);
   const at = await tab(server);
-  await opened(at, 200);
+  await expect.poll(() => shells().length).toBe(200);
+  await rafs(2);
   pressTimes("Zoom in", 6);
   await rest(at);
   const before = liveIds().toSorted();
@@ -390,20 +391,25 @@ test("a pan or a zoom changes no live frame and renders no React, until the came
   await quiet(at);
   const commits = at.commits.n;
 
+  const moves = 60;
+  const movesPerFrame = 3;
   const hand = grab();
-  const times: number[] = [];
+  const handler: number[] = [];
+  const frame: number[] = [];
   let last = performance.now();
-  for (let i = 0; i < 60; i++) {
+  for (let i = 1; i <= moves; i++) {
     const t0 = performance.now();
     hand.by(-25, -12);
-    times.push(performance.now() - t0);
+    handler.push(performance.now() - t0);
+    expect(liveIds().toSorted(), `move ${i}`).toEqual(before);
+    expectInViewShows();
+    if (i % movesPerFrame) continue;
 
     await rafs(1);
     const now = performance.now();
-    times.push(now - last);
+    frame.push(now - last);
     last = now;
-
-    expect(liveIds().toSorted(), `move ${i}`).toEqual(before);
+    expect(liveIds().toSorted(), `frame after move ${i}`).toEqual(before);
     expectInViewShows();
   }
   hand.release();
@@ -414,11 +420,10 @@ test("a pan or a zoom changes no live frame and renders no React, until the came
   expect(liveIds().toSorted()).toEqual(before);
   expect(at.commits.n - commits).toBe(0);
 
-  const handler = times.filter((_, i) => i % 2 === 0).toSorted((a, b) => a - b);
-  const frame = times.filter((_, i) => i % 2 === 1).toSorted((a, b) => a - b);
-  const p = (list: number[], q: number) => list[Math.floor((list.length - 1) * q)] ?? 0;
+  const p = (list: number[], q: number) =>
+    list.toSorted((a, b) => a - b)[Math.floor((list.length - 1) * q)] ?? 0;
   console.log(
-    `speed: pan, 60 moves: per move ${p(handler, 0.5).toFixed(2)} ms median, ${p(handler, 0.95).toFixed(2)} ms p95; frame time ${p(frame, 0.5).toFixed(1)} ms median, ${p(frame, 0.95).toFixed(1)} ms p95, ${p(frame, 1).toFixed(1)} ms max`,
+    `speed: pan, ${moves} moves, ${movesPerFrame} a frame: per move ${p(handler, 0.5).toFixed(2)} ms median, ${p(handler, 0.95).toFixed(2)} ms p95; frame time ${p(frame, 0.5).toFixed(1)} ms median, ${p(frame, 0.95).toFixed(1)} ms p95, ${p(frame, 1).toFixed(1)} ms max`,
   );
 
   await rest(at);
