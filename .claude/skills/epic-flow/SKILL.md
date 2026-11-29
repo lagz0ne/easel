@@ -75,7 +75,7 @@ one on UI kits and pattern libraries ([prompts.md](prompts.md), B). Name the sou
 the design quiet (`docs/method.md`).
 
 **Step 3. Look before the review.** The maker takes a screenshot of each frame that it changed, and fixes the
-faults that it sees. Add the epic's frames and IDs to `scripts/design-proof.ts` in the same ship.
+faults that it sees. Add the epic's frames and IDs to `src/design-proof/tables.ts` in the same ship.
 
 **Step 4. One review pass:**
 

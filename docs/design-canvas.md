@@ -143,7 +143,7 @@ as a frame.
 4. Compose each screen from the library: layout parts first, then patterns, then primitives. Write
    new CSS only for the page grid. A missing part is made on the library first (see above).
 5. Add the sheet `E<n>.00` and the headers, and put the screens in their groups (see "An epic
-   page"). Add the page key to `EPIC_PAGES` in `scripts/design-proof.ts`
+   page"). Add the page key to `EPIC_PAGES` in `src/design-proof/tables.ts`
    in the same ship. The proof finds the screens (1280 × 800) and the sheets on that page.
 6. Prove the design round by round with `epic-flow`, until each ID is proven.
 
@@ -170,6 +170,6 @@ The E4 fix pass on `zPdfXgdRrQ` ended first (easel-5f, after `0a7e313`).
    are mapped (60 of 60). Then the E4 frames and the `E4 viewer` page on the library were
    deleted. The old HTML and the map of old to new IDs are in
    `~/work/tmp/easel-doop/backup-e4-old/`.
-5. `scripts/design-proof.ts` reads the two canvases, the new system pages and the new E4 IDs, and
+5. `cmds/design-proof.ts` reads the two canvases, the new system pages and the new E4 IDs, and
    checks the tokens (S13). Its trace is the same as before the move.
 6. The guide `easel-system` is on both canvases, with the canvas map.

@@ -63,7 +63,7 @@ product `xFJSTXA-v5`. The rules are in [../design-canvas.md](../design-canvas.md
 
 ## Consequences
 
-- `scripts/design-proof.ts` reads two canvases: the library pages for the mains, the product
+- `cmds/design-proof.ts` reads two canvases: the library pages for the mains, the product
   canvas for the E4 frames. The E4 frame IDs changed once.
 - Doop does not share tokens through a library: a new canvas has none. As in create, the product
   canvas has a copy of the library tokens. The copy can drift, so the proof checks it (S13).

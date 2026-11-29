@@ -85,7 +85,7 @@ Components) are now the level pages of `easel · Design system`; see
 
 - A new component main on the Components page
   is in the proof at once. Its id must go into
-  `COMPONENTS` in `scripts/design-proof.ts`,
+  `COMPONENTS` in `src/design-proof/tables.ts`,
   or its instances fail S7.
 - Doop writes `padding:24px` on the `<body>`
   of a new main. Change it to `var(--e-5)`
