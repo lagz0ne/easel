@@ -13,7 +13,7 @@ import { join } from "node:path";
 
 import { exits } from "@tinkered/cli/test";
 import { createScope } from "@tinkered/core";
-import { afterAll, expect, test } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
 import { liveArgs, liveEnvs } from "@/live/args";
@@ -78,13 +78,23 @@ writeFileSync(
 const said: string[] = [];
 const output = { write: (text: string) => said.push(text) };
 const env = { ...process.env, FAKE_EASEL_DIR: fakeDir };
-const config = { output, binary, writerEnv: env, fixtureEnv: env, kept, warn: true };
+const shortClockWaits = { ...waitDefaults, still: 100, retry: 1_000 };
+
+const config = {
+  output,
+  binary,
+  writerEnv: env,
+  fixtureEnv: env,
+  kept,
+  warn: true,
+  waits: shortClockWaits,
+};
 
 const scope = await createScope({
   capsules: [exits({ file: process.env.TINKER_EXITS }), liveScreens(config)],
 }).ready;
 
-const shortWaits = { ...waitDefaults, pins: 300 };
+const shortWaits = { ...shortClockWaits, pins: 300 };
 
 const strict = await createScope({
   capsules: [
@@ -117,6 +127,8 @@ const requests = screens[0];
 
 const afterName = `${requests.design.name} · live · desktop light`;
 
+const onlyRequestsDesktopLight = { screen: "requests", take: "desktop light" };
+
 test("the args: help, a wrong one, and a run with the writer and the fixture env", () => {
   const base = { root, env: {} };
   expect(liveArgs.parse({ ...base, args: ["--help"] })).toEqual({ kind: "help" });
@@ -148,12 +160,19 @@ test("the args: help, a wrong one, and a run with the writer and the fixture env
   expect(signedIn.warn).toBe(false);
 });
 
-test("a first run puts each take as new, the designs and the status; a second run of the same build puts nothing", async () => {
+const firstRun = async () => {
   said.length = 0;
   const first = await scope.run(liveScreens.liveScreensRun, {
     input: { build: 7, commit: "abc" },
   });
-  const made = linesOf();
+  return { first, made: linesOf() };
+};
+
+let firstRunDone: ReturnType<typeof firstRun> | undefined;
+const stateOfFirstRun = () => (firstRunDone ??= firstRun());
+
+test("a first run puts each take as new, the designs and the status", async () => {
+  const { first, made } = await stateOfFirstRun();
   expect(made.filter((line) => line.includes(": failed"))).toEqual([]);
   expect(first).toMatchObject({ takes: 12, bad: 0 });
   expect(made).toContain("live-screens: requests desktop light: new");
@@ -165,49 +184,63 @@ test("a first run puts each take as new, the designs and the status; a second ru
   expect(names).toContain("Live · status");
   expect(names).toContain(`${requests.design.name} · design`);
   expect(names).toContain(afterName);
+}, 30_000);
 
-  said.length = 0;
-  const versions = framesNow().map((frame) => frame.version);
-  const second = await scope.run(liveScreens.liveScreensRun, {
-    input: { build: 7, commit: "abc" },
-  });
-  expect(linesOf().filter((line) => /: (failed|differs)/.test(line))).toEqual([]);
-  expect(second).toMatchObject({ takes: 12, bad: 0 });
-  expect(linesOf()).toContain("live-screens: requests desktop light: same");
-  expect(linesOf().filter((line) => line.endsWith(": new"))).toEqual([]);
-  const status = framesNow().findIndex((frame) => frame.name === "Live · status");
-  expect(framesNow().map((frame, at) => (at === status ? 0 : frame.version))).toEqual(
-    versions.map((version, at) => (at === status ? 0 : version)),
-  );
-}, 240_000);
+describe("after the first run", () => {
+  beforeAll(async () => {
+    await stateOfFirstRun();
+  }, 30_000);
 
-test("other pixels on the same build say differs and keep both; a newer build moves the After to the Before", async () => {
-  const after = framesNow().find((frame) => frame.name === afterName);
-  writeFileSync(join(fakeDir, "frames", after?.id ?? ""), dot);
+  test("a second run of the same build puts nothing", async () => {
+    said.length = 0;
+    const versions = framesNow().map((frame) => frame.version);
+    const second = await scope.run(liveScreens.liveScreensRun, {
+      input: { build: 7, commit: "abc" },
+    });
 
-  said.length = 0;
-  const only = { screen: "requests", take: "desktop light" };
-  const differs = await scope.run(liveScreens.liveScreensRun, {
-    input: { build: 7, commit: "abc", ...only },
-  });
-  expect(differs).toMatchObject({ takes: 1, bad: 1 });
-  expect(linesOf()).toContain(
-    "live-screens: requests desktop light: differs: a take of the same build has other pixels",
-  );
-  expect(existsSync(join(kept, "easel-live-requests-desktop-light-after.png"))).toBe(true);
+    expect(linesOf().filter((line) => /: (failed|differs)/.test(line))).toEqual([]);
+    expect(second).toMatchObject({ takes: 12, bad: 0 });
+    expect(linesOf()).toContain("live-screens: requests desktop light: same");
+    expect(linesOf().filter((line) => line.endsWith(": new"))).toEqual([]);
 
-  said.length = 0;
-  const next = await scope.run(liveScreens.liveScreensRun, {
-    input: { build: 8, commit: "def", ...only },
-  });
-  expect(next).toMatchObject({ takes: 1, bad: 0 });
-  expect(linesOf()).toContain("live-screens: requests desktop light: next");
-  const names = framesNow().map((frame) => frame.name);
-  expect(names).toContain(`${requests.design.name} · before · desktop light`);
-}, 240_000);
+    const status = framesNow().findIndex((frame) => frame.name === "Live · status");
+    expect(framesNow().map((frame, at) => (at === status ? 0 : frame.version))).toEqual(
+      versions.map((version, at) => (at === status ? 0 : version)),
+    );
+  }, 30_000);
 
-test("a dry run writes the takes and the status and puts nothing; a take that does not come says failed, and a look that easel refuses is not read", async () => {
-  const dry = join(folder, "dry");
+  test("other pixels on the same build say differs and keep both", async () => {
+    const after = framesNow().find((frame) => frame.name === afterName);
+    writeFileSync(join(fakeDir, "frames", after?.id ?? ""), dot);
+
+    said.length = 0;
+    const differs = await scope.run(liveScreens.liveScreensRun, {
+      input: { build: 7, commit: "abc", ...onlyRequestsDesktopLight },
+    });
+    expect(differs).toMatchObject({ takes: 1, bad: 1 });
+    expect(linesOf()).toContain(
+      "live-screens: requests desktop light: differs: a take of the same build has other pixels",
+    );
+    expect(existsSync(join(kept, "easel-live-requests-desktop-light-after.png"))).toBe(true);
+  }, 30_000);
+
+  test("a newer build moves the After to the Before", async () => {
+    said.length = 0;
+    const next = await scope.run(liveScreens.liveScreensRun, {
+      input: { build: 8, commit: "def", ...onlyRequestsDesktopLight },
+    });
+
+    expect(next).toMatchObject({ takes: 1, bad: 0 });
+    expect(linesOf()).toContain("live-screens: requests desktop light: next");
+
+    const names = framesNow().map((frame) => frame.name);
+    expect(names).toContain(`${requests.design.name} · before · desktop light`);
+  }, 30_000);
+});
+
+const dry = join(folder, "dry");
+
+test("a dry run writes the takes and the status and puts nothing", async () => {
   const before = framesNow();
   said.length = 0;
 
@@ -219,11 +252,14 @@ test("a dry run writes the takes and the status and puts nothing; a take that do
   expect(files).toContain("status.html");
   expect(files).toContain("accepted-phone-dark.png");
   expect(framesNow()).toEqual(before);
+}, 30_000);
 
+test("a take that does not come says failed, and a look that easel refuses is not read", async () => {
   said.length = 0;
   const failed = await strict.run(liveScreens.liveScreensRun, {
     input: { build: 9, commit: "abc", dry, screen: "requests", take: "phone light" },
   });
+
   expect(failed).toMatchObject({ takes: 1, bad: 1 });
   expect(
     linesOf().some((line) => line.startsWith("live-screens: requests phone light: failed: ")),
@@ -232,4 +268,4 @@ test("a dry run writes the takes and the status and puts nothing; a take that do
   expect(linesOf()).toContain(
     "live-screens: the look of design-system was not read: no check of the values",
   );
-}, 240_000);
+}, 30_000);

@@ -45,7 +45,12 @@ afterEach(async () => {
   for (const close of closers.splice(0).reverse()) await close();
 });
 
-afterAll(() => collector.stop());
+const transpiled = mkdtempSync(join(tmpdir(), "easel-cmd-transpiled-"));
+
+afterAll(async () => {
+  await collector.stop();
+  rmSync(transpiled, { recursive: true, force: true });
+});
 
 async function serve() {
   const stop = new AbortController();
@@ -86,7 +91,7 @@ const hostsOf = (dir: string) => join(dir, ".config", "easel", "hosts.json");
 function spawn(dir: string, args: string[]) {
   const child = Bun.spawn([process.execPath, "cmds/easel.ts", ...args], {
     cwd: root,
-    env: { HOME: dir, PATH: process.env.PATH ?? "" },
+    env: { HOME: dir, PATH: process.env.PATH ?? "", BUN_RUNTIME_TRANSPILER_CACHE_PATH: transpiled },
     stdout: "pipe",
     stderr: "pipe",
   });

@@ -87,4 +87,4 @@ test("a binary of a broken entry fails with the logs of Bun, and a good entry bu
   expect(built).toMatchObject({ kind: "built" });
   expect(Bun.spawnSync([join(folder, "good")]).stdout.toString()).toBe("hi\n");
   expect(await Bun.file(metafile).exists()).toBe(true);
-}, 120_000);
+}, 15_000);

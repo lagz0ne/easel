@@ -349,11 +349,17 @@ test("the check on easel finds an answer that maps.designed does not have, and a
   const file = join(dir, "maps.designed");
   const lines = readFileSync(join(root, "maps.designed"), "utf8").trimEnd().split("\n");
   const kept = lines.filter((line) => line !== "sign-in: answer browser.wait slow");
-  writeFileSync(file, `${[...kept, "sign-in: state gone"].join("\n")}\n`);
+  const toWrite = join(dir, "maps.write");
+  for (const each of [file, toWrite]) {
+    writeFileSync(each, `${[...kept, "sign-in: state gone"].join("\n")}\n`);
+  }
   const contract = readFileSync(join(root, "src/access/contract.ts"), "utf8").split("\n");
   const waitAt = contract.findIndex((line) => line.includes('"browser.wait":')) + 1;
 
-  const found = await check("--designed", file);
+  const [found, written] = await Promise.all([
+    check("--designed", file),
+    check("--write", "--designed", toWrite),
+  ]);
   expect(found.code).toBe(1);
   expect(found.out).toContain(
     `${file}:${kept.length + 1} map/gone sign-in: state gone: in maps.designed, not in the code.`,
@@ -371,9 +377,8 @@ test("the check on easel finds an answer that maps.designed does not have, and a
     ),
   ).toBe(true);
 
-  const written = await check("--write", "--designed", file);
   expect(written.code).toBe(0);
-  expect(readFileSync(file, "utf8")).toBe(readFileSync(join(root, "maps.designed"), "utf8"));
+  expect(readFileSync(toWrite, "utf8")).toBe(readFileSync(join(root, "maps.designed"), "utf8"));
 });
 
 test("a wrong argument exits 64 with the usage text", async () => {

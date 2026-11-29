@@ -282,7 +282,7 @@ test("K11: a stored frame version composes to the same bytes after the make runs
     for (const close of closers.splice(0).reverse()) await close();
     rmSync(dir, { recursive: true, force: true });
   }
-}, 60_000);
+});
 
 test("two orders of puts give each frame the same made CSS, with no class of another frame", async () => {
   const a = `<p class="p-4 text-primary">a</p>`;
@@ -439,7 +439,7 @@ test("the preflight in the kit is the one of the pinned Tailwind, byte for byte"
 
 test(
   "speed: a put with the check and the make stays in the budget, for a usual frame and for 1 MiB",
-  { tags: ["speed"], timeout: 60_000 },
+  { tags: ["speed"], timeout: 15_000 },
   async () => {
     const { srv } = await easel();
     const { putFrame } = await import("@/frames/ops.server");

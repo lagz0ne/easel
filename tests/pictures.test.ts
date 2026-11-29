@@ -1559,7 +1559,7 @@ test("a real Chromium draws an app frame from its runtime: the same pixels as th
   const [drawnApp, drawnHtml] = [await bytes(app.id), await bytes(html.id)];
   expect(sizeOf(drawnApp)).toEqual(size);
   expect(drawnApp).toEqual(drawnHtml);
-}, 60_000);
+}, 20_000);
 
 test("a real Chromium draws a dark ask in the dark color scheme, and a light ask in the light one", async () => {
   const srv = await boot({ chromium: localChromium(), real: true });
@@ -1580,7 +1580,7 @@ test("a real Chromium draws a dark ask in the dark color scheme, and a light ask
   expect(light).toEqual(await bytes(white.id, "light"));
   expect(dark).toEqual(await bytes(black.id, "dark"));
   expect(light).not.toEqual(dark);
-}, 60_000);
+}, 20_000);
 
 async function drawTwentyAfterLook() {
   const chromium = localChromium();
@@ -1616,11 +1616,11 @@ async function drawTwentyAfterLook() {
 
 test("K7: after a change of the look, a real Chromium draws the 20 frames in view in the new kit version, asked all at once as a tab asks", async () => {
   await drawTwentyAfterLook();
-}, 60_000);
+}, 30_000);
 
 test(
   "K7, speed: after a change of the look, a real Chromium draws the 20 frames in view in the new kit version, asked all at once as a tab asks, in well under 10 s and under the 5 s slot wait",
-  { tags: ["speed"], timeout: 60_000 },
+  { tags: ["speed"], timeout: 30_000 },
   async () => {
     expect(await drawTwentyAfterLook()).toBeLessThan(5_000);
   },
@@ -1781,7 +1781,7 @@ test("a request that goes away at once, while its draw starts, gives its slot ba
 
     await until(() => srv.server.resolve(drawSlots).free === framesDefaults.drawsAtOnce);
   }
-}, 60_000);
+}, 30_000);
 
 function webpHasAlpha(b: Uint8Array) {
   const ascii = (from: number, to: number) => String.fromCharCode(...b.slice(from, to));

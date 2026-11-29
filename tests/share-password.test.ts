@@ -602,10 +602,14 @@ test("a server hashes a password with the argon2id cost of Bun: 64 MiB and 2 pas
 
   const hash = await scope.run(hashPassword, { input: pw1 });
   expect(hash).toMatch(/^\$argon2id\$v=19\$m=65536,t=2,p=1\$/);
-  expect(await scope.run(passwordMatches, { input: { password: pw1, hash } })).toBe(true);
-  expect(await scope.run(passwordMatches, { input: { password: pw2, hash } })).toBe(false);
+  const [right, wrong, srv] = await Promise.all([
+    scope.run(passwordMatches, { input: { password: pw1, hash } }),
+    scope.run(passwordMatches, { input: { password: pw2, hash } }),
+    boot(),
+  ]);
+  expect(right).toBe(true);
+  expect(wrong).toBe(false);
 
-  const srv = await boot();
   const low = await srv.server.run(hashPassword, { input: pw1 });
   expect(low).toMatch(/^\$argon2id\$v=19\$m=64,t=1,p=1\$/);
   expect(await scope.run(passwordMatches, { input: { password: pw1, hash: low } })).toBe(true);

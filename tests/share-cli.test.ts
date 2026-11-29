@@ -32,6 +32,8 @@ const tick = (ms = 20) => new Promise((done) => setTimeout(done, ms));
 
 const origin = "https://easel.test";
 
+const testCost = { memoryCost: 64, timeCost: 1 };
+
 const hangingShare = operation({
   label: "test.hangingShare",
   input: framesApi["canvas.share"].input,
@@ -70,7 +72,7 @@ async function boot(share: "real" | "hang" | "broken" | "offSite" = "real") {
       exits({ file: process.env.TINKER_EXITS }),
       bunSqlite({ file: ":memory:" }),
       accessServer({ mode: "approve", origin: null, stdout, trusted: [], durable: false }),
-      framesServer({ stdout }),
+      framesServer({ stdout, passwordCost: testCost }),
       shareServer(),
       access.login({ implement: loginOps }),
       access.user({ implement: userOps, onStart: [user] }),

@@ -1,7 +1,8 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { PGlite } from "@electric-sql/pglite";
 import { bunSql } from "@tinkered/bun/sql";
 import { bunSqlite } from "@tinkered/bun/sqlite";
 import { exits } from "@tinkered/cli/test";
@@ -18,6 +19,21 @@ import * as sqliteOps from "./drizzle/notes-sqlite";
 
 const folder = mkdtempSync(join(tmpdir(), "drizzle-"));
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+const emptyCluster = join(folder, "pglite-initdb");
+const clusters = { made: 0 };
+
+beforeAll(async () => {
+  const initdb = new PGlite(emptyCluster);
+  await initdb.waitReady;
+  await initdb.close();
+}, 30_000);
+
+function copyOfEmptyCluster() {
+  const dataDir = join(folder, `pglite-${++clusters.made}`);
+  cpSync(emptyCluster, dataDir, { recursive: true });
+  return dataDir;
+}
 
 const PG_URL = process.env.PG_URL;
 const pgMigrations = "tests/drizzle/migrations/pg";
@@ -48,7 +64,10 @@ const drivers = [
     name: "Postgres / PGlite",
     skip: false,
     ops: pgOps,
-    capsules: () => [pglite(), drizzlePg({ driver: pglite.connection, migrations: pgMigrations })],
+    capsules: () => [
+      pglite({ dataDir: copyOfEmptyCluster() }),
+      drizzlePg({ driver: pglite.connection, migrations: pgMigrations }),
+    ],
   },
 ];
 
@@ -112,7 +131,7 @@ for (const driver of drivers) {
         },
       });
 
-      await using scope = await createScope({
+      await using _scope = await createScope({
         capsules: [exits({ file: process.env.TINKER_EXITS }), ...driver.capsules(), later] as never,
       }).ready;
 
@@ -137,7 +156,7 @@ test("a forced session close rolls back; a graceful close commits", async () => 
   const app = await createScope({
     capsules: [
       exits({ file: process.env.TINKER_EXITS }),
-      pglite(),
+      pglite({ dataDir: copyOfEmptyCluster() }),
       drizzlePg({ driver: pglite.connection, migrations: pgMigrations }),
     ],
   }).ready;

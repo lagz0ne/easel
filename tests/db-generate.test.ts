@@ -41,7 +41,7 @@ test("dev start writes a migration only when the schema changed", async () => {
     schema(`\n  done: integer("done").notNull().default(0),`),
   );
   expect(generate()).toBe(2);
-}, 60_000);
+}, 30_000);
 
 test("no drizzle config: nothing runs", () => {
   const empty = mkdtempSync(join(import.meta.dirname, ".gen-"));

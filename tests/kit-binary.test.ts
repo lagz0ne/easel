@@ -14,7 +14,7 @@ const root = new URL("..", import.meta.url).pathname;
 test(
   "a compiled binary makes the CSS of a frame and of an app frame, and checks both",
   {
-    timeout: 120_000,
+    timeout: 30_000,
   },
   async () => {
     const dir = await mkdtemp(join(tmpdir(), "easel-kit-binary-"));

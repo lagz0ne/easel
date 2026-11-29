@@ -95,7 +95,7 @@ test("the gate measures each step on the base and on the tree, and a run in its 
   expect(lines.some((line) => line.endsWith("frames drawn  (report only)"))).toBe(true);
   expect(lines).toContain("speed: before easel:open: ");
   expect(lines.at(-2)).toBe("speed: gate green");
-}, 180_000);
+}, 30_000);
 
 test("the server budgets are red when their tests fail, and the run says so with the tail of the tests", async () => {
   const failing = await scopeOf(["sh", "-c", "echo 'speed: one line'; echo boom; exit 1"]);

@@ -36,7 +36,7 @@ const closers: Array<() => unknown> = [];
 
 afterEach(async () => {
   for (const close of closers.splice(0).reverse()) await close();
-}, 90_000);
+}, 30_000);
 
 const pricing = () => Bun.file(new URL("kit/frames/pricing.tsx", import.meta.url)).text();
 
@@ -380,7 +380,7 @@ const parentPage = (html: string, places: readonly PanePlace[] = []) => `<!docty
 
 test(
   "a real Chromium loads one composed app frame in a sandboxed srcdoc iframe; a click runs its operation; close gives closed",
-  { timeout: 60_000 },
+  { timeout: 30_000 },
   async () => {
     const executablePath = localChromium();
     if (executablePath === null) {
@@ -565,7 +565,7 @@ test(
 
 test(
   "a capsule frame in a folder draws in a scope of the kit's capsules, with the locale and the data state of its axes, before load; a refused start shows its kind; a kit message draws it in a new scope; the fixture of its axes fills its cell with the parse of the cell, and a fixture that does not parse refuses the start with FixtureInvalid",
-  { timeout: 90_000 },
+  { timeout: 30_000 },
   async () => {
     const executablePath = localChromium();
     if (executablePath === null) {
@@ -725,7 +725,7 @@ test(
 
 test(
   "kit-matrix: a frame that exports a matrix shows its View once for each value of the switches it names, side by side, each with its label and in its own scope; a value that refuses the start shows its refusal in its own cell only; with dark values in the look, a cell in theme dark shows them and a cell in theme light the light values (SPEC-pieces rule 16)",
-  { timeout: 90_000 },
+  { timeout: 30_000 },
   async () => {
     const executablePath = localChromium();
     if (executablePath === null) {
@@ -865,7 +865,7 @@ test(
 
 test(
   "kit-control-link: each pane of a capsule frame draws in its own scope; it reads the frame's cells live, and changes the frame only with its calls; a new scope of the frame gives each pane a new link",
-  { timeout: 90_000 },
+  { timeout: 30_000 },
   async () => {
     const executablePath = localChromium();
     if (executablePath === null) {

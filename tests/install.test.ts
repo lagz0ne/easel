@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { serve as port } from "@tinkered/bun";
 import { exits } from "@tinkered/cli/test";
 import { createScope, transport } from "@tinkered/core";
 import { afterEach, expect, test } from "vite-plus/test";
@@ -18,6 +19,8 @@ import { afterEach, expect, test } from "vite-plus/test";
 import { release } from "@/release";
 
 type Cmd = typeof import("../cmds/server");
+
+const server: Cmd = await import(new URL("../cmds/server.ts", import.meta.url).href);
 
 const root = new URL("..", import.meta.url).pathname;
 
@@ -233,7 +236,6 @@ test.each(shells)(
 );
 
 test("GET /install.sh on the real server: no sign-in, the script of its build, with the address it was asked at", async () => {
-  const server: Cmd = await import(new URL("../cmds/server.ts", import.meta.url).href);
   const collector = Bun.serve({ port: 0, fetch: () => new Response(null, { status: 204 }) });
   closers.push(() => collector.stop(true));
   const stop = new AbortController();
@@ -256,7 +258,6 @@ test("GET /install.sh on the real server: no sign-in, the script of its build, w
   });
   if (!("resolve" in app)) throw new Error("the server did not start");
   closers.push(async () => (stop.abort(), await app.closed));
-  const { serve: port } = await import("@tinkered/bun");
   const url = app.resolve(port.url).get() ?? new URL("http://localhost:0");
 
   const reply = await fetch(`http://localhost:${url.port}/install.sh`);

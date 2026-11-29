@@ -23,6 +23,8 @@ import { queueServer } from "@/queue/store.server";
 
 const closers: Array<() => unknown> = [];
 
+const testCost = { memoryCost: 64, timeCost: 1 };
+
 afterEach(async () => {
   for (const close of closers.splice(0).reverse()) await close();
 });
@@ -44,7 +46,7 @@ async function boot() {
       exits({ file: process.env.TINKER_EXITS }),
       bunSqlite({ file: ":memory:" }),
       accessServer({ mode: "approve", origin: null, stdout, trusted: [], durable: false }),
-      framesServer({ stdout }),
+      framesServer({ stdout, passwordCost: testCost }),
       shareServer(),
       queueServer({ stdout }),
       access.login({ implement: loginOps }),
