@@ -1,6 +1,11 @@
 # Mission: cases ship 2
 
-Lead: easel-95 (paseo a639d46b, `m: cases ship 2`; started by fdcbcfb9 for the person). Accepted: waiting for the person. Done: open.
+Lead: easel-21 (took over from easel-95 on 2026-11-29; `m: cases ship 2`). Accepted: waiting for the person. Done: open.
+
+## Resumed (2026-11-29)
+
+The hub paused this mission on 2026-11-26 05:43Z. easel-21 resumed it on 2026-11-29. The top waits
+for the accept of the person and the pick A or B. No build started.
 
 ## Mission
 
@@ -90,7 +95,9 @@ The look is agreed: the mocks `users list · Stack` (c303ce3ce92e) and `users li
 Each task lands green with `scripts/ship.sh`. One worker writes one task, on its paths. A new
 constant of the viewer is a tag with its default in `src/viewer/settings.ts`, in the depends of
 the unit that reads it (tinker-packages 7f, 82d93ce). A new constant of `src/frames` goes the same
-way in `src/frames/settings.ts`, after a message to fast open.
+way in `src/frames/settings.ts`, after a message to fast open. Each test or check runs only
+through `offload`, one run at a time, with `--timeout` for a short check and a wait of 600 s or
+more (the hub, 2026-11-26). Each worker gets this rule.
 
 - [ ] **T0 · The model.** A TLA+ model and its chart `viewer-cases`: the view of each group for
       each tab, the case on the screen, and the frame of a new request. Invariants: no box moves;
@@ -106,7 +113,9 @@ way in `src/frames/settings.ts`, after a message to fast open.
   - Verify: the browser test of the views, then `bun run smoke`.
 - [ ] **T3 · The section `Cases`.** The rows, the counts of open requests, the click that gives
       the frame values, the marked row. Also `Use the board` and the first draw of a case frame.
-  - Verify: the browser test of the section, then `check:plain`.
+  - Verify: the browser test of the section, then `check:plain`. The 2 dark tests of
+    `tests/browser/viewer-cases.test.tsx` fail under load now (tests under load, 3 of 3 at load
+    30 to 43); after T3, tell its lead to run them under load again.
 - [ ] **T4 · A request in the stack view.** The draft goes on the case frame of the case on the
       screen; the form text for values that are no case.
   - Verify: the browser test of the request, then `bun run smoke`.
