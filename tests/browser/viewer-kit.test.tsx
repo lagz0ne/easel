@@ -15,6 +15,8 @@ import { compose } from "@/kit/compose";
 import { type TeamTexts, teamTexts } from "@/kit/texts";
 import { Canvas } from "@/viewer/canvas";
 
+import { lateHellos, latestAnswer, twiceEachHello } from "./forced-order";
+
 const canvas = "home";
 const restMs = 120;
 
@@ -299,24 +301,12 @@ const colorOf = async (id: string) => (await answerOf(id))?.color ?? "";
 const drawnOf = async (id: string) => (await answerOf(id))?.me ?? -1;
 const winOf = (id: string) => docOf(id)?.contentWindow ?? null;
 
-const answers = new Map<number, Probe>();
-
-addEventListener("message", (event: MessageEvent) => {
-  const read = probeAnswer.safeParse(event.data);
-  if (read.success) answers.set(read.data.probe, read.data);
-});
-
-function asker(id: string) {
-  const mine: number[] = [];
-  const latest = () =>
-    mine.map((asked) => answers.get(asked)).findLast((answer) => answer !== undefined);
-  return () => {
-    const answer = latest();
-    mine.push(++probes);
-    docOf(id)?.contentWindow?.postMessage({ probe: probes }, "*");
-    return answer;
-  };
-}
+const asker = (id: string) =>
+  latestAnswer(
+    probeAnswer,
+    () => winOf(id),
+    () => ++probes,
+  );
 
 const hello = z.object({ easel: z.literal("hello") });
 
@@ -332,21 +322,6 @@ function hellos() {
   onTestFinished(() => removeEventListener("message", listen, { capture: true }));
 
   return ear;
-}
-
-function twiceEachHello() {
-  const again = (event: MessageEvent) => {
-    if (!event.isTrusted || !hello.safeParse(event.data).success) return;
-    dispatchEvent(new MessageEvent("message", { data: event.data, source: event.source }));
-  };
-  addEventListener("message", again, { capture: true });
-  onTestFinished(() => removeEventListener("message", again, { capture: true }));
-}
-
-function lateHellos(from: Window | null, n: number) {
-  for (let i = 0; i < n; i++) {
-    dispatchEvent(new MessageEvent("message", { data: { easel: "hello" }, source: from }));
-  }
 }
 
 const kitOf = (at: Awaited<ReturnType<typeof tab>>) =>

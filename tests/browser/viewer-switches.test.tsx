@@ -13,6 +13,8 @@ import { frames as frameCells, framesBoard } from "@/frames/contract";
 import { kit as kitCells } from "@/kit/cells";
 import { Canvas } from "@/viewer/canvas";
 
+import { latestAnswer, twiceEachHello } from "./forced-order";
+
 const canvas = "home";
 const restMs = 120;
 const startUrl = location.href;
@@ -232,24 +234,12 @@ async function answerOf(id: string) {
 const colorOf = async (id: string) => (await answerOf(id))?.color ?? "";
 const drawnOf = async (id: string) => (await answerOf(id))?.me ?? -1;
 
-const answers = new Map<number, z.infer<typeof probeAnswer>>();
-
-addEventListener("message", (event: MessageEvent) => {
-  const read = probeAnswer.safeParse(event.data);
-  if (read.success) answers.set(read.data.probe, read.data);
-});
-
-function asker(id: string) {
-  const mine: number[] = [];
-  const latest = () =>
-    mine.map((asked) => answers.get(asked)).findLast((answer) => answer !== undefined);
-  return () => {
-    const answer = latest();
-    mine.push(++probes);
-    docOf(id)?.contentWindow?.postMessage({ probe: probes }, "*");
-    return answer;
-  };
-}
+const asker = (id: string) =>
+  latestAnswer(
+    probeAnswer,
+    () => docOf(id)?.contentWindow,
+    () => ++probes,
+  );
 
 const statesButton = () => page.getByRole("button", { name: "States" });
 const statesMenu = () => page.getByRole("menu", { name: "States" });
@@ -427,17 +417,6 @@ test("X10 board-switch: an app frame that names its fixtures gets the fixture sw
   await chooseFrameState("a", "fixture", "initial");
   await expect.poll(() => colorOf("a")).toBe("{}");
 });
-
-const hello = z.object({ easel: z.literal("hello") });
-
-function twiceEachHello() {
-  const again = (event: MessageEvent) => {
-    if (!event.isTrusted || !hello.safeParse(event.data).success) return;
-    dispatchEvent(new MessageEvent("message", { data: event.data, source: event.source }));
-  };
-  addEventListener("message", again, { capture: true });
-  onTestFinished(() => removeEventListener("message", again, { capture: true }));
-}
 
 test("forced order, X10: each hello of an app frame comes twice in one tick; the offer on its newest port gives the fixture switch, and a pick draws the new document with the fixture", async () => {
   twiceEachHello();

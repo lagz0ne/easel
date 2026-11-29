@@ -14,6 +14,8 @@ import { kit as kitCells } from "@/kit/cells";
 import { type TeamTexts, teamTexts } from "@/kit/texts";
 import { Canvas } from "@/viewer/canvas";
 
+import { latestAnswer, twiceEachHello } from "./forced-order";
+
 const canvas = "words";
 const restMs = 120;
 
@@ -259,4 +261,21 @@ test("an HTML frame with no data-easel-text in en gets no words script; with no 
     .elements()
     .map((button) => button.getAttribute("title") ?? "");
   expect(titles.filter((title) => title.includes("locale"))).toEqual([]);
+});
+
+test("forced order, L13: each hello of an app frame comes twice in one tick; with no vi text in the team, the locales offered on the newest port give the locale pick, and a pick of vi reaches the frame", async () => {
+  twiceEachHello();
+  const at = await tab(
+    await boot([{ id: "a", x: 0, html: "", app: true }], { "plan.name": { en: "Pro plan" } }),
+  );
+  await rested(at, 1);
+
+  await expect.poll(() => statesButton().element().getAttribute("title")).toContain("locale en");
+  await chooseLocale("vi");
+  const ask = latestAnswer(
+    probeAnswer,
+    () => docOf("a")?.contentWindow,
+    () => ++probes,
+  );
+  await expect.poll(() => ask()?.lang).toBe("vi");
 });
