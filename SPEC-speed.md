@@ -188,6 +188,7 @@ export const speedVerdict = operation({
    waits for `gates`. So no ship takes more time, and a noisy run blocks no agent.
    Changed (2026-11-23, later): the deploy does not wait for `gates` now (the user asked for a
    ship that is live in less than a minute). A change over its budget is live until the gate is
-   red, about 3 to 5 minutes; then the job `rollback` of `gates` puts the last green commit live.
+   red, about 3 to 5 minutes. Changed (2026-11-28): no job puts an earlier commit live. The red
+   commit stays live until `scripts/ship.sh --fix` or `scripts/ship.sh -r <sha>` is live.
    Q2 now says this: a slower change is live for 10 minutes at most (the user agreed on
    2026-11-23).

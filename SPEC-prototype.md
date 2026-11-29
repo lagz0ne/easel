@@ -660,8 +660,9 @@ have).
       finding. The badges are the classes `badge badge-success` and `badge badge-warning` of the
       kit, so no look value changes. The job puts the walk and the marks in one run, so the person
       sees the mark beside the Walk button before a walk meets the state (J8).
-    - A finding on `main` turns the CI `gates` red. The live site goes back to the last green
-      commit, and the line stops until the answer is designed or removed.
+    - A finding on `main` turns the CI `gates` red. The red commit stays live, and the line stops
+      until the answer is designed or removed. No job puts an earlier commit live: only
+      `scripts/ship.sh --fix` or `scripts/ship.sh -r <sha>` changes the live commit.
 
 44. **The agent is told by the check, not by a new tool of MCP.** The agent gets the findings
     from `bun run check`, `tinker check`, the log of the CI `gates` and its `trunk-red` issue, and
