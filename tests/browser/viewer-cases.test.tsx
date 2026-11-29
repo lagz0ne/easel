@@ -250,6 +250,7 @@ async function chooseFrameState(id: string, name: string, value: string) {
 
 async function useTheBoardText(id: string, name: string) {
   await frameButton(id).click();
+  await expect.poll(() => frameMenu(id).elements()).toHaveLength(1);
   const item = frameMenu(id).getByRole("menuitemradio", { name: `${name} Use the board` });
   const text = item.element().textContent ?? "";
 
