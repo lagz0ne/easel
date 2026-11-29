@@ -1,7 +1,7 @@
 # Mission: each package of easel runs on Tinker
 
 Lead: 7234a67 (gen 2, took over on 2026-11-29; before: b7c400ba, f45e95a8). Accepted: 2026-11-25, "Accept the top of tasks/tinker-packages.md." The person approved the
-7 steps on 2026-11-25 ("Go ahead with the plan."). Done: open.
+7 steps on 2026-11-25 ("Go ahead with the plan."). Done: 2a2d5b7, 2026-11-29 (build of 2a2d5b7 live; gates, deploy and screens green).
 
 ## Mission
 
@@ -41,24 +41,7 @@ the person, 2026-11-25: packages to primitives, constants to tags, scripts to cm
 
 ## Touching
 
-- Step 6: `cmds/design-proof.ts` (new), `scripts/design-proof.ts` (moved), `src/design-proof/` (new),
-  `tests/design-proof*.test.ts` (new), `package.json` (the line `design:proof` only, ship with `-p`),
-  the lines that name `scripts/design-proof.ts` in `docs/method.md`, `docs/design-canvas.md`,
-  `docs/decisions/design-canvases.md`, `docs/decisions/design-system-look.md`,
-  `SPEC-live-screens.md` and `.claude/skills/epic-flow/SKILL.md`, `tinker.graph` (its new lines only).
-- Step 7b: `src/cli/exit.ts`, `src/cli/frames.ts`, `src/cli/texts.ts`, `src/cli/look.ts`,
-  `src/cli/starts.ts`, `src/cli/cases.ts` (told easel-95), `src/cli/queue.ts`, `src/cli/parts.ts`,
-  `src/cli/index.ts` (the capsule config only), `src/cli/settings.ts` (new), `tests/cli-settings.test.ts` (new),
-  `tests/cli-shot.test.ts`.
-- Step 7e: the files of `src/kit/` and `src/mcp/` with a setting, `src/kit/settings.ts` and
-  `src/mcp/settings.ts` (new), `tests/kit-settings.test.ts` and `tests/mcp-settings.test.ts` (new),
-  `tinker.graph` (the lines `kit.*` and `mcp.*` only). Dark look B freed them (a0503ae).
-
-## Resumed (2026-11-29)
-
-The pause of 2026-11-26 ended. The new lead resumed 6, 7b and 7e from the clones in
-`~/work/tmp/2026-11-26-tp-6-7b/`. `tests/browser/viewer-cases.test.tsx` ("SPEC-cases decision 4") is a known
-flaky test of cases ship 2 (its T3 fixes the cause). A red `check:plain` from that test only is not a fault of this mission.
+- None. The mission is done.
 
 ## Plan
 
@@ -67,13 +50,11 @@ flaky test of cases ship 2 (its T3 fixes the cause). A red `check:plain` from th
 - [x] 3. `map` and `map-check` are cmds. e0e9b7a.
 - [x] 4. `build-binary` is a cmd. 62f955a.
 - [x] 5. `speed`, `map-screens` and `live-screens` are cmds. 3e06548, 0bb8566, f271fb4.
-- [ ] 6. `design-proof` is a cmd: `scripts/design-proof.ts` to `cmds/design-proof.ts`,
-      `package.json` (`design:proof`). Waits: the lead of dark look B (2e4e4b8a, easel-d7) tells me when its `design-proof.ts` ships.
+- [x] 6. `design-proof` is a cmd: `scripts/design-proof.ts` to `cmds/design-proof.ts`,
+      `package.json` (`design:proof`). Tags: `configHome`, `epicsFile`, `output`. 2a2d5b7.
 - [x] 7a. Tags: sign-in (524f731), share links, passwords and pictures (c7b50ee), error sink
       and dispatch (1d60d43).
-- [ ] 7b. Tags: the CLI `shotTries` and `callDeadline`. `src/cli/`. Check: a test in a scope.
-      Waits: `src/cli/look.ts` reads `callDeadline`, and it has uncommitted work of dark look B.
-      Both values go in one ship after that work ships.
+- [x] 7b. Tags: the CLI `shotTries` and `callDeadline`. `src/cli/`. Check: a test in a scope. 926637a.
 - [x] 7c. Tags: `silentAfterMs`, `perPass` and `perAddress` of `src/queue/`. The limits in the
       contracts (`maxRunningLimit`, `maxPerDayLimit`, `maxCause`, `maxChannelCanvases`) are wire
       limits: Not in. 3c82c33.
@@ -82,7 +63,8 @@ flaky test of cases ship 2 (its T3 fixes the cause). A red `check:plain` from th
       `sectionHead` (the viewer draws with it too, so the client and the server must agree),
       `arrangeGap` (it is the stored default of a column), and the wire limit `maxLayoutFindings`.
       f52936d (build 408, gates and deploy green).
-- [ ] 7e. Tags: the values of `src/kit` and `src/mcp`. Dark look B freed the files (a0503ae).
+- [x] 7e. Tags: `kit.textsTries`, `kit.chartWeight`, `kit.copyTrees`, `mcp.codeLife`, `mcp.agentSide`,
+      `mcp.jpegQuality`. Left as they are: the wire limits, `maxMatrixCells` and the 50 ms hello (no server unit reads them). d1eff4d.
 - [x] 7f. Tags: 28 values of the viewer, in `src/viewer/settings.ts`. Left as they are: the
       1500 ms font wait in the iframe script of `paintScript` (it is not a unit), the chunk size of
       `draft.ts`, the steps of the zoom label, the wire limit `maxImageBytes`, and `drop.ts` (it
