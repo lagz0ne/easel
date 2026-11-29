@@ -69,25 +69,45 @@ export const caseGroupOf = operation({
   },
 });
 
+const valueSet = z.record(z.string(), z.string());
+
+export const caseSameValues = operation({
+  label: "viewer.caseSameValues",
+  input: z.object({ one: valueSet, other: valueSet }),
+  run: (_, { input: { one, other } }) => {
+    const entries = Object.entries(one);
+    return (
+      entries.length === Object.keys(other).length &&
+      entries.every(([name, value]) => other[name] === value)
+    );
+  },
+});
+
 export const caseOnScreen = operation({
   label: "viewer.caseOnScreen",
   input: z.object({
-    board: z.record(z.string(), z.string()),
-    shown: z.record(z.string(), z.string()),
+    board: valueSet,
+    shown: valueSet,
+    own: valueSet.optional(),
     cases: z.array(groupCase),
   }),
-  depends: { caseOverBoard },
-  run: ({ caseOverBoard }, { input: { board, shown, cases } }) => {
-    const at = cases.findIndex((one) => {
-      const over = Object.entries(caseOverBoard.run({ input: { board, values: one } }));
-
-      return (
-        over.length === Object.keys(shown).length &&
-        over.every(([name, value]) => shown[name] === value)
-      );
-    });
+  depends: { caseOverBoard, caseSameValues },
+  run: ({ caseOverBoard, caseSameValues }, { input: { board, shown, own, cases } }) => {
+    const clicked = cases.findIndex(
+      (one) =>
+        own !== undefined &&
+        caseSameValues.run({
+          input: { one: caseOverBoard.run({ input: { board: {}, values: one } }), other: own },
+        }),
+    );
+    const merged = cases.findIndex((one) =>
+      caseSameValues.run({
+        input: { one: caseOverBoard.run({ input: { board, values: one } }), other: shown },
+      }),
+    );
+    const at = clicked === -1 ? merged : clicked;
     const found = cases[at];
-    return found ? { name: found.name, n: at + 1 } : null;
+    return found ? { id: found.id, name: found.name, n: at + 1 } : null;
   },
 });
 

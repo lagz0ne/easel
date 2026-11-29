@@ -35,6 +35,7 @@ import {
   resendOnBack,
   slashKey,
 } from "./draft";
+import type { StackPlace } from "./draft";
 import { dropImages, imageDrop, pasteImages } from "./drop";
 import { FindButton, FindList } from "./find-list";
 import { columnOpen, fold } from "./fold";
@@ -994,6 +995,7 @@ function CanvasPage({ canvas, page, opening, signedIn, aim }: PageProps) {
   const at = useResource(stage);
   const drawn = useData(shownFrames({ canvas, page }));
   const stacked = useData(stackedCases({ canvas, page }));
+  const groups = useData(caseStacks({ canvas, page }));
   useData(shellBoxes({ canvas, page }));
   useResource(resendOnBack);
   useResource(escapeKey);
@@ -1010,6 +1012,17 @@ function CanvasPage({ canvas, page, opening, signedIn, aim }: PageProps) {
   useData(openFromLink({ canvas }));
   useData(aimFromLink({ canvas, page }));
   useData(frameFromLink({ canvas, hash: aim }));
+  const stackOfSource = new Map<string | null, { stack: StackPlace }>(
+    groups.flatMap((group) => {
+      if (!group.stacked) return [];
+
+      const caseFrame = list.find((f) => f.id === group.onScreen?.id);
+      const onScreen = caseFrame
+        ? { id: caseFrame.id, name: caseFrame.name, version: caseFrame.version }
+        : null;
+      return [[group.source.id, { stack: { source: group.source.id, onScreen } }] as const];
+    }),
+  );
   if (state?.status === "fault" && ended.safeParse(state.fault.payload).success) return opening;
 
   return (
@@ -1057,7 +1070,7 @@ function CanvasPage({ canvas, page, opening, signedIn, aim }: PageProps) {
                 y: spot.y,
                 box: null,
               };
-          pick.run({ input: { canvas, place } });
+          pick.run({ input: { canvas, place, ...stackOfSource.get(place.frameId) } });
         }}
       >
         {list.length === 0 ? (

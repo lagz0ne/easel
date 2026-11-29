@@ -142,6 +142,16 @@ function TakeButton({ d }: { d: Draft }) {
   );
 }
 
+function NotACaseHint({ d }: { d: Draft }) {
+  if (d.stack?.isCase !== false) return null;
+
+  return (
+    <p className="e-hint">
+      These values are not a case. Keep them as a case to comment on that case.
+    </p>
+  );
+}
+
 function ShotControls({ d }: { d: Draft }) {
   if (d.picking) return <p className="e-hint">Drag a box on the frame. Esc stops.</p>;
 
@@ -207,6 +217,7 @@ export function Composer({ d, lost }: { d: Draft; lost: boolean }) {
             </p>
             <TakeButton d={d} />
           </div>
+          <NotACaseHint d={d} />
           <ShotControls d={d} />
           <Told d={d} />
           <SendingLine busy={busy} />
@@ -337,7 +348,7 @@ function DraftAt({ d, lost }: { d: Draft; lost: boolean }) {
 
   return (
     <>
-      <FrameArea gone={gone} place={d.place} />
+      <FrameArea gone={gone} place={d.place} shownId={d.stack?.source ?? d.place.frameId} />
       <ShotArea d={d} />
       <At x={(box?.x ?? 0) + d.place.x} y={(box?.y ?? 0) + d.place.y}>
         <span className="e-pin" data-draft aria-hidden="true">
@@ -417,20 +428,35 @@ function PickArea({ box }: { box: Area }) {
   );
 }
 
-function FrameArea({ gone, place }: { gone: boolean; place: DraftPlace }) {
+function FrameArea({
+  gone,
+  place,
+  shownId,
+}: {
+  gone: boolean;
+  place: DraftPlace;
+  shownId: string | null;
+}) {
   const box = place.box;
   if (!box) return null;
-  if (!gone) return <Outline place={place} at={box} />;
+  if (!gone) return <Outline place={place} at={box} shownId={shownId} />;
 
   return (
     <div className="e-gone" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />
   );
 }
 
-function Outline({ place, at }: { place: DraftPlace; at: { x: number; y: number } }) {
+function Outline({
+  place,
+  at,
+  shownId,
+}: {
+  place: DraftPlace;
+  at: { x: number; y: number };
+  shownId: string | null;
+}) {
   const part = useData(partBox);
-  const box =
-    part?.id === place.frameId && part.x === place.x && part.y === place.y ? part.box : null;
+  const box = part?.id === shownId && part.x === place.x && part.y === place.y ? part.box : null;
   if (!box) return null;
 
   return (

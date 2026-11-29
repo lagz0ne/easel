@@ -5,7 +5,7 @@ import { makeTestClock, memory } from "@tinkered/core/testing";
 import { ScopeProvider } from "@tinkered/react";
 import { createRoot } from "react-dom/client";
 import { expect, onTestFinished, test } from "vite-plus/test";
-import { page } from "vite-plus/test/browser/context";
+import { page, userEvent } from "vite-plus/test/browser/context";
 import { z } from "zod";
 
 import { frames } from "@/frames";
@@ -15,6 +15,7 @@ import { kit as kitCells } from "@/kit/cells";
 import { queue } from "@/queue";
 import { messages, requests, serverClock } from "@/queue/cells";
 import { Canvas } from "@/viewer/canvas";
+import { drafts } from "@/viewer/draft";
 
 const canvas = "home";
 const restMs = 120;
@@ -727,4 +728,89 @@ test("SPEC-cases decision 4: each draw of a case frame, also its first draw, has
   expect(axesFor("dark-empty")).not.toHaveLength(0);
   expect(new Set(axesFor("many"))).toEqual(new Set([manyAxes("light")]));
   expect(new Set(axesFor("dark-empty"))).toEqual(new Set([darkEmptyAxes]));
+});
+
+const sourceShell = () =>
+  page
+    .getByRole("region", { name: "Frames" })
+    .getByRole("group", { name: "Frame src", exact: true });
+
+const requestBox = () => page.getByRole("textbox", { name: "Request" });
+const notACase = "These values are not a case. Keep them as a case to comment on that case.";
+const spotOnSource = { x: 80, y: 50 };
+
+async function askOnSource() {
+  await page.getByRole("button", { name: "Request", exact: true }).click();
+  await sourceShell().click({ position: spotOnSource });
+  await expect.element(requestBox()).toBeVisible();
+
+  const shell = sourceShell().element().getBoundingClientRect();
+  const scale = 320 / shell.width;
+  return { x: spotOnSource.x * scale, y: spotOnSource.y * scale };
+}
+
+function placeOf(at: Awaited<ReturnType<typeof tab>>) {
+  const d = at.scope.controller(drafts).get();
+  if (d === null) throw new Error("no draft");
+  return d.place;
+}
+
+test("SPEC-cases decision 8: in the stack view, a new request on the source frame with the case many on the screen goes on the case frame many at the same point", async () => {
+  const server = await fourCases(`?cases.${sourceId}=stack`);
+  const at = await tab(server);
+  await rested(at, 1);
+  await openCases(at.host);
+  await rowOf(at.host, "many, 0 open requests").click();
+  await expect.poll(() => axesOf(sourceId), { timeout: 5_000 }).toBe(manyAxes("light"));
+
+  const spot = await askOnSource();
+  const place = placeOf(at);
+  expect(place.frameId).toBe("many");
+  expect(place.frameName).toBe("Frame many");
+  expect(place.version).toBe(1);
+  expect(Math.abs(place.x - spot.x)).toBeLessThan(2);
+  expect(Math.abs(place.y - spot.y)).toBeLessThan(2);
+  const form = requestBox().element().closest(".e-pop")?.textContent ?? "";
+  expect(form).toContain("Frame many");
+  expect(form).not.toContain(notACase);
+});
+
+test("SPEC-cases decision 8: in the stack view, a new request with values that are no case stays on the source frame and the form says so", async () => {
+  const server = await stackedPage(`?fixture=empty&cases.${sourceId}=stack`);
+  const at = await tab(server);
+  await rested(at, 1);
+  await expect.poll(() => headOf(at.host)).toContain("not a case · 2 cases");
+
+  const spot = await askOnSource();
+  const place = placeOf(at);
+  expect(place.frameId).toBe(sourceId);
+  expect(Math.abs(place.x - spot.x)).toBeLessThan(2);
+  expect(Math.abs(place.y - spot.y)).toBeLessThan(2);
+  await expect.element(page.getByText(notACase)).toBeVisible();
+});
+
+test("SPEC-cases decision 8: while a request textbox is open, a click on a row or on Spread changes no value and no view", async () => {
+  const server = await fourCases(`?cases.${sourceId}=stack`);
+  const at = await tab(server);
+  await rested(at, 1);
+  await openCases(at.host);
+  await rowOf(at.host, "many, 0 open requests").click();
+  await expect.poll(() => pressedIn(at.host)).toEqual(["many, 0 open requests"]);
+
+  await askOnSource();
+  await userEvent.type(requestBox(), "Make it bigger");
+  await rowOf(at.host, "dark-empty, 0 open requests").click();
+  const spread = viewButton("Spread").element();
+  if (!(spread instanceof HTMLElement)) throw new Error("the group head has no Spread button");
+  spread.click();
+  await rafs(6);
+
+  await expect.element(requestBox()).toBeVisible();
+  expect(pressedIn(at.host)).toEqual(["many, 0 open requests"]);
+  expect(addressOf("f.src.fixture")).toBe("many");
+  expect(addressOf("f.src.theme")).toBeNull();
+  expect(addressOf(`cases.${sourceId}`)).toBe("stack");
+  expect(shellsIn(at.host)).toBe(1);
+  expect(await axesOf(sourceId)).toBe(manyAxes("light"));
+  expect(placeOf(at).frameId).toBe("many");
 });

@@ -9,6 +9,7 @@ import { fixtureSwitch, initialFixture } from "@/kit/fixtures";
 import { firstLocale } from "@/words/frame-words";
 
 import { caseOverBoard, frameCase } from "./cases";
+import { textboxOpen } from "./draft";
 import { pageParam } from "./pages";
 import { axesPost, offeredAxes, schemeText, themedFrames } from "./stage";
 
@@ -135,8 +136,9 @@ export const picksInAddress = resource({
 export const pickBoard = operation({
   label: "viewer.pickBoard",
   input: z.object({ name: z.string(), value: z.string() }),
-  depends: { picked: switchPicks.controller, now: picksNow({}) },
-  run: ({ picked, now: shown }, { input: { name, value } }) => {
+  depends: { picked: switchPicks.controller, now: picksNow({}), textboxOpen },
+  run: ({ picked, now: shown, textboxOpen }, { input: { name, value } }) => {
+    if (textboxOpen.run()) return;
     const now = shown.get();
     picked.set({ ...now, board: { ...now.board, [name]: value } });
   },
@@ -145,14 +147,17 @@ export const pickBoard = operation({
 export const pickFrame = operation({
   label: "viewer.pickFrame",
   input: z.object({ id: z.string(), name: z.string(), value: z.string().nullable() }),
-  depends: { picked: switchPicks.controller, now: picksNow({}) },
-  run: ({ picked, now: shown }, { input: { id, name, value } }) => {
+  depends: { picked: switchPicks.controller, now: picksNow({}), textboxOpen },
+  run: ({ picked, now: shown, textboxOpen }, { input: { id, name, value } }) => {
+    if (textboxOpen.run()) return;
+
     const now = shown.get();
     const own = Object.fromEntries(
       Object.entries(now.frames[id] ?? {}).filter(([n]) => n !== name),
     );
     const next = value === null ? own : { ...own, [name]: value };
     const frames = Object.fromEntries(Object.entries(now.frames).filter(([key]) => key !== id));
+
     picked.set({ ...now, frames: Object.keys(next).length ? { ...frames, [id]: next } : frames });
   },
 });
@@ -196,8 +201,9 @@ export const caseFramePicks = operation({
 export const pickCase = operation({
   label: "viewer.pickCase",
   input: z.object({ id: z.string(), values: caseValues }),
-  depends: { picked: switchPicks.controller, now: picksNow({}), caseFramePicks },
-  run: ({ picked, now, caseFramePicks }, { input: { id, values } }) => {
+  depends: { picked: switchPicks.controller, now: picksNow({}), caseFramePicks, textboxOpen },
+  run: ({ picked, now, caseFramePicks, textboxOpen }, { input: { id, values } }) => {
+    if (textboxOpen.run()) return;
     picked.set(caseFramePicks.run({ input: { picks: now.get(), id, values } }));
   },
 });
@@ -259,8 +265,9 @@ export const stacksInAddress = resource({
 export const pickView = operation({
   label: "viewer.pickView",
   input: z.object({ id: z.string(), view: z.enum(["spread", stackView]) }),
-  depends: { picked: stackPicks.controller, now: stacksNow({}) },
-  run: ({ picked, now }, { input: { id, view } }) => {
+  depends: { picked: stackPicks.controller, now: stacksNow({}), textboxOpen },
+  run: ({ picked, now, textboxOpen }, { input: { id, view } }) => {
+    if (textboxOpen.run()) return;
     const others = now.get().filter((one) => one !== id);
     picked.set(view === stackView ? [...others, id] : others);
   },

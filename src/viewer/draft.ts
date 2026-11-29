@@ -51,6 +51,7 @@ const draft = z.object({
   shot: draftShot.nullable(),
   picking: z.boolean(),
   told,
+  stack: z.object({ source: z.string(), isCase: z.boolean() }).nullable().optional(),
 });
 
 export type Draft = z.infer<typeof draft>;
@@ -234,22 +235,49 @@ export const escape = operation({
   },
 });
 
+const stackPlace = z.object({
+  source: z.string(),
+  onScreen: z.object({ id: z.string(), name: z.string(), version: z.number() }).nullable(),
+});
+
+export type StackPlace = z.infer<typeof stackPlace>;
+
+export const placeOnCase = operation({
+  label: "viewer.placeOnCase",
+  input: z.object({ place, stack: stackPlace.optional() }),
+  run: (_, { input: { place, stack } }) => {
+    if (!stack) return { place, stack: null };
+
+    const on = stack.onScreen;
+    const isCase = { source: stack.source, isCase: on !== null };
+    if (on === null) return { place, stack: isCase };
+    return {
+      place: { ...place, frameId: on.id, frameName: on.name, version: on.version },
+      stack: isCase,
+    };
+  },
+});
+
 export const pickPlace = operation({
   label: "viewer.pickPlace",
-  input: z.object({ canvas: z.string(), place }),
-  depends: { drafts: drafts.controller, mode: requestMode },
-  run: ({ drafts, mode }, { input, random }) => {
+  input: z.object({ canvas: z.string(), place, stack: stackPlace.optional() }),
+  depends: { drafts: drafts.controller, mode: requestMode, placeOnCase },
+  run: ({ drafts, mode, placeOnCase }, { input, random }) => {
     const now = drafts.get();
     if (!mode || heldDraft.safeParse(now).success) return;
 
+    const { place: there, stack } = placeOnCase.run({
+      input: { place: input.place, stack: input.stack },
+    });
     if (now && now.canvas === input.canvas) {
       const shot = now.shot?.kind === "region" ? null : now.shot;
-      const at = { place: input.place, shot, picking: false };
+      const at = { place: there, stack, shot, picking: false };
       return drafts.set({ ...now, ...at, step: "typing", why: "none" });
     }
     drafts.set({
       canvas: input.canvas,
-      place: input.place,
+      place: there,
+      stack,
       text: "",
       key: random.uuid(),
       step: "typing",
@@ -260,6 +288,12 @@ export const pickPlace = operation({
       told: "none",
     });
   },
+});
+
+export const textboxOpen = operation({
+  label: "viewer.textboxOpen",
+  depends: { drafts },
+  run: ({ drafts }) => drafts !== null,
 });
 
 export const typeText = operation({

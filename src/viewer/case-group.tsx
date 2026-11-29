@@ -33,7 +33,7 @@ export const caseStacks = resource({
 
       const shown = { ...now.board, ...now.frames[id] };
       const onScreen = caseOnScreen.run({
-        input: { board: now.board, shown, cases: group.cases },
+        input: { board: now.board, shown, own: now.frames[id] ?? {}, cases: group.cases },
       });
       const count = group.cases.length;
       const stackLabel = onScreen

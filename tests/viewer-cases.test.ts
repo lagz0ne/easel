@@ -1,9 +1,11 @@
 import { exits } from "@tinkered/cli/test";
 import { createScope } from "@tinkered/core";
+import { preset } from "@tinkered/core/testing";
 import { afterEach, expect, test } from "vite-plus/test";
 
 import { caseGroupOf, caseOnScreen, caseOverBoard } from "@/viewer/cases";
 import type { CaseGroup } from "@/viewer/cases";
+import { drafts, pickPlace, requestMode, textboxOpen } from "@/viewer/draft";
 import {
   caseFirstAxes,
   caseFramePicks,
@@ -95,11 +97,20 @@ test("SPEC-cases decision 7: the case on the screen is the case whose values ove
   const onScreen = (board: Record<string, string>, shown: Record<string, string>) =>
     scope.run(caseOnScreen, { input: { board, shown, cases: groupCases } });
 
-  expect(onScreen({}, { fixture: "many" })).toEqual({ name: "many", n: 1 });
-  expect(onScreen({}, { fixture: "empty", theme: "dark" })).toEqual({ name: "dark-empty", n: 2 });
+  expect(onScreen({}, { fixture: "many" })).toEqual({ id: "many", name: "many", n: 1 });
+  expect(onScreen({}, { fixture: "empty", theme: "dark" })).toEqual({
+    id: "dark-empty",
+    name: "dark-empty",
+    n: 2,
+  });
   expect(onScreen({}, { fixture: "many", theme: "dark" })).toBeNull();
-  expect(onScreen({ fixture: "many" }, { fixture: "many" })).toEqual({ name: "many", n: 1 });
+  expect(onScreen({ fixture: "many" }, { fixture: "many" })).toEqual({
+    id: "many",
+    name: "many",
+    n: 1,
+  });
   expect(onScreen({ fixture: "many" }, { fixture: "many", theme: "dark" })).toEqual({
+    id: "dark",
     name: "dark",
     n: 3,
   });
@@ -111,6 +122,7 @@ test("SPEC-cases decision 7: a case with no fixture is on the screen with the fi
     scope.run(caseOnScreen, { input: { board, shown, cases: groupCases } });
 
   expect(onScreen({ fixture: "initial" }, { fixture: "initial", theme: "dark" })).toEqual({
+    id: "dark",
     name: "dark",
     n: 3,
   });
@@ -196,4 +208,93 @@ test("SPEC-cases decision 4: before its own offer, a frame that is not a case, o
   expect(
     scope.run(caseFirstAxes, { input: { values: { fixture: null, switches: {} } } }),
   ).toBeNull();
+});
+
+const fourCases: CaseGroup["cases"] = [
+  { id: "many", name: "many", fixture: "many", switches: {} },
+  { id: "dark-empty", name: "dark-empty", fixture: "empty", switches: { theme: "dark" } },
+  { id: "empty", name: "empty", fixture: "empty", switches: {} },
+  { id: "dark", name: "dark", fixture: null, switches: { theme: "dark" } },
+];
+
+test("SPEC-cases decision 7: when two cases give the same values over the board, the case whose values the tab picked on the source frame wins", async () => {
+  const scope = await app();
+  const board = { theme: "dark" };
+  const shown = { theme: "dark", fixture: "empty" };
+  const onScreen = (own: Record<string, string> | undefined) =>
+    scope.run(caseOnScreen, { input: { board, shown, own, cases: fourCases } });
+
+  expect(onScreen({ fixture: "empty" })).toEqual({ id: "empty", name: "empty", n: 3 });
+  expect(onScreen({ fixture: "empty", theme: "dark" })).toEqual({
+    id: "dark-empty",
+    name: "dark-empty",
+    n: 2,
+  });
+  expect(onScreen(undefined)).toEqual({ id: "dark-empty", name: "dark-empty", n: 2 });
+  expect(onScreen({ locale: "vi" })).toEqual({ id: "dark-empty", name: "dark-empty", n: 2 });
+});
+
+const sourcePlace = {
+  page: "home",
+  frameId: "src",
+  frameName: "Frame src",
+  version: 4,
+  kit: null,
+  x: 30,
+  y: 40,
+  box: { x: 0, y: 0, w: 320, h: 200 },
+};
+
+async function asking() {
+  const scope = await createScope({
+    capsules: [exits({ file: process.env.TINKER_EXITS })],
+    presets: [preset(requestMode, true)],
+  }).ready;
+  closers.push(() => scope.close());
+  return scope;
+}
+
+test("SPEC-cases decision 8: in the stack view, a new request on the source frame goes on the case frame on the screen, at the same point", async () => {
+  const scope = await asking();
+  const onScreen = { id: "many", name: "Frame many", version: 2 };
+  scope.run(pickPlace, {
+    input: { canvas: "home", place: sourcePlace, stack: { source: "src", onScreen } },
+  });
+
+  const draft = scope.controller(drafts).get();
+  expect(draft?.place).toEqual({
+    ...sourcePlace,
+    frameId: "many",
+    frameName: "Frame many",
+    version: 2,
+  });
+  expect(draft?.stack).toEqual({ source: "src", isCase: true });
+});
+
+test("SPEC-cases decision 8: in the stack view with values that are no case, the request stays on the source frame and the draft says it is no case", async () => {
+  const scope = await asking();
+  scope.run(pickPlace, {
+    input: { canvas: "home", place: sourcePlace, stack: { source: "src", onScreen: null } },
+  });
+
+  const draft = scope.controller(drafts).get();
+  expect(draft?.place).toEqual(sourcePlace);
+  expect(draft?.stack).toEqual({ source: "src", isCase: false });
+});
+
+test("SPEC-cases decision 8: a request out of the stack view keeps its frame and has no stack; a move of the pin in the stack view gives the draft the new case", async () => {
+  const scope = await asking();
+  expect(scope.run(textboxOpen)).toBe(false);
+  scope.run(pickPlace, { input: { canvas: "home", place: sourcePlace } });
+
+  expect(scope.controller(drafts).get()?.place).toEqual(sourcePlace);
+  expect(scope.controller(drafts).get()?.stack).toBeNull();
+  expect(scope.run(textboxOpen)).toBe(true);
+
+  const onScreen = { id: "dark", name: "Frame dark", version: 7 };
+  scope.run(pickPlace, {
+    input: { canvas: "home", place: sourcePlace, stack: { source: "src", onScreen } },
+  });
+  expect(scope.controller(drafts).get()?.place.frameId).toBe("dark");
+  expect(scope.controller(drafts).get()?.stack).toEqual({ source: "src", isCase: true });
 });
