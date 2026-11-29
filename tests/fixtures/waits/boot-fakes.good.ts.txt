@@ -1,0 +1,21 @@
+import { expect, test } from "vite-plus/test";
+
+import { listen } from "./support/ws";
+
+const collector = Bun.serve({ port: 0, fetch: () => new Response(null, { status: 204 }) });
+
+function fakeRelease() {
+  return Bun.serve({ port: 0, fetch: () => new Response("v1") });
+}
+
+test("a fake on port 0 in the process is no boot", async () => {
+  const release = fakeRelease();
+  expect(release.port > 0).toBe(true);
+  await release.stop();
+});
+
+test("a listen of support/ws on port 0 is no boot", async () => {
+  const { bun } = listen(scope, []);
+  await bun.stop();
+  await collector.stop();
+});

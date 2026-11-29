@@ -1,0 +1,8 @@
+import { expect, test } from "vite-plus/test";
+
+const d = 75;
+
+test("a sleep of a variable with a short name waits a fixed time", async () => {
+  await Bun.sleep(d); // finds: fixed-sleep
+  expect(d).toBe(75);
+});

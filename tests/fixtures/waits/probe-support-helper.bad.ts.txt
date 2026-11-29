@@ -1,0 +1,8 @@
+import { expect, test } from "vite-plus/test";
+
+import { openTheBoard } from "./support/probe-support-helper";
+
+test("a helper of 3 statements in support waits a fixed time at its call", async () => {
+  const board = await openTheBoard("/board"); // finds: fixed-sleep
+  expect(board.url).toBe("/board");
+});

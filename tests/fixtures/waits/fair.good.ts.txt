@@ -1,0 +1,44 @@
+import { beforeAll, expect, test } from "vite-plus/test";
+
+import { natsServer } from "./support/nats";
+import { provesNothingIn, until } from "./support/wait";
+
+const bootOfNatsMs = 20_000;
+const quietWindowMs = 100;
+
+let ready = false;
+
+beforeAll(async () => {
+  await natsServer();
+}, bootOfNatsMs);
+
+test("a named quiet window proves that nothing comes", async () => {
+  await provesNothingIn("ready", () => ready, quietWindowMs);
+  expect(ready).toBe(false);
+});
+
+test("until of support/wait waits to the end of the test", async () => {
+  setTimeout(() => {
+    ready = true;
+  }, 10);
+  await until("ready", () => ready, () => String(ready));
+});
+
+test("a poll to the explicit limit of its test is fair", { timeout: 4_000 }, async () => {
+  await expect.poll(() => ready, { timeout: 4_000 }).toBe(true);
+});
+
+test("a deadline poll to the end of its test is fair", { timeout: 4_500 }, async () => {
+  const deadline = Date.now() + 4_500;
+  while (Date.now() < deadline && !ready) await Bun.sleep(10);
+  expect(ready).toBe(true);
+});
+
+test("a process on an explicit limit is fair", { timeout: bootOfNatsMs }, async () => {
+  const child = Bun.spawn(["true"]);
+  await child.exited;
+});
+
+test("a yield of 0 ms is no fixed wait", async () => {
+  for (let at = 0; at < 100; at++) await new Promise((done) => setTimeout(done, 0));
+});

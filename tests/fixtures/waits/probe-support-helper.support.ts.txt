@@ -1,0 +1,5 @@
+export async function openTheBoard(url: string) {
+  const board = { url };
+  await Bun.sleep(100);
+  return board;
+}

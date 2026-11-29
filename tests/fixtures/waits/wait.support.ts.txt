@@ -1,0 +1,17 @@
+export async function provesNothingIn(what: string, happened: () => boolean, windowMs: number) {
+  const end = Date.now() + windowMs;
+  for (;;) {
+    if (happened()) throw new Error(what);
+    const left = end - Date.now();
+    if (left <= 0) return;
+    await Bun.sleep(Math.min(10, left));
+  }
+}
+
+export async function until(what: string, seen: () => boolean, pause: () => Promise<void> = () => Bun.sleep(10)) {
+  while (!seen()) await pause();
+}
+
+export async function settle() {
+  await Bun.sleep(100);
+}

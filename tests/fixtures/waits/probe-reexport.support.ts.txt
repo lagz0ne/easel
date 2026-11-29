@@ -1,0 +1,1 @@
+export { openTheBoard as openTheRoom } from "./probe-support-helper";

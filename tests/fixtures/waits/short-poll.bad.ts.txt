@@ -1,0 +1,48 @@
+import { expect, test, vi } from "vite-plus/test";
+
+let ready = false;
+
+test("a counted poll loop gives up at 200 ms in a test of 5000 ms", async () => {
+  for (let at = 0; at < 20 && !ready; at++) await Bun.sleep(10); // finds: short-poll
+  expect(ready).toBe(true);
+});
+
+test("a deadline poll loop gives up at 500 ms in a test of 5000 ms", async () => {
+  const deadline = Date.now() + 500;
+  while (Date.now() < deadline && !ready) await Bun.sleep(10); // finds: short-poll
+  expect(ready).toBe(true);
+});
+
+test("an expect.poll gives up at 1000 ms in a test of 5000 ms", async () => {
+  await expect.poll(() => ready, { timeout: 1_000 }).toBe(true); // finds: short-poll
+});
+
+test("a vi.waitFor gives up at 500 ms in a test of 5000 ms", async () => {
+  await vi.waitFor(() => expect(ready).toBe(true), 500); // finds: short-poll
+});
+
+test("a race against a sleep gives up at 100 ms in a test of 20000 ms", { timeout: 20_000 }, async () => {
+  const work = new Promise((done) => queueMicrotask(() => done("done")));
+  const first = await Promise.race([work, Bun.sleep(100)]); // finds: short-poll
+  expect(first).toBe("done");
+});
+
+test("an expect.poll of 4000 ms gives up below a test of 5000 ms", async () => {
+  await expect.poll(() => ready, { timeout: 4_000 }).toBe(true); // finds: short-poll
+});
+
+test("an explicit poll of 5000 ms equals the 5 s default of its test", async () => {
+  await expect.poll(() => ready, { timeout: 5_000 }).toBe(true); // finds: short-poll
+});
+
+async function untilReady() {
+  for (let at = 0; at < 100; at++) { // finds: short-poll
+    if (ready) break;
+    await Bun.sleep(20);
+  }
+  return ready;
+}
+
+test("a loop that gives up with no error at 2000 ms is short in a test of 5000 ms", async () => {
+  expect(await untilReady()).toBe(true);
+});

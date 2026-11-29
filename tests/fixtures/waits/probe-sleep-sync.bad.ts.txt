@@ -1,0 +1,5 @@
+import { test } from "vite-plus/test";
+
+test("a Bun.sleepSync waits a fixed time", () => {
+  Bun.sleepSync(50); // finds: fixed-sleep
+});

@@ -1,0 +1,19 @@
+import { describe, expect, test } from "vite-plus/test";
+
+import { natsServer } from "./support/nats";
+
+const slow = { timeout: 30_000 };
+
+let ready = false;
+
+test("a const object gives the limit of a test that boots", slow, async () => {
+  await natsServer();
+  await expect.poll(() => ready, { timeout: 30_000 }).toBe(false);
+});
+
+describe("a const object gives the limit of each test of a describe", slow, () => {
+  test("a test in the describe boots NATS", async () => {
+    await natsServer();
+    expect(ready).toBe(false);
+  });
+});

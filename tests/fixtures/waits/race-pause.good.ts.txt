@@ -1,0 +1,12 @@
+import { expect, test } from "vite-plus/test";
+
+let printed = "";
+
+test("a race in a while loop is the pause of a poll, not its limit", async () => {
+  const done = Promise.resolve();
+  setTimeout(() => {
+    printed = "line\n";
+  }, 10);
+  while (!printed.includes("\n")) await Promise.race([done, Bun.sleep(10)]);
+  expect(printed).toBe("line\n");
+});

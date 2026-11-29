@@ -1,0 +1,15 @@
+import { expect, test } from "vite-plus/test";
+
+let opened = false;
+
+async function openTheCanvas() {
+  const page = { url: "/canvas" };
+  opened = page.url.length > 0;
+  await Bun.sleep(200);
+  return page;
+}
+
+test("a helper with a name and a sleep of 200 ms waits a fixed time at its call", async () => {
+  await openTheCanvas(); // finds: fixed-sleep
+  expect(opened).toBe(true);
+});

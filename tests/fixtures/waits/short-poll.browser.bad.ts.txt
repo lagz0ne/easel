@@ -1,0 +1,11 @@
+import { expect, test } from "vite-plus/test";
+
+let shown = false;
+
+test("an expect.poll of 3000 ms in a browser test of 15000 ms gives up below a quarter", async () => {
+  await expect.poll(() => shown, { timeout: 3_000 }).toBe(true); // finds: short-poll
+});
+
+test("an expect.poll of 4000 ms in a browser test of 15000 ms is fair", async () => {
+  await expect.poll(() => shown, { timeout: 4_000 }).toBe(true);
+});

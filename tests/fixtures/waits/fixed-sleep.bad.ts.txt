@@ -1,0 +1,22 @@
+import { expect, test } from "vite-plus/test";
+
+import { tick } from "./support/queue";
+
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+test("a bare Bun.sleep waits a fixed time", async () => {
+  await Bun.sleep(50); // finds: fixed-sleep
+  expect(1).toBe(1);
+});
+
+test("a setTimeout in a new Promise waits a fixed time", async () => {
+  await new Promise((done) => setTimeout(done, 40)); // finds: fixed-sleep
+});
+
+test("a local sleep helper waits a fixed time", async () => {
+  await sleep(30); // finds: fixed-sleep
+});
+
+test("an imported tick waits its default time", async () => {
+  await tick(); // finds: fixed-sleep
+});

@@ -1,0 +1,23 @@
+import { expect, test } from "vite-plus/test";
+
+import { tick } from "./support/queue";
+import { provesNothingIn } from "./support/wait";
+
+const noMessageWithinMs = 50;
+
+const messages: string[] = [];
+
+test("an unnamed tick before an assertion of absence waits a fixed time", async () => {
+  await tick(); // finds: fixed-sleep
+  expect(messages).toEqual([]);
+});
+
+test("an unnamed sleep before an assertion of absence waits a fixed time", async () => {
+  await Bun.sleep(50); // finds: fixed-sleep
+  expect(messages).toHaveLength(0);
+});
+
+test("a window of provesNothingIn before an assertion of absence is fair", async () => {
+  await provesNothingIn("a message", () => messages.length > 0, noMessageWithinMs);
+  expect(messages).toEqual([]);
+});

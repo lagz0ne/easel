@@ -1,0 +1,5 @@
+import { test } from "vite-plus/test";
+
+test("a setInterval that resolves a promise waits a fixed time", async () => {
+  await new Promise<void>((done) => setInterval(done, 50)); // finds: fixed-sleep
+});

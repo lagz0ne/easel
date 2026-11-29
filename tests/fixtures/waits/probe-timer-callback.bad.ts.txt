@@ -1,0 +1,5 @@
+import { test } from "vite-plus/test";
+
+test("a setTimeout with a callback in a new Promise waits a fixed time", async () => {
+  await new Promise<void>((done) => setTimeout(() => done(), 50)); // finds: fixed-sleep
+});

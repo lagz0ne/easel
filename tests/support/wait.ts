@@ -22,6 +22,26 @@ export function endOfTheWaitOfTheTestThatRuns() {
   return () => (TestRunner.getCurrentTest() ? endOfTheWait() : outsideOfATest);
 }
 
+const pauseInAWindowMs = 10;
+
+export async function provesNothingIn(what: string, happened: () => boolean, windowMs: number) {
+  const end = Date.now() + windowMs;
+
+  for (;;) {
+    if (happened()) {
+      throw new Error(
+        `${what} happened in a window of ${String(windowMs)} ms in which nothing must happen`,
+      );
+    }
+
+    const left = end - Date.now();
+
+    if (left <= 0) return;
+
+    await Bun.sleep(Math.min(pauseInAWindowMs, left));
+  }
+}
+
 export async function until(
   what: string,
   seen: () => boolean,

@@ -1,0 +1,36 @@
+import { beforeAll, expect, test } from "vite-plus/test";
+
+import { natsServer } from "./support/nats";
+
+async function startEcho() {
+  return Bun.spawn(["cat"]);
+}
+
+let echo: Awaited<ReturnType<typeof startEcho>> | undefined;
+
+beforeAll(async () => { // finds: boot-on-default
+  echo = await startEcho();
+});
+
+test("a test that spawns a process on the default limit", () => { // finds: boot-on-default
+  const child = Bun.spawnSync(["true"]);
+  expect(child.exitCode).toBe(0);
+});
+
+test("a test that serves on a real port on the default limit", async () => { // finds: boot-on-default
+  const server = Bun.serve({ port: 4_317, fetch: () => new Response("ok") });
+  await server.stop();
+  expect(echo).toBeDefined();
+});
+
+test("a test that boots NATS through a support helper on the default limit", async () => { // finds: boot-on-default
+  const nats = await natsServer();
+  expect(nats).toBeDefined();
+});
+
+test("a test with a fake on port 0 and a process boots on the default limit", async () => { // finds: boot-on-default
+  const fake = Bun.serve({ port: 0, fetch: () => new Response("ok") });
+  const child = Bun.spawn(["true"]);
+  await child.exited;
+  await fake.stop();
+});

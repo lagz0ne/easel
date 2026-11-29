@@ -1,0 +1,8 @@
+import { expect, test } from "vite-plus/test";
+
+import { openTheRoom } from "./support/probe-reexport";
+
+test("a helper that sleeps behind a re-export waits a fixed time at its call", async () => {
+  const room = await openTheRoom("/room"); // finds: fixed-sleep
+  expect(room.url).toBe("/room");
+});

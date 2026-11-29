@@ -1,0 +1,7 @@
+import { setTimeout as delay } from "node:timers/promises";
+
+import { test } from "vite-plus/test";
+
+test("a setTimeout of node:timers/promises under another name waits a fixed time", async () => {
+  await delay(50); // finds: fixed-sleep
+});

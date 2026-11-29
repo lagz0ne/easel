@@ -1,0 +1,7 @@
+import { test } from "vite-plus/test";
+
+import { page } from "./support/browser";
+
+test("page.waitForTimeout waits a fixed time", async () => {
+  await page.waitForTimeout(200); // finds: fixed-sleep
+});
