@@ -29,7 +29,7 @@ const checkout = `<h1>Your order</h1>
 const plain = "<h1>Your order</h1><p>Pay now</p>";
 
 const appJs = (id: string) =>
-  `const p=document.body.appendChild(document.createElement("p"));p.textContent="Dùng thử | \\u2068No people yet\\u2069";let port=null;const hello=()=>{if(port)return;parent.postMessage({easel:"hello"},"*");setTimeout(hello,50)};addEventListener("message",(e)=>{if(e.source!==parent)return;if(e.ports[0]&&!port){port=e.ports[0];port.postMessage({easel:"axes",locales:["en","vi"],config:{}})}const d=e.data;if(!d||typeof d.probe!=="number")return;const marks=CSS.highlights.get("easel-missing");parent.postMessage({probe:d.probe,id:${JSON.stringify(id)},text:p.textContent,lang:document.documentElement.lang,marked:marks?[...marks].map((r)=>r.toString()):[]},"*")});hello();`;
+  `const p=document.body.appendChild(document.createElement("p"));p.textContent="Dùng thử | \\u2068No people yet\\u2069";let port=null;const hello=()=>{if(port)return;parent.postMessage({easel:"hello"},"*");setTimeout(hello,50)};addEventListener("message",(e)=>{if(e.source!==parent)return;if(e.ports[0]){port?.close();port=e.ports[0];port.postMessage({easel:"axes",locales:["en","vi"],config:{}})}const d=e.data;if(!d||typeof d.probe!=="number")return;const marks=CSS.highlights.get("easel-missing");parent.postMessage({probe:d.probe,id:${JSON.stringify(id)},text:p.textContent,lang:document.documentElement.lang,marked:marks?[...marks].map((r)=>r.toString()):[]},"*")});hello();`;
 
 const noRuntime = { address: "/api/runtime/1/none/", imports: {} };
 

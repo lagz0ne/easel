@@ -23,7 +23,7 @@ const dark = "rgb(18, 18, 18)";
 const look =
   ":root {\n  color-scheme: light dark;\n  --background: light-dark(#fafafa, #121212);\n}\n";
 
-const panedJs = `const pane=document.getElementById("easel-pane");const role=pane?"pane":"frame";let port=null;document.body.style.background="var(--background)";const hello=()=>{if(port)return;parent.postMessage({easel:"hello"},"*");setTimeout(hello,50)};addEventListener("message",(e)=>{if(e.source!==parent)return;if(e.ports[0]&&!port){port=e.ports[0];if(pane){port.postMessage({easel:"size",w:90,h:30})}else{port.postMessage({easel:"axes",locales:[],config:{}});port.postMessage({easel:"panes",places:["right"]})}}const d=e.data;if(d&&typeof d.probe==="number")parent.postMessage({probe:d.probe,role,color:getComputedStyle(document.body).backgroundColor},"*")});hello();`;
+const panedJs = `const pane=document.getElementById("easel-pane");const role=pane?"pane":"frame";let port=null;document.body.style.background="var(--background)";const hello=()=>{if(port)return;parent.postMessage({easel:"hello"},"*");setTimeout(hello,50)};addEventListener("message",(e)=>{if(e.source!==parent)return;if(e.ports[0]){port?.close();port=e.ports[0];if(pane){port.postMessage({easel:"size",w:90,h:30})}else{port.postMessage({easel:"axes",locales:[],config:{}});port.postMessage({easel:"panes",places:["right"]})}}const d=e.data;if(d&&typeof d.probe==="number")parent.postMessage({probe:d.probe,role,color:getComputedStyle(document.body).backgroundColor},"*")});hello();`;
 
 const noRuntime = { address: "/api/runtime/1/none/", imports: {} };
 
