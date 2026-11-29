@@ -51,7 +51,16 @@ const scopeOf = (budgetTests: string[]) =>
   createScope({
     capsules: [
       exits({ file: process.env.TINKER_EXITS }),
-      speed({ root: tree, output, env: process.env, runs: 1, panRuns: 1, panMs: 200, budgetTests }),
+      speed({
+        root: tree,
+        output,
+        env: process.env,
+        runs: 1,
+        panRuns: 1,
+        panMs: 50,
+        settleMs: 0,
+        budgetTests,
+      }),
     ],
   }).ready;
 

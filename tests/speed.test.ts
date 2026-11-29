@@ -7,7 +7,7 @@ import { afterEach, expect, test } from "vite-plus/test";
 
 import { speedFile } from "@/speed/budget";
 import { speed } from "@/speed/run.server";
-import { panRuns, quietLoad, speedRuns } from "@/speed/settings";
+import { panRuns, quietLoad, settleMs, speedRuns } from "@/speed/settings";
 import { rowLine } from "@/speed/steps.server";
 import {
   comparedStat,
@@ -421,6 +421,20 @@ test("a server budget over its time is inconclusive at a high load and red on a 
   expect(step("overTime", 4)).toBe("overBudget");
   expect(step("overBudget", 30)).toBe("overBudget");
   expect(step("inTime", 30)).toBe("inTime");
+});
+
+test("the gate waits 500 ms for the live documents to settle after a zoom and after a pan, and the speed capsule can set that wait", async () => {
+  const gate = await scope();
+  const set = await createScope({
+    capsules: [
+      exits({ file: process.env.TINKER_EXITS }),
+      speed({ root: process.cwd(), output: { write: () => true }, settleMs: 0 }),
+    ],
+  }).ready;
+  closers.push(() => set.close());
+
+  expect(gate.resolve(settleMs)).toBe(500);
+  expect(set.resolve(settleMs)).toBe(0);
 });
 
 test("the server budget tests are over time when they exit 1 with only time errors, and red when they exit with another code", async () => {

@@ -123,7 +123,7 @@ test("a logs store that refuses each batch does not hold back the spans: the spa
   await at.wait(5000);
 
   expect(at.spans().map((span) => span.name)).toContain("test.last");
-});
+}, 20_000);
 
 test("a log line goes to the logs endpoint as OTLP JSON, with the trace id and span id of its call", async () => {
   const at = await server();

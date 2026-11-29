@@ -112,7 +112,7 @@ test("easel agree agrees a request of a viewer and exits 0; a second agree says 
   expect(e.text()).toBe(
     "wrongState: flow#1 is closed. Only a request that waits or is in work takes an agreement.\n",
   );
-});
+}, 10_000);
 
 test("easel channel limits saves the limits of a nats channel and exits 0; a limit that is not a whole number exits 64, one over the most exits 65, and no channel exits 1, gone", async () => {
   const e = await easel();

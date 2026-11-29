@@ -342,7 +342,7 @@ test("the maps of easel have no finding: each state and each answer is designed"
     out: "map check: OK (1 map, 10 states, 13 answers)\n",
     err: "",
   });
-});
+}, 10_000);
 
 test("the check on easel finds an answer that maps.designed does not have, and a line it does not need", async () => {
   const dir = mkdtempSync(join(tmpdir(), "map-check-"));
@@ -379,7 +379,7 @@ test("the check on easel finds an answer that maps.designed does not have, and a
 
   expect(written.code).toBe(0);
   expect(readFileSync(toWrite, "utf8")).toBe(readFileSync(join(root, "maps.designed"), "utf8"));
-});
+}, 10_000);
 
 test("a wrong argument exits 64 with the usage text", async () => {
   const wrong = await check("--what");

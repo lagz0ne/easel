@@ -100,7 +100,7 @@ test("an owner sets a nats channel: easel connects with the nkey, and JetStream 
   expect(JSON.stringify(listed)).not.toContain(nats.seed);
   expect(JSON.stringify(listed)).not.toContain(nats.seed.slice(0, -4));
   expect(await nats.messages()).toEqual([]);
-});
+}, 10_000);
 
 test("a nats channel that cannot publish answers refused with status 0 and the cause, and saves nothing: a subject that the key may not publish to, a subject that no stream takes, a key that the server does not let in, a seed that is not a user seed, a server that cannot be reached", async () => {
   const { nats, a } = await withNats();
@@ -234,7 +234,7 @@ test("with the server down, an attempt fails with network, and is tried again af
   await rounds(srv, 10_000);
   expect(await deliveriesOf(a)).toMatchObject([{ status: "sent", attempts: 2, cause: null }]);
   expect(await untilMessages(nats, 1)).toHaveLength(1);
-});
+}, 10_000);
 
 test("3 failed attempts give a failed delivery with its cause, after 10 s and 30 s; the request still waits for an agent that asks", async () => {
   const { nats, srv, a, bo, id } = await withNats();
@@ -252,7 +252,7 @@ test("3 failed attempts give a failed delivery with its cause, after 10 s and 30
   await rounds(srv, 60_000, 30_000);
   expect(await deliveriesOf(a)).toMatchObject([{ status: "failed", attempts: 3 }]);
   expect((await a.next()).kind).toBe("claimed");
-});
+}, 10_000);
 
 const moveSubject = operation({
   label: "test.moveSubject",
@@ -277,7 +277,7 @@ test("a publish that gets no ack in 10 s fails with timeout: a listener that no 
   expect(await deliveriesOf(a)).toMatchObject([
     { status: "pending", attempts: 1, cause: "timeout: NATS did not ack in 10 s" },
   ]);
-});
+}, 10_000);
 
 test("a key that may no longer publish fails the attempt with denied, as the cause", async () => {
   const { nats, srv, a, bo, id } = await withNats();

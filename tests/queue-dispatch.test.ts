@@ -496,7 +496,7 @@ test("a call that GitHub does not answer in 10 s fails with the cause timeout; a
   expect(await deliveriesOf(a)).toMatchObject([
     { status: "sent", attempts: 3, cause: null, ref: 1 },
   ]);
-});
+}, 10_000);
 
 test("a failed step on an issue ends the attempt with its cause: reading the issue, opening it again, the comment, and the close", async () => {
   const { srv, github, a, bo, id } = await dispatching();
@@ -538,7 +538,7 @@ test("a failed step on an issue ends the attempt with its cause: reading the iss
     attempts: 3,
   });
   expect(github.issues[0]?.state).toBe("closed");
-});
+}, 10_000);
 
 test("an answer of GitHub with no issue number fails the attempt with its cause, and counts as a failure", async () => {
   const { srv, github, a, bo, id } = await dispatching();

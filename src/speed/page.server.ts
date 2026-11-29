@@ -5,7 +5,7 @@ import { chromium } from "playwright";
 import type { Browser, BrowserContext, Page } from "playwright";
 import { z } from "zod";
 
-import { speedViewport } from "./settings";
+import { settleMs, speedViewport } from "./settings";
 
 const page = z.custom<Page>();
 const context = z.custom<BrowserContext>();
@@ -171,7 +171,8 @@ export const drawnOf = operation({
 export const zoomTo = operation({
   label: "speed.zoomTo",
   input: z.object({ page, pct: z.number() }),
-  run: async (_, { input: { page, pct } }) => {
+  depends: { settle: settleMs },
+  run: async ({ settle }, { input: { page, pct } }) => {
     const zoom = page.getByRole("status", { name: "Zoom" });
     const zoomInOfABaseBuild = page.getByRole("button", { name: "Zoom in" });
     for (let i = 0; i < 60; i++) {
@@ -182,7 +183,7 @@ export const zoomTo = operation({
     await page.waitForFunction(() => document.querySelector(".e-card[hidden]") !== null, null, {
       timeout: 10_000,
     });
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(settle);
   },
 });
 
@@ -216,7 +217,8 @@ export const askMarks = operation({
 export const pan = operation({
   label: "speed.pan",
   input: z.object({ page, dx: z.number(), ms: z.number() }),
-  run: async (_, { input: { page, dx, ms } }) => {
+  depends: { settle: settleMs },
+  run: async ({ settle }, { input: { page, dx, ms } }) => {
     const times = await page.evaluate(
       async ({ dx, ms }) => {
         const region = document.querySelector('[aria-label="Frames"]');
@@ -253,7 +255,7 @@ export const pan = operation({
       { dx, ms },
     );
 
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(settle);
     return times;
   },
 });
