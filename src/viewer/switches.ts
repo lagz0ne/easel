@@ -31,6 +31,10 @@ export type SwitchPicks = z.infer<typeof switchPicksShape>;
 
 export const frameParam = "f.";
 
+export const casesParam = "cases.";
+
+export const stackView = "stack";
+
 export const themeSwitch: SwitchOffer = {
   name: "theme",
   values: ["light", "dark"],
@@ -59,7 +63,7 @@ export const picksOf = operation({
     const board: Record<string, string> = {};
     const frames: Record<string, Record<string, string>> = {};
     for (const [key, value] of new URLSearchParams(input)) {
-      if (key === pageParam || value === "") continue;
+      if (key === pageParam || value === "" || key.startsWith(casesParam)) continue;
       if (!key.startsWith(frameParam)) {
         board[key] = value;
         continue;
@@ -149,6 +153,70 @@ export const pickFrame = operation({
     const next = value === null ? own : { ...own, [name]: value };
     const frames = Object.fromEntries(Object.entries(now.frames).filter(([key]) => key !== id));
     picked.set({ ...now, frames: Object.keys(next).length ? { ...frames, [id]: next } : frames });
+  },
+});
+
+export const stacksOf = operation({
+  label: "viewer.stacksOf",
+  input: z.string(),
+  run: (_, { input }) =>
+    [...new URLSearchParams(input)].flatMap(([key, value]) => {
+      const id = key.startsWith(casesParam) ? key.slice(casesParam.length) : "";
+      return id !== "" && value === stackView ? [id] : [];
+    }),
+});
+
+export const searchWithStacks = operation({
+  label: "viewer.searchWithStacks",
+  input: z.object({ search: z.string(), stacks: z.array(z.string()) }),
+  run: (_, { input: { search, stacks } }) => {
+    const others = [...new URLSearchParams(search)].filter(([key]) => !key.startsWith(casesParam));
+    const params = new URLSearchParams(others);
+    for (const id of stacks) params.set(`${casesParam}${id}`, stackView);
+
+    const text = params.toString();
+    return text === "" ? "" : `?${text}`;
+  },
+});
+
+export const addressStacks = resource({
+  label: "viewer.addressStacks",
+  config: {},
+  depends: { stacksOf },
+  factory: ({ stacksOf }) => stacksOf.run({ input: location.search }),
+});
+
+export const stackPicks = data<string[] | null>({ label: "viewer.stackPicks", initial: null });
+
+export const stacksNow = resource({
+  label: "viewer.stacksNow",
+  config: {},
+  depends: { picked: stackPicks, asked: addressStacks({}) },
+  factory: ({ picked, asked }) => picked ?? asked.get(),
+});
+
+export const stacksInAddress = resource({
+  label: "viewer.stacksInAddress",
+  config: {},
+  depends: { now: stacksNow({}), searchWithStacks },
+  factory: ({ now, searchWithStacks }) => {
+    const search = searchWithStacks.run({ input: { search: location.search, stacks: now.get() } });
+    if (search === location.search) return search;
+
+    const url = new URL(location.href);
+    url.search = search;
+    history.replaceState(history.state, "", url);
+    return search;
+  },
+});
+
+export const pickView = operation({
+  label: "viewer.pickView",
+  input: z.object({ id: z.string(), view: z.enum(["spread", stackView]) }),
+  depends: { picked: stackPicks.controller, now: stacksNow({}) },
+  run: ({ picked, now }, { input: { id, view } }) => {
+    const others = now.get().filter((one) => one !== id);
+    picked.set(view === stackView ? [...others, id] : others);
   },
 });
 

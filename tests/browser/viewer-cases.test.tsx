@@ -9,8 +9,11 @@ import { page } from "vite-plus/test/browser/context";
 import { z } from "zod";
 
 import { frames } from "@/frames";
+import { sections } from "@/frames/arrange";
 import { frames as frameCells, framesBoard } from "@/frames/contract";
 import { kit as kitCells } from "@/kit/cells";
+import { queue } from "@/queue";
+import { messages, requests, serverClock } from "@/queue/cells";
 import { Canvas } from "@/viewer/canvas";
 
 const canvas = "home";
@@ -20,7 +23,7 @@ const startUrl = location.href;
 const offer = `{easel:"axes",locales:[],config:{theme:{values:["light","dark"],default:"light",name:"theme"}},fixtures:["empty","many"]}`;
 
 const appJs = (id: string) =>
-  `const me=Math.random();let port=null;const hello=()=>{if(port)return;parent.postMessage({easel:"hello"},"*");setTimeout(hello,50)};addEventListener("message",(e)=>{if(e.source!==parent)return;if(e.ports[0]&&!port){port=e.ports[0];port.postMessage(${offer})}const d=e.data;if(d&&typeof d.probe==="number")parent.postMessage({probe:d.probe,id:${JSON.stringify(id)},me,axes:document.getElementById("easel-axes").textContent},"*")});hello();`;
+  `const me=Math.random();let port=null;const hello=()=>{if(port)return;parent.postMessage({easel:"hello"},"*");setTimeout(hello,50)};addEventListener("message",(e)=>{if(e.source!==parent)return;if(e.ports[0]){port?.close();port=e.ports[0];port.postMessage(${offer})}const d=e.data;if(d&&typeof d.probe==="number")parent.postMessage({probe:d.probe,id:${JSON.stringify(id)},me,axes:document.getElementById("easel-axes").textContent},"*")});hello();`;
 
 const noRuntime = { address: "/api/runtime/1/none/", imports: {} };
 
@@ -76,6 +79,24 @@ const setKit = operation({
     cells.set({ canvas, kit: 1, look: ":root{}", css: "", pieces: [], texts: {} }),
 });
 
+const groupName = "Frame src · cases";
+
+const putSection = operation({
+  label: "test.putCaseSection",
+  depends: { cells: sections.controller },
+  run: async ({ cells }) =>
+    cells.set({
+      canvas,
+      page: "page-1",
+      key: "src-cases",
+      name: groupName,
+      x: -40,
+      y: -160,
+      w: 1240,
+      h: 400,
+    }),
+});
+
 const manyCase = { name: "many", fixture: "many", switches: {} };
 
 const darkEmptyCase = { name: "dark-empty", fixture: "empty", switches: { theme: "dark" } };
@@ -116,9 +137,11 @@ async function tab(server: Scope.Handle) {
       exits({ store: localStorage }),
       memory.client({ peer: server }),
       frames.board({ read: memory.client }),
+      queue.viewer({ remote: memory.client }),
     ],
   }).ready;
-  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
   onTestFinished(async () => {
     root.unmount();
     await scope.close();
@@ -129,7 +152,7 @@ async function tab(server: Scope.Handle) {
     </ScopeProvider>,
   );
 
-  return { clock, scope };
+  return { clock, scope, host };
 }
 
 const rafs = (n: number) =>
@@ -297,4 +320,183 @@ test("SPEC-cases decision 4: a pick on one case frame wins over its case and cha
   expect(addressOf("f.many.fixture")).toBeNull();
   expect(addressOf("fixture")).toBe("empty");
   expect(await drawnOf(sourceId)).toBe(source);
+});
+
+const shellsIn = (host: HTMLElement) => host.querySelectorAll('[role="group"]').length;
+
+const viewButton = (name: string) => page.getByRole("button", { name, exact: true });
+
+const boxText = (el: Element | null) => {
+  if (!(el instanceof HTMLElement)) return "none";
+  const r = el.getBoundingClientRect();
+  const { x, y, w, h } = el.dataset;
+  return JSON.stringify({ x, y, w, h, at: [r.x, r.y, r.width, r.height] });
+};
+
+const boxesOf = (host: HTMLElement) => ({
+  source: boxText(host.querySelector(`[role="group"][data-id="${sourceId}"]`)),
+  section: boxText(host.querySelector('[data-section="src-cases"]')),
+});
+
+const edgesIn = (host: HTMLElement) =>
+  [...host.querySelectorAll<HTMLElement>("[data-case-edge]")].map((e) => [
+    e.style.left,
+    e.style.top,
+  ]);
+
+const askedAt = 1_800_000_000_000;
+
+const askOnMany = operation({
+  label: "test.askOnCaseFrame",
+  depends: {
+    rows: requests.controller,
+    thread: messages.controller,
+    clocks: serverClock.controller,
+  },
+  run: async ({ rows, thread, clocks }) => {
+    clocks.set({ canvas, now: askedAt });
+    rows.set({
+      canvas,
+      id: "r1",
+      n: 1,
+      page: "page-1",
+      frameId: "many",
+      version: 1,
+      kit: 1,
+      x: 40,
+      y: 50,
+      author: "Mai",
+      key: "key-1".padEnd(16, "-"),
+      status: "open",
+      claimedBy: null,
+      claimedUntil: null,
+      claimedAt: null,
+      tries: 0,
+      queuedAt: askedAt,
+      acceptedBy: null,
+      created: askedAt,
+      updated: askedAt,
+    });
+    thread.set({
+      canvas,
+      id: "m1",
+      request: "r1",
+      kind: "ask",
+      from: "Mai",
+      text: "Ask 1",
+      html: null,
+      options: null,
+      option: null,
+      before: null,
+      after: null,
+      beforeKit: null,
+      afterKit: null,
+      created: askedAt,
+    });
+  },
+});
+
+const pinOfMany = () => page.getByRole("button", { name: "Request #1", exact: true });
+
+async function stackedPage(search: string) {
+  address(search);
+  const server = await boot();
+  await server.run(putSection);
+  return server;
+}
+
+test("SPEC-cases decision 7: Stack hides the case frames, shows 2 edges behind the source frame, and no box moves; Spread shows them again", async () => {
+  const server = await stackedPage("");
+  const at = await tab(server);
+  await rested(at, 3);
+  await expect.poll(() => boxesOf(at.host).section).not.toBe("none");
+  const before = boxesOf(at.host);
+  expect(viewButton("Spread").element().getAttribute("aria-pressed")).toBe("true");
+
+  await viewButton("Stack").click();
+  await expect.poll(() => shellsIn(at.host)).toBe(1);
+  expect(viewButton("Stack").element().getAttribute("aria-pressed")).toBe("true");
+  expect(at.host.querySelector('[data-id="many"]')).toBeNull();
+  expect(at.host.querySelector('[data-id="dark-empty"]')).toBeNull();
+  expect(edgesIn(at.host)).toEqual([
+    ["24px", "24px"],
+    ["12px", "12px"],
+  ]);
+  await expect.element(page.getByText("not a case · 2 cases")).toBeVisible();
+  expect(boxesOf(at.host)).toEqual(before);
+  expect(addressOf("cases.src")).toBe("stack");
+
+  await viewButton("Spread").click();
+  await expect.poll(() => shellsIn(at.host)).toBe(3);
+  expect(edgesIn(at.host)).toEqual([]);
+  expect(boxesOf(at.host)).toEqual(before);
+  expect(addressOf("cases.src")).toBeNull();
+});
+
+test("SPEC-cases decision 7: a tab that opens cases.<id>=stack shows the stack view; a tab with no such key stays in the spread view and changes no other tab", async () => {
+  const server = await stackedPage(`?cases.${sourceId}=stack`);
+  const first = await tab(server);
+  await expect.poll(() => shellsIn(first.host)).toBe(1);
+  expect(edgesIn(first.host)).toHaveLength(2);
+  expect(addressOf("cases.src")).toBe("stack");
+
+  address("");
+  const second = await tab(server);
+  await expect.poll(() => shellsIn(second.host)).toBe(3);
+  expect(edgesIn(second.host)).toEqual([]);
+  expect(addressOf("cases.src")).toBeNull();
+  expect(shellsIn(first.host)).toBe(1);
+  expect(edgesIn(first.host)).toHaveLength(2);
+});
+
+test("SPEC-cases decision 7: Stack in one tab leaves the case frames of another open tab in the spread view", async () => {
+  const server = await stackedPage("");
+  const first = await tab(server);
+  await rested(first, 3);
+  const second = await tab(server);
+  await expect.poll(() => shellsIn(second.host)).toBe(3);
+
+  second.host.inert = true;
+  await page.elementLocator(first.host).getByRole("button", { name: "Stack", exact: true }).click();
+  second.host.inert = false;
+  await expect.poll(() => shellsIn(first.host)).toBe(1);
+  expect(edgesIn(first.host)).toHaveLength(2);
+  await rafs(6);
+  expect(shellsIn(second.host)).toBe(3);
+  expect(edgesIn(second.host)).toEqual([]);
+  expect(second.host.querySelector('[data-id="many"]')).not.toBeNull();
+  expect(second.host.querySelector('[data-id="dark-empty"]')).not.toBeNull();
+});
+
+const headOf = (host: HTMLElement) =>
+  host.querySelector(`[data-case-head="${sourceId}"]`)?.textContent ?? "";
+
+test("SPEC-cases decision 7: the head of a stacked group names the case on the screen and its place, or says that the values are not a case", async () => {
+  const many = await tab(await stackedPage(`?fixture=many&cases.${sourceId}=stack`));
+  await expect.poll(() => headOf(many.host)).toContain("many · 1 of 2");
+
+  const darkEmpty = await tab(
+    await stackedPage(`?fixture=empty&theme=dark&cases.${sourceId}=stack`),
+  );
+  await expect.poll(() => headOf(darkEmpty.host)).toContain("dark-empty · 2 of 2");
+
+  const spread = await tab(await stackedPage("?fixture=many"));
+  await expect.poll(() => headOf(spread.host)).toContain("2 cases");
+  expect(headOf(spread.host)).not.toContain("of 2");
+});
+
+test("SPEC-cases decision 7: Stack hides the request pins of the case frames that it hides; Spread shows them again", async () => {
+  const server = await stackedPage("");
+  await server.run(askOnMany);
+  const at = await tab(server);
+  await rested(at, 3);
+  await expect.element(pinOfMany()).toBeVisible();
+
+  await viewButton("Stack").click();
+  await expect.poll(() => shellsIn(at.host)).toBe(1);
+  await expect.poll(() => pinOfMany().elements()).toHaveLength(0);
+
+  await viewButton("Spread").click();
+  await expect.poll(() => shellsIn(at.host)).toBe(3);
+  await expect.element(pinOfMany()).toBeVisible();
 });

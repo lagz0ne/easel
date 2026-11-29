@@ -1,0 +1,168 @@
+import { resource, tag } from "@tinkered/core";
+import { useData, useRun } from "@tinkered/react";
+
+import { caseGroups, caseOnScreen } from "./cases";
+import type { CaseGroup } from "./cases";
+import { caseEdgeStep } from "./settings";
+import { picksNow, pickView, stacksInAddress, stacksNow, stackView } from "./switches";
+
+const stackCanvas = tag<string>({ label: "viewer.stackCanvas" });
+
+const stackPage = tag<string>({ label: "viewer.stackPage" });
+
+const edgeSteps = [2, 1] as const;
+
+export const caseStacks = resource({
+  label: "viewer.caseStacks",
+  config: { canvas: stackCanvas.required, page: stackPage.required },
+  depends: (c) => ({
+    groups: caseGroups({ canvas: c.canvas, page: c.page }),
+    stacks: stacksNow({}),
+    picks: picksNow({}),
+    step: caseEdgeStep,
+    caseOnScreen,
+  }),
+  factory: ({ groups, stacks, picks, step, caseOnScreen }) => {
+    const [stacked, now] = [stacks.get(), picks.get()];
+    return groups.get().map((group) => {
+      const { id, x, y, w, h } = group.source;
+      const edges = edgeSteps.map((n) => ({ x: x + n * step, y: y + n * step, w, h }));
+
+      const shown = { ...now.board, ...now.frames[id] };
+      const onScreen = caseOnScreen.run({ input: { shown, cases: group.cases } });
+      const count = group.cases.length;
+      const stackLabel = onScreen
+        ? `${onScreen.name} · ${onScreen.n} of ${count}`
+        : `not a case · ${count} cases`;
+      const isStacked = stacked.includes(id);
+
+      return {
+        ...group,
+        stacked: isStacked,
+        edges,
+        label: isStacked ? stackLabel : `${count} cases`,
+      };
+    });
+  },
+});
+
+export const stackedCases = resource({
+  label: "viewer.stackedCases",
+  config: { canvas: stackCanvas.required, page: stackPage.required },
+  depends: (c) => ({ groups: caseStacks({ canvas: c.canvas, page: c.page }) }),
+  factory: ({ groups }) =>
+    groups.get().flatMap((group) => (group.stacked ? group.cases.map((one) => one.id) : [])),
+});
+
+export function CaseEdges({ canvas, page }: { canvas: string; page: string }) {
+  useData(stacksInAddress({}));
+  const groups = useData(caseStacks({ canvas, page }));
+  return (
+    <>
+      {groups.flatMap((group) =>
+        group.stacked
+          ? group.edges.map((edge, at) => (
+              <div
+                key={`${group.source.id}-${at}`}
+                data-case-edge={group.source.id}
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  left: edge.x,
+                  top: edge.y,
+                  width: edge.w,
+                  height: edge.h,
+                  boxSizing: "border-box",
+                  border: "1px solid var(--e-line)",
+                  borderRadius: "var(--e-radius)",
+                  background: "var(--e-card)",
+                  pointerEvents: "none",
+                }}
+              />
+            ))
+          : [],
+      )}
+    </>
+  );
+}
+
+type Shown = CaseGroup & { stacked: boolean; label: string; section: { name: string; w: number } };
+
+const viewButton = {
+  font: "inherit",
+  padding: "calc(var(--e-size-1) * 0.5) var(--e-size-1)",
+  borderRadius: "var(--e-radius)",
+  cursor: "pointer",
+};
+
+const pressedLook = {
+  ...viewButton,
+  border: "1px solid var(--e-primary)",
+  background: "var(--e-primary)",
+  color: "var(--e-on-primary)",
+};
+
+const freeLook = {
+  ...viewButton,
+  border: "1px solid var(--e-line)",
+  background: "var(--e-card)",
+  color: "var(--e-text)",
+};
+
+export function CaseGroupHead({ group }: { group: Shown }) {
+  const pick = useRun(pickView);
+
+  const views = [
+    { view: "spread", name: "Spread", pressed: !group.stacked },
+    { view: stackView, name: "Stack", pressed: group.stacked },
+  ] as const;
+
+  return (
+    <div
+      data-own-pointer=""
+      data-case-head={group.source.id}
+      style={{
+        position: "absolute",
+        left: 0,
+        bottom: 0,
+        width: `calc(${group.section.w}px / var(--e-unzoom, 1))`,
+        boxSizing: "border-box",
+        display: "flex",
+        alignItems: "center",
+        gap: "var(--e-size-1)",
+        marginBottom: "calc(var(--e-size-1) * 1.5)",
+        padding: "var(--e-size-1)",
+        border: "1px solid var(--e-line)",
+        borderRadius: "var(--e-radius)",
+        background: "var(--e-card)",
+        fontSize: "var(--e-size-2)",
+        whiteSpace: "nowrap",
+        transform: "scale(var(--e-unzoom, 1))",
+        transformOrigin: "0 100%",
+        pointerEvents: "auto",
+      }}
+    >
+      <span style={{ color: "var(--e-text)", fontWeight: "var(--e-w-strong)" }}>
+        {group.section.name}
+      </span>
+      <span style={{ color: "var(--e-muted)" }}>{group.label}</span>
+      <span
+        role="toolbar"
+        aria-label={`View of ${group.section.name}`}
+        style={{ display: "flex", gap: 2, marginLeft: "auto" }}
+      >
+        {views.map((one) => (
+          <button
+            key={one.view}
+            type="button"
+            aria-pressed={one.pressed}
+            style={one.pressed ? pressedLook : freeLook}
+            onClick={() => pick.run({ input: { id: group.source.id, view: one.view } })}
+          >
+            {one.name}
+          </button>
+        ))}
+      </span>
+    </div>
+  );
+}

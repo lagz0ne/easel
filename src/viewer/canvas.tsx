@@ -19,6 +19,7 @@ import { frameWords, wordsFor } from "@/words/frame-words";
 import "./canvas.css";
 import "./arrange.css";
 import { aimFromLink, openFromLink } from "./act";
+import { CaseEdges, CaseGroupHead, caseStacks, stackedCases } from "./case-group";
 import {
   acting,
   closeCard,
@@ -851,18 +852,22 @@ function Status({ lost, fault }: { lost: boolean; fault: boolean }) {
 
 function SectionNames({ canvas, page }: { canvas: string; page: string }) {
   const list = useData(frames.board.sections.where({ canvas, page })) ?? [];
+  const groups = useData(caseStacks({ canvas, page }));
   return (
     <>
-      {list.map((s) => (
-        <div
-          key={s.key}
-          className="e-section"
-          data-section={s.key}
-          style={{ left: s.x, top: s.y + sectionHead }}
-        >
-          <p className="e-section-name">{s.name}</p>
-        </div>
-      ))}
+      {list.map((s) => {
+        const group = groups.find((one) => one.section.key === s.key);
+        return (
+          <div
+            key={s.key}
+            className="e-section"
+            data-section={s.key}
+            style={{ left: s.x, top: s.y + sectionHead }}
+          >
+            {group ? <CaseGroupHead group={group} /> : <p className="e-section-name">{s.name}</p>}
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -953,6 +958,7 @@ function CanvasPage({ canvas, page, opening, signedIn, aim }: PageProps) {
   const lost = useData(frames.board.faults, (f) => f.frames?.fault === "link");
   const at = useResource(stage);
   const drawn = useData(shownFrames({ canvas, page }));
+  const stacked = useData(stackedCases({ canvas, page }));
   useData(shellBoxes({ canvas, page }));
   useResource(resendOnBack);
   useResource(escapeKey);
@@ -1023,11 +1029,19 @@ function CanvasPage({ canvas, page, opening, signedIn, aim }: PageProps) {
           <Empty canvas={canvas} page={page} ready={state?.status === "ready"} lost={lost} />
         ) : null}
         <div ref={at.world} className="e-world">
-          {drawn.map((f) => (
-            <Shell key={f.id} canvas={canvas} frame={f} at={at} />
-          ))}
+          <CaseEdges canvas={canvas} page={page} />
+          {drawn
+            .filter((f) => !stacked.includes(f.id))
+            .map((f) => (
+              <Shell key={f.id} canvas={canvas} frame={f} at={at} />
+            ))}
           <SectionNames canvas={canvas} page={page} />
-          <Requests canvas={canvas} page={page} list={list} lost={lost} />
+          <Requests
+            canvas={canvas}
+            page={page}
+            list={list.filter((f) => !stacked.includes(f.id))}
+            lost={lost}
+          />
         </div>
       </section>
       <div className="e-top">

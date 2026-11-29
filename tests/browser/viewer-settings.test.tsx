@@ -51,6 +51,7 @@ test("the viewer tags keep their old defaults", () => {
     oldMs: 7 * 24 * 60 * 60_000,
     tickMs: 60_000,
     retryJitter: 1_000,
+    caseEdgeStep: 12,
   });
 });
 

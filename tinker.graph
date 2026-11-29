@@ -1180,6 +1180,8 @@ viewer.backToList exits{value} faults{} reads{} writes{viewer.panelOpen.set} cal
 viewer.callNamed exits{accepted,answered,closed,edited,full,gone,noted,reopened,slow,wrongState} faults{} reads{} writes{} calls{viewer.callOnce,viewer.keptName,viewer.namePass} uses{}
 viewer.callOnce exits{accepted,answered,closed,edited,full,gone,noted,reopened,slow,wrongState} faults{?} reads{} writes{} calls{?} uses{}
 viewer.cancelBox exits{value} faults{} reads{} writes{viewer.acting.set} calls{} uses{}
+viewer.caseGroupOf exits{value} faults{} reads{} writes{} calls{} uses{}
+viewer.caseOnScreen exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.caseOverBoard exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.claimLines exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.closeCard exits{value} faults{} reads{} writes{viewer.panelOpen.set} calls{viewer.closeRequest} uses{}
@@ -1236,6 +1238,7 @@ viewer.pickPart exits{value} faults{} reads{viewer.draft.get} writes{viewer.draf
 viewer.pickPlace exits{value} faults{} reads{viewer.draft.get,viewer.requestMode.get} writes{viewer.draft.set} calls{} uses{}
 viewer.pickSide exits{value} faults{} reads{viewer.sidePicks.get} writes{viewer.sidePicks.set} calls{} uses{}
 viewer.pickSwitch exits{value} faults{} reads{} writes{viewer.openMenu.set} calls{viewer.pickBoard} uses{}
+viewer.pickView exits{value} faults{} reads{?} writes{viewer.stackPicks.set} calls{} uses{viewer.stacksNow}
 viewer.picksOf exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.popPlace exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.pressFind exits{value} faults{} reads{viewer.findOpen.get} writes{viewer.controlsFor.set,viewer.openMenu.set} calls{viewer.closeCard,viewer.toggleFind} uses{viewer.screenSize}
@@ -1251,6 +1254,7 @@ viewer.resultProof exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.runControl exits{value} faults{?} reads{} writes{} calls{?} uses{viewer.stage}
 viewer.saysChanged exits{value} faults{} reads{viewer.gates.of} writes{} calls{} uses{}
 viewer.searchWith exits{value} faults{} reads{} writes{} calls{} uses{}
+viewer.searchWithStacks exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.sendDraft exits{value} faults{} reads{} writes{} calls{viewer.addOnce,viewer.readyToSend,viewer.showAnswer} uses{}
 viewer.sendImage exits{value} faults{?} reads{viewer.imageDrop.get} writes{viewer.imageDrop.set} calls{?,viewer.readBase64} uses{}
 viewer.setMenu exits{value} faults{} reads{viewer.openMenu.get} writes{viewer.openMenu.set} calls{} uses{}
@@ -1263,6 +1267,7 @@ viewer.showRefusal exits{value} faults{} reads{viewer.gates.of,viewer.shownLink.
 viewer.showRequest exits{value} faults{?} reads{} writes{} calls{?,viewer.showFrameOf,viewer.turnTo} uses{viewer.stage}
 viewer.shownState exits{value} faults{} reads{} writes{} calls{queue.stateOf} uses{}
 viewer.sofarStep exits{value} faults{} reads{} writes{} calls{viewer.headStep,viewer.questionStep,viewer.triesStep} uses{}
+viewer.stacksOf exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.startPick exits{value} faults{} reads{viewer.draft.get} writes{viewer.draft.set} calls{} uses{}
 viewer.startVisit exits{value} faults{} reads{viewer.visits.get} writes{viewer.visits.set} calls{} uses{}
 viewer.startWalk exits{value} faults{} reads{} writes{viewer.draft.set,viewer.findOpen.set,viewer.openedRequest.set,viewer.panelOpen.set,viewer.requestMode.set,viewer.walking.set} calls{} uses{}
@@ -1351,6 +1356,8 @@ view src/viewer/canvas.tsx#SideColumn reads{?} runs{}
 view src/viewer/canvas.tsx#SwitchField reads{} runs{viewer.runControl}
 view src/viewer/canvas.tsx#TypedField reads{} runs{viewer.runControl}
 view src/viewer/canvas.tsx#ZoomPick reads{viewer.openMenu.get,viewer.zoomShown.get} runs{viewer.setMenu,viewer.zoomStep}
+view src/viewer/case-group.tsx#CaseEdges reads{?} runs{}
+view src/viewer/case-group.tsx#CaseGroupHead reads{} runs{viewer.pickView}
 view src/viewer/compare.tsx#Compare reads{viewer.sidePicks.get} runs{viewer.pickSide}
 view src/viewer/compare.tsx#PanePicture reads{?} runs{}
 view src/viewer/find-list.tsx#FindBox reads{?,viewer.findPick.get,viewer.findText.get} runs{viewer.closeFind,viewer.movePick,viewer.takeFind,viewer.typeFind}

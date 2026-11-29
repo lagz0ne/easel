@@ -42,6 +42,7 @@ export const viewerDefaults = {
   oldMs: 7 * dayMs,
   tickMs: 60_000,
   retryJitter: 1_000,
+  caseEdgeStep: 12,
 } as const;
 
 export const liveCap = tag({
@@ -210,4 +211,10 @@ export const retryJitter = tag({
   label: "viewer.retryJitter",
   default: viewerDefaults.retryJitter,
   parse: z.number().int().nonnegative(),
+});
+
+export const caseEdgeStep = tag({
+  label: "viewer.caseEdgeStep",
+  default: viewerDefaults.caseEdgeStep,
+  parse: pixels,
 });
