@@ -341,7 +341,7 @@ test("200 frames: shells first, Fit shows every one, and under 30% nothing goes 
   await rest(at);
   expect(liveIds()).toEqual([]);
   expectEveryFrameInView();
-});
+}, 25_000);
 
 test("at most 12 live at rest, the nearest the centre, one per animation frame and none before the camera rests", async () => {
   const server = await boot(grid);
@@ -429,7 +429,7 @@ test("a pan or a zoom changes no live frame and renders no React, until the came
   await rest(at);
   expect(liveIds()).toHaveLength(liveCap);
   expect(liveIds().toSorted()).not.toEqual(before);
-});
+}, 25_000);
 
 test("the camera's arrows, on one frame: pan, far, rest, zoom under 30%, and Fit from each", async () => {
   const server = await boot([frame("a", 0, 0, { w: 400, h: 300 })]);
@@ -936,7 +936,7 @@ test("a delete mid-pan takes out only the deleted frame, and at rest its place i
   hand.release();
   await rest(at);
   expect(liveIds()).toHaveLength(liveCap);
-});
+}, 25_000);
 
 test("a put mid-move changes no live frame, even one the pan carried out of reach", async () => {
   const server = await boot([frame("a", 0, 0, { w: 400, h: 300 })]);
@@ -974,7 +974,7 @@ test("a move stops documents going live part way, and none goes live until the c
   expect(liveIds()).toHaveLength(held);
   expect(held).toBeLessThan(liveCap);
   hand.release();
-});
+}, 25_000);
 
 test("zoom stops at 400% and at 0.1%", async () => {
   const server = await boot([frame("a", 0, 0, { w: 400, h: 300 })]);

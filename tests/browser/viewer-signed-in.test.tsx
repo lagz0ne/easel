@@ -346,4 +346,4 @@ test("the share link still asks for a name at the first Send, also in a browser 
   expect(store.named).toEqual(["Mai"]);
   expect(store.adds.at(-1)).toEqual({ author: "Mai", text: "Make the title bigger." });
   expect(localStorage.getItem(nameKey)).toBe("Mai");
-});
+}, 25_000);

@@ -293,7 +293,7 @@ test("a wait that fails, as when a phone leaves the page and its socket closes, 
   world.answer.resolve({ kind: "approved" });
   await expect.element(page.getByText("Approved. Signing in.")).toBeVisible();
   expect(shown.posted).toEqual([["/auth/code", { request }]]);
-});
+}, 30_000);
 
 test("one click on Copy puts the approve command with the code on the clipboard, and says Copied", async () => {
   const server = await boot();

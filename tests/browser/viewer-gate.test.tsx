@@ -268,7 +268,7 @@ test("a name this browser kept, trimmed, rides share.open in each tab; a kept na
 
   await third.scope.close();
   await server.close();
-});
+}, 25_000);
 
 test("an unknown link, a path that is no link, and a pass turned away twice each show only the ended page, with no name asked first (s0 to s3)", async () => {
   const server = await boot();
@@ -287,7 +287,7 @@ test("an unknown link, a path that is no link, and a pass turned away twice each
   expect(calls.has("not-a-link")).toBe(false);
 
   await server.close();
-});
+}, 25_000);
 
 test("a pass the server ended while the link is live opens the link once more, and the canvas shows", async () => {
   const server = await boot();

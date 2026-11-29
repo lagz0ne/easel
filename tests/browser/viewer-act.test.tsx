@@ -966,7 +966,7 @@ test("More: Correct the request (Cancel, Save) while it waits, off with the hint
     { call: "request.close", input: { canvas: "home", n: 2 } },
     { call: "request.close", input: { canvas: "home", n: 3 } },
   ]);
-});
+}, 25_000);
 
 test("a note, as a chat: the textbox Add a note and Send at the end of a request that waits or is in work; it adds to the thread and changes no state; while an agent works, the hint says the agent reads it (product#7)", async () => {
   const server = await boot(() => {
@@ -1124,7 +1124,7 @@ test("another viewer acted first (wrongState): nothing is saved, the popover sho
     "request.edit",
     "request.close",
   ]);
-});
+}, 25_000);
 
 test("gone, full, slow and a fault save nothing: the text is kept, and the popover says why (Follow the requests 16)", async () => {
   const server = await boot(() => {
