@@ -1,7 +1,7 @@
 import { exits } from "@tinkered/cli/test";
-import { createScope, operation } from "@tinkered/core";
+import { capsule, createScope, operation, rpc } from "@tinkered/core";
 import type { Scope } from "@tinkered/core";
-import { makeTestClock, memory } from "@tinkered/core/testing";
+import { makeTestClock, memory, preset } from "@tinkered/core/testing";
 import { ScopeProvider } from "@tinkered/react";
 import { createRoot } from "react-dom/client";
 import { expect, onTestFinished, test } from "vite-plus/test";
@@ -14,8 +14,11 @@ import { frames as frameCells, framesBoard } from "@/frames/contract";
 import { kit as kitCells } from "@/kit/cells";
 import { queue } from "@/queue";
 import { messages, requests, serverClock } from "@/queue/cells";
+import { requestContracts } from "@/queue/contract";
 import { Canvas } from "@/viewer/canvas";
-import { drafts } from "@/viewer/draft";
+import { drafts, pickPlace, requestMode } from "@/viewer/draft";
+import { nameKey } from "@/viewer/gate";
+import { pickBoard, pickFrame, switchPicks } from "@/viewer/switches";
 
 const canvas = "home";
 const restMs = 120;
@@ -103,13 +106,15 @@ const manyCase = { name: "many", fixture: "many", switches: {} };
 
 const darkEmptyCase = { name: "dark-empty", fixture: "empty", switches: { theme: "dark" } };
 
-async function boot() {
+async function boot(manyId = "many") {
   servedIds.clear();
+  sentTo.length = 0;
   const server = await createScope({
     capsules: [
       exits({ store: localStorage }),
       frames.board({ serve: true, load: { docs: loadDocs } }),
-      memory.server({ services: [frames.board] }),
+      addOnly.viewer({ implement: { "request.add": addOnCase } }),
+      memory.server({ services: [frames.board, addOnly.viewer] }),
     ],
   }).ready;
   onTestFinished(async () => {
@@ -117,7 +122,7 @@ async function boot() {
   });
   await server.run(setKit);
   await server.run(put, { input: { id: sourceId, x: 0, shown: null } });
-  await server.run(put, { input: { id: "many", x: 400, shown: manyCase } });
+  await server.run(put, { input: { id: manyId, x: 400, shown: manyCase } });
   await server.run(put, { input: { id: "dark-empty", x: 800, shown: darkEmptyCase } });
 
   return server;
@@ -403,6 +408,25 @@ const askOn = operation({
   },
 });
 
+const sentTo: Array<string | null> = [];
+
+const addOnCase = operation({
+  label: "test.addOnCase",
+  input: requestContracts["request.add"].input,
+  depends: { askOn },
+  run: async ({ askOn }, { input }) => {
+    sentTo.push(input.frameId);
+    const n = 10 + sentTo.length;
+    await askOn.run({ input: { n, frameId: input.frameId ?? sourceId, status: "open" } });
+    return { kind: "added" as const, n };
+  },
+});
+
+const addOnly = capsule({
+  label: "test.queue",
+  exports: { viewer: rpc({ "request.add": requestContracts["request.add"] }) },
+});
+
 const pinOfMany = () => page.getByRole("button", { name: "Request #1", exact: true });
 
 async function stackedPage(search: string) {
@@ -416,9 +440,9 @@ const emptyCase = { name: "empty", fixture: "empty", switches: {} };
 
 const darkCase = { name: "dark", fixture: null, switches: { theme: "dark" } };
 
-async function fourCases(search: string) {
+async function fourCases(search: string, manyId = "many") {
   address(search);
-  const server = await boot();
+  const server = await boot(manyId);
 
   await server.run(put, { input: { id: "empty", x: 1200, shown: emptyCase } });
   await server.run(put, { input: { id: "dark", x: 1600, shown: darkCase } });
@@ -813,4 +837,74 @@ test("SPEC-cases decision 8: while a request textbox is open, a click on a row o
   expect(shellsIn(at.host)).toBe(1);
   expect(await axesOf(sourceId)).toBe(manyAxes("light"));
   expect(placeOf(at).frameId).toBe("many");
+});
+
+const sendButton = () =>
+  page.getByRole("form", { name: "New request" }).getByRole("button", { name: "Send" });
+
+const manyFrameId = "ca5e00000001";
+
+test("SPEC-cases decision 7: in the stack view with many on the screen, a sent request adds 1 to the count of the row many", async () => {
+  localStorage.setItem(nameKey, "Mai");
+  onTestFinished(() => localStorage.removeItem(nameKey));
+  const server = await fourCases(`?cases.${sourceId}=stack`, manyFrameId);
+  await server.run(askOn, { input: { n: 1, frameId: manyFrameId, status: "open" } });
+  const at = await tab(server);
+  await rested(at, 1);
+  await openCases(at.host);
+  await rowOf(at.host, "many, 1 open request").click();
+  await expect.poll(() => pressedIn(at.host)).toEqual(["many, 1 open request"]);
+
+  await askOnSource();
+  await userEvent.type(requestBox(), "Make it bigger");
+  await sendButton().click();
+
+  await expect.poll(() => at.scope.controller(drafts).get()).toBeNull();
+  expect(sentTo).toEqual([manyFrameId]);
+  await expect
+    .poll(() => rowsIn(at.host).map((row) => row.name))
+    .toEqual([
+      "many, 2 open requests",
+      "dark-empty, 0 open requests",
+      "empty, 0 open requests",
+      "dark, 0 open requests",
+    ]);
+  expect(pressedIn(at.host)).toEqual(["many, 2 open requests"]);
+});
+
+const placeOnMany = {
+  page: "page-1",
+  frameId: "many",
+  frameName: "Frame many",
+  version: 1,
+  kit: null,
+  x: 30,
+  y: 40,
+  box: { x: 400, y: 0, w: 320, h: 200 },
+};
+
+test("SPEC-cases decision 8: while a request textbox is open on a frame out of the stack view, a pick of a board value or of a frame value changes no value; when the textbox ends, the same picks change them", async () => {
+  address("");
+  const scope = await createScope({
+    capsules: [exits({ store: localStorage })],
+    presets: [preset(requestMode, true)],
+  }).ready;
+  onTestFinished(async () => {
+    await scope.close();
+  });
+  scope.run(pickPlace, { input: { canvas, place: placeOnMany } });
+  expect(scope.controller(drafts).get()?.stack).toBeNull();
+
+  scope.run(pickBoard, { input: { name: "theme", value: "dark" } });
+  expect(scope.controller(switchPicks).get()).toBeNull();
+  scope.run(pickFrame, { input: { id: "dark-empty", name: "theme", value: "light" } });
+  expect(scope.controller(switchPicks).get()).toBeNull();
+
+  scope.controller(drafts).set(null);
+  scope.run(pickBoard, { input: { name: "theme", value: "dark" } });
+  scope.run(pickFrame, { input: { id: "dark-empty", name: "theme", value: "light" } });
+  expect(scope.controller(switchPicks).get()).toMatchObject({
+    board: { theme: "dark" },
+    frames: { "dark-empty": { theme: "light" } },
+  });
 });
