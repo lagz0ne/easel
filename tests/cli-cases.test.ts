@@ -16,7 +16,7 @@ import { ownerOps, userOps } from "@/access/users.server";
 import { cli } from "@/cli";
 import { casesRun } from "@/cli/cases";
 import type { CasesCommand } from "@/cli/cases";
-import { stdinText } from "@/cli/frames";
+import { framesRun, stdinText } from "@/cli/frames";
 import { frames } from "@/frames";
 import { maxCases } from "@/frames/cases";
 import type { FrameCase } from "@/frames/cases";
@@ -190,7 +190,7 @@ const writeCases = (e: Ann, cases: unknown, name = "cases.json") =>
 
 async function setOk(e: Ann) {
   const file = writeCases(e, dataCases);
-  expect(await e.a.run({ kind: "set", canvas: "flow", frame: e.frame, file })).toBe(0);
+  expect(await e.a.run({ kind: "set", canvas: "flow", frame: e.frame, file, base: "0" })).toBe(0);
   const [answer] = e.a.lines();
   return answer;
 }
@@ -201,7 +201,7 @@ test("X12 cases ls prints each case, each case frame, the revision and the secti
 
   expect(await text.viaCli({ kind: "ls", canvas: "flow", frame: e.frame })).toBe(0);
   expect(text.text()).toBe(
-    `no cases: write them with \`easel cases set flow ${e.frame} <file.json>\`\ncases revision 0, no section\n`,
+    `no cases: write them with \`easel cases set flow ${e.frame} <file.json> --base 0\`\ncases revision 0, no section\n`,
   );
 
   const set = await setOk(e);
@@ -250,6 +250,37 @@ test("X12 cases ls: a frame that is not there is gone (1); a case frame says Cas
   expect(e.a.lines()).toEqual([{ kind: "CaseFrame", source: e.frame }]);
 });
 
+test("X12 easel ready and easel explore of a case frame say CaseFrame, name the source and its mark command, and mark nothing (exit 1)", async () => {
+  const e = await ann();
+  const set = await setOk(e);
+  const caseId = set.frames[0].id;
+  const text = await easel(e.srv, { dir: e.a.dir, json: false });
+  const getCase = () =>
+    e.a.scope.run(frames.api["frame.get"], { input: { canvas: "flow", id: caseId } });
+  const before = await getCase();
+  expect(before).toMatchObject({ kind: "found" });
+  const mark = (kind: "ready" | "explore", into: typeof text) =>
+    into.scope.run(framesRun, { input: { kind, canvas: "flow", id: caseId } });
+
+  expect(await mark("ready", text)).toBe(1);
+  expect(await mark("explore", text)).toBe(1);
+  expect(text.errText()).toBe(
+    [
+      `CaseFrame: nothing was marked. ${caseId} shows a case of the frame ${e.frame}. Mark that frame: \`easel ready flow ${e.frame}\``,
+      `CaseFrame: nothing was marked. ${caseId} shows a case of the frame ${e.frame}. Mark that frame: \`easel explore flow ${e.frame}\``,
+      "",
+    ].join("\n"),
+  );
+
+  expect(await mark("ready", e.a)).toBe(1);
+  expect(await mark("explore", e.a)).toBe(1);
+  expect(e.a.lines()).toEqual([
+    { kind: "CaseFrame", source: e.frame },
+    { kind: "CaseFrame", source: e.frame },
+  ]);
+  expect(await getCase()).toEqual(before);
+});
+
 test("X12 cases set prints the revision and each case frame (exit 0); stdin with - works; an empty list removes the case frames", async () => {
   const e = await ann();
   const text = await easel(e.srv, { dir: e.a.dir, json: false });
@@ -293,11 +324,11 @@ test("X12 cases set: each refusal writes nothing and is one line with its fix: c
   const one = { kind: "set" as const, canvas: "flow", frame: e.frame };
 
   expect(await text.run({ ...one, file: good, base: "0" })).toBe(1);
-  expect(await text.run({ ...one, frame: "000000000000", file: good })).toBe(1);
-  expect(await text.run({ ...one, file: lost })).toBe(1);
-  expect(await text.run({ ...one, file: twice })).toBe(1);
-  expect(await text.run({ ...one, file: lots })).toBe(1);
-  expect(await text.run({ ...one, frame: caseId, file: good })).toBe(1);
+  expect(await text.run({ ...one, frame: "000000000000", file: good, base: "1" })).toBe(1);
+  expect(await text.run({ ...one, file: lost, base: "1" })).toBe(1);
+  expect(await text.run({ ...one, file: twice, base: "1" })).toBe(1);
+  expect(await text.run({ ...one, file: lots, base: "1" })).toBe(1);
+  expect(await text.run({ ...one, frame: caseId, file: good, base: "1" })).toBe(1);
   expect(text.errText()).toBe(
     [
       `changed: the cases are at revision 1 now, and nothing was written. Read them again with \`easel cases ls flow ${e.frame}\`, then set them with --base 1`,
@@ -305,13 +336,13 @@ test("X12 cases set: each refusal writes nothing and is one line with its fix: c
       'CaseInvalid: the case lost has a bad fixture (no cell has the fixture "nowhere" (fixtures.list)), and nothing was written. Use a fixture that `easel fixtures ls` lists, then set the cases again',
       "CaseInvalid: the case few has a bad name (a case before it has this name), and nothing was written. Give each case its own name, then set the cases again",
       `CasesTooMany: the list has ${maxCases + 1} cases, and a frame has ${maxCases} at most, so nothing was written. Remove cases from the file, then set them again`,
-      `CaseFrame: nothing was written; ${caseId} shows a case of the frame ${e.frame}. Set the cases of that frame with \`easel cases set flow ${e.frame} <file.json>\``,
+      `CaseFrame: nothing was written; ${caseId} shows a case of the frame ${e.frame}. Set the cases of that frame with \`easel cases set flow ${e.frame} <file.json> --base <rev>\`. \`easel cases ls flow ${e.frame}\` prints the revision`,
       "",
     ].join("\n"),
   );
 
-  expect(await e.a.run({ ...one, file: lots })).toBe(1);
-  expect(await e.a.run({ ...one, file: lost })).toBe(1);
+  expect(await e.a.run({ ...one, file: lots, base: "1" })).toBe(1);
+  expect(await e.a.run({ ...one, file: lost, base: "1" })).toBe(1);
   expect(e.a.lines()).toEqual([
     { kind: "CasesTooMany", cases: maxCases + 1, max: maxCases },
     {
@@ -330,7 +361,7 @@ test("X12 cases set: a bad canvas key, frame id or --base, and a file that canno
   const good = writeCases(e, dataCases);
   const bad = e.a.file("bad.json", "{ not json");
   const shape = writeCases(e, [{ name: "Big Name" }], "shape.json");
-  const one = { kind: "set" as const, canvas: "flow", frame: e.frame, file: good };
+  const one = { kind: "set" as const, canvas: "flow", frame: e.frame, file: good, base: "0" };
 
   expect(await e.a.run({ ...one, base: "x" })).toBe(64);
   expect(await e.a.run({ ...one, canvas: "Flow!" })).toBe(64);
@@ -339,12 +370,16 @@ test("X12 cases set: a bad canvas key, frame id or --base, and a file that canno
   expect(await e.a.run({ ...one, file: e.a.path("none.json") })).toBe(64);
   expect(await e.a.run({ ...one, file: bad })).toBe(64);
   expect(await e.a.run({ ...one, file: shape })).toBe(64);
+  expect(await e.a.run({ kind: "set", canvas: "flow", frame: e.frame, file: good })).toBe(64);
   const usages = e.a.lines();
   expect(usages.map((line) => Object.keys(line))).toEqual(
-    Array.from({ length: 7 }, () => ["usage"]),
+    Array.from({ length: 8 }, () => ["usage"]),
   );
   expect(usages[5]).toEqual({ usage: `${bad} is not JSON` });
   expect(usages[6].usage).toMatch(/^\S+shape\.json is not a list of cases: 0\.name: /);
+  expect(usages[7]).toEqual({
+    usage: `--base is required: give the revision of the cases, so that a write over a newer list is refused. \`easel cases ls flow ${e.frame}\` prints it`,
+  });
 
   expect(await e.a.run({ kind: "ls", canvas: "flow", frame: e.frame })).toBe(0);
   expect(e.a.lines()).toMatchObject([{ rev: 0, cases: [] }]);
@@ -360,7 +395,7 @@ test("X12 cases with no sign-in are refused (2); a server that throws exits 70 w
   const file = writeCases(e, dataCases);
   expect(await text.run({ kind: "ls", canvas: "flow", frame: e.frame })).toBe(70);
   expect(text.errText()).toMatch(/^the server failed \(trace /);
-  expect(await text.run({ kind: "set", canvas: "flow", frame: e.frame, file })).toBe(70);
+  expect(await text.run({ kind: "set", canvas: "flow", frame: e.frame, file, base: "0" })).toBe(70);
   expect(text.errText()).toMatch(/^the server failed \(trace /);
 });
 
@@ -412,5 +447,5 @@ test("the easel command reads cases ls <canvas> <frame> and cases set <canvas> <
 
   const help = (await main(["--help"])).out;
   expect(help).toContain("  easel cases ls <canvas> <frame> ");
-  expect(help).toContain("  easel cases set <canvas> <frame> <file.json|-> [--base <rev>]\n");
+  expect(help).toContain("  easel cases set <canvas> <frame> <file.json|-> --base <rev>\n");
 });

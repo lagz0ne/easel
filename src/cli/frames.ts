@@ -1027,7 +1027,7 @@ export const rm = operation({
         say.run({
           input: {
             json: answer,
-            text: `CaseFrame: nothing was deleted; ${input.id} shows a case of the frame ${answer.source}. Remove the case from the list with \`easel cases set ${input.canvas} ${answer.source} <file.json>\``,
+            text: `CaseFrame: nothing was deleted; ${input.id} shows a case of the frame ${answer.source}. Remove the case from the list with \`easel cases set ${input.canvas} ${answer.source} <file.json> --base <rev>\`. \`easel cases ls ${input.canvas} ${answer.source}\` prints the revision`,
             error: true,
           },
         });
@@ -1098,6 +1098,15 @@ export const ready = operation({
           input: { json: answer, text: `no frame ${input.id} on ${input.canvas}`, error: true },
         });
         break;
+      case "CaseFrame":
+        say.run({
+          input: {
+            json: answer,
+            text: `CaseFrame: nothing was marked. ${input.id} shows a case of the frame ${answer.source}. Mark that frame: \`easel ready ${input.canvas} ${answer.source}\``,
+            error: true,
+          },
+        });
+        break;
     }
 
     return exitOf.run({ input: { address: "frame.ready", kind: answer.kind } });
@@ -1135,6 +1144,15 @@ export const explore = operation({
       case "gone":
         say.run({
           input: { json: answer, text: `no frame ${input.id} on ${input.canvas}`, error: true },
+        });
+        break;
+      case "CaseFrame":
+        say.run({
+          input: {
+            json: answer,
+            text: `CaseFrame: nothing was marked. ${input.id} shows a case of the frame ${answer.source}. Mark that frame: \`easel explore ${input.canvas} ${answer.source}\``,
+            error: true,
+          },
         });
         break;
     }

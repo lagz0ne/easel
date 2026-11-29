@@ -478,6 +478,7 @@ export const framesContracts = {
       z.object({ kind: z.enum(["ready", "unchanged"]), version: z.number() }),
       unsettled,
       gone,
+      caseFrameRefusal,
     ]),
   },
   "frame.explore": {
@@ -485,6 +486,7 @@ export const framesContracts = {
     output: z.discriminatedUnion("kind", [
       z.object({ kind: z.enum(["exploring", "unchanged"]) }),
       gone,
+      caseFrameRefusal,
     ]),
   },
   "frame.move": {
@@ -585,7 +587,7 @@ export const framesContracts = {
       canvas: canvasKey,
       frame: frameId,
       cases: caseList,
-      base: z.number().int().min(0).optional(),
+      base: z.number().int().min(0),
     }),
     output: z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("set"), rev: z.number(), frames: z.array(caseFrameLink), layout }),

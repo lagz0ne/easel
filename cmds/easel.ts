@@ -111,7 +111,7 @@ const help = `easel: the canvas CLI. Every command takes --json (one JSON value 
                                                    names the cell shows it when the fixture switch picks <name>
   easel cases ls <canvas> <frame>                  the cases of a frame (a fixture and switch values), its case
                                                    frames and the revision of the list
-  easel cases set <canvas> <frame> <file.json|-> [--base <rev>]
+  easel cases set <canvas> <frame> <file.json|-> --base <rev>
                                                    write the full list of cases: [{"name", "fixture", "switches"}];
                                                    easel keeps one case frame for each case, next to the frame
   easel parts                                      the parts of the design system: revision, main, and the frames with

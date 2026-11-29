@@ -92,7 +92,9 @@ const casesTell = operation({
         const caseFrames = answer.frames.map((one) => `frame ${one.name}  ${one.id}`);
         const none =
           cases.length === 0
-            ? [`no cases: write them with \`easel cases set ${canvas} ${frame} <file.json>\``]
+            ? [
+                `no cases: write them with \`easel cases set ${canvas} ${frame} <file.json> --base ${answer.rev}\``,
+              ]
             : [];
 
         const section = answer.section === null ? "no section" : `section ${answer.section}`;
@@ -149,7 +151,11 @@ const readSet = operation({
   input: casesCommand.options[1],
   depends: { casesTarget, readPatch },
   run: async ({ casesTarget, readPatch }, { input }) => {
-    const base = casesBase.optional().safeParse(input.base);
+    if (input.base === undefined) {
+      const text = `--base is required: give the revision of the cases, so that a write over a newer list is refused. \`easel cases ls ${input.canvas} ${input.frame}\` prints it`;
+      return { ok: false as const, text };
+    }
+    const base = casesBase.safeParse(input.base);
     if (!base.success) {
       const text = `--base takes the revision of the cases, 0 or more: \`easel cases ls ${input.canvas} ${input.frame}\` prints it`;
       return { ok: false as const, text };
@@ -173,10 +179,9 @@ const readSet = operation({
       };
     }
 
-    const sent = { ...target.target, cases: cases.data };
     return {
       ok: true as const,
-      input: base.data === undefined ? sent : { ...sent, base: base.data },
+      input: { ...target.target, cases: cases.data, base: base.data },
     };
   },
 });
@@ -231,7 +236,7 @@ const casesTellSet = operation({
         };
       case "CaseFrame":
         return {
-          text: `CaseFrame: nothing was written; ${frame} shows a case of the frame ${answer.source}. Set the cases of that frame with \`easel cases set ${canvas} ${answer.source} <file.json>\``,
+          text: `CaseFrame: nothing was written; ${frame} shows a case of the frame ${answer.source}. Set the cases of that frame with \`easel cases set ${canvas} ${answer.source} <file.json> --base <rev>\`. \`easel cases ls ${canvas} ${answer.source}\` prints the revision`,
           error: true,
         };
     }

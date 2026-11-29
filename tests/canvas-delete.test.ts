@@ -133,7 +133,7 @@ test("canvas.delete deletes the canvas with its frames, pages, kept versions, re
   await otherCanvas(a);
   await fullCanvas(srv, a, id, link);
   const cases = await a.scope.run(frames.api["cases.set"], {
-    input: { canvas: "flow", frame: id, cases: [{ name: "one" }] },
+    input: { canvas: "flow", frame: id, cases: [{ name: "one" }], base: 0 },
   });
   expect(cases.kind).toBe("set");
   const before = await srv.server.run(countRows, { input: "flow" });

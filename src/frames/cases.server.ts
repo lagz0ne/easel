@@ -244,7 +244,7 @@ export const setCases = operation({
       if (source.source !== null) return { kind: "CaseFrame" as const, source: source.source };
 
       const now = readList.run({ input: { canvas, source: frame, db } });
-      if (input.base !== undefined && input.base !== now.rev) {
+      if (input.base !== now.rev) {
         return { kind: "changed" as const, rev: now.rev };
       }
 

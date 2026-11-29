@@ -16,7 +16,8 @@ import { frames } from "@/frames";
 import { sectionHead } from "@/frames/arrange";
 import { maxCases } from "@/frames/cases";
 import type { FrameCase } from "@/frames/cases";
-import { framesLoads, framesOps, mayRead } from "@/frames/ops.server";
+import { framesContracts } from "@/frames/contract";
+import { framesLoads, framesOps, markReady, mayRead } from "@/frames/ops.server";
 import { framesServer } from "@/frames/store.server";
 import { kit } from "@/kit";
 import { kitOps } from "@/kit/ops.server";
@@ -132,13 +133,8 @@ async function easel() {
   });
   if (source.kind !== "created") throw new Error(source.kind);
 
-  const set = (cases: FrameCase[], base?: number, frame = source.id) =>
-    agent.run(api["cases.set"], {
-      input:
-        base === undefined
-          ? { canvas: "flow", frame, cases }
-          : { canvas: "flow", frame, cases, base },
-    });
+  const set = (cases: FrameCase[], base = 0, frame = source.id) =>
+    agent.run(api["cases.set"], { input: { canvas: "flow", frame, cases, base } });
   const listCases = (frame = source.id) =>
     agent.run(api["cases.list"], { input: { canvas: "flow", frame } });
   const listFrames = async () => {
@@ -153,7 +149,7 @@ async function easel() {
 
 type Easel = Awaited<ReturnType<typeof easel>>;
 
-async function setOk(e: Easel, cases: FrameCase[], base?: number) {
+async function setOk(e: Easel, cases: FrameCase[], base = 0) {
   const answer = await e.set(cases, base);
   if (answer.kind !== "set") throw new Error(answer.kind);
   return answer;
@@ -295,7 +291,7 @@ test("X12 cases: only easel writes a case frame: a put, a delete, cases.set and 
       input: { canvas: "flow", id },
     }),
   ).toEqual(refusal);
-  expect(await e.set(dataCases, undefined, id)).toEqual(refusal);
+  expect(await e.set(dataCases, 0, id)).toEqual(refusal);
   expect(await e.listCases(id)).toEqual(refusal);
 });
 
@@ -316,6 +312,44 @@ test("X12 cases: a move of a case frame says CaseFrame, names the source, and mo
     }),
   ).toEqual({ kind: "CaseFrame", source: e.source.id });
   expect(await e.listFrames()).toEqual(before);
+});
+
+test("X12 cases: a mark of a case frame, ready or exploring, says CaseFrame, names the source, and changes no status", async () => {
+  const e = await easel();
+  const answer = await setOk(e, dataCases);
+  const id = answer.frames[0]?.id ?? "";
+  const before = await e.listFrames();
+  const refusal = { kind: "CaseFrame", source: e.source.id };
+
+  expect(await e.agent.run(frames.api["frame.ready"], { input: { canvas: "flow", id } })).toEqual(
+    refusal,
+  );
+  expect(await e.agent.run(frames.api["frame.explore"], { input: { canvas: "flow", id } })).toEqual(
+    refusal,
+  );
+  expect(await e.listFrames()).toEqual(before);
+});
+
+test("X12 cases: a frame that becomes a case frame after the ready check says CaseFrame at the mark, and changes no status", async () => {
+  const e = await easel();
+  const answer = await setOk(e, dataCases);
+  const id = answer.frames[0]?.id ?? "";
+  const before = await e.listFrames();
+  const version = before.get(id)?.version ?? 0;
+
+  expect(await e.srv.server.run(markReady, { input: { canvas: "flow", id, version } })).toEqual({
+    kind: "CaseFrame",
+    source: e.source.id,
+  });
+  expect(await e.listFrames()).toEqual(before);
+});
+
+test("X12 cases: cases.set with no base is refused by the contract, and writes nothing", async () => {
+  const e = await easel();
+  const noBase = { canvas: "flow", frame: e.source.id, cases: dataCases };
+  expect(framesContracts["cases.set"].input.safeParse(noBase).success).toBe(false);
+  expect(framesContracts["cases.set"].input.safeParse({ ...noBase, base: 0 }).success).toBe(true);
+  expect(await e.listCases()).toMatchObject({ kind: "found", rev: 0, cases: [] });
 });
 
 test("X12 cases: a delete of the source frame takes its case frames and its list", async () => {
@@ -347,7 +381,7 @@ test("X12 cases: a frame with no list has revision 0 and no cases; a frame that 
     frames: [],
   });
   expect(await e.listCases("000000000000")).toEqual({ kind: "gone" });
-  expect(await e.set(dataCases, undefined, "000000000000")).toEqual({
+  expect(await e.set(dataCases, 0, "000000000000")).toEqual({
     kind: "gone",
   });
 });

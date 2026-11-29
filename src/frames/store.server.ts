@@ -893,10 +893,17 @@ export const markFrame = operation({
     status: frameStatus,
     version: z.number().optional(),
   }),
-  depends: { connection: bunSqlite.connection, cells: frames.atScope.controller, boardFrame },
-  run: async ({ connection, cells, boardFrame }, { input }) => {
+  depends: {
+    connection: bunSqlite.connection,
+    cells: frames.atScope.controller,
+    boardFrame,
+    sourceOf,
+  },
+  run: async ({ connection, cells, boardFrame, sourceOf }, { input }) => {
     const db = connection.db.$client;
     const answer = db.transaction(() => {
+      const source = sourceOf.run({ input: { canvas: input.canvas, id: input.id, db } });
+      if (source !== null) return { kind: "CaseFrame" as const, source };
       const marked = db
         .query(
           `UPDATE frames_frames SET status = ?
@@ -927,6 +934,14 @@ export const markFrame = operation({
     cells.set(boardFrame.run({ input: answer.row }));
     return { kind: "marked" as const, version: answer.row.version };
   },
+});
+
+export const caseSourceOf = operation({
+  label: "frames.caseSourceOf",
+  input: z.object({ canvas: z.string(), id: z.string() }),
+  depends: { connection: bunSqlite.connection, sourceOf },
+  run: async ({ connection, sourceOf }, { input }) =>
+    sourceOf.run({ input: { ...input, db: connection.db.$client } }),
 });
 
 export const readStatuses = operation({

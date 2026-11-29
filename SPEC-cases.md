@@ -142,7 +142,7 @@ states" and "Pin"; this spec replaces both words.
     screen shows its wait. The kinds come from the output schema of the contract. This ship needs
     the frame scope of E3 (the calls of the controller) first.
 11. **The tools.** `easel cases ls <canvas> <frame>` and
-    `easel cases set <canvas> <frame> <file.json> [--base <rev>]`; MCP `list_cases` and
+    `easel cases set <canvas> <frame> <file.json> --base <rev>`; MCP `list_cases` and
     `set_cases`. The file is the whole list, in order.
 12. **The matrix stays.** A matrix shows one part in each value of its switches, in one frame
     (X11). A case group is for a screen: each case is a frame, with its own requests. A frame can

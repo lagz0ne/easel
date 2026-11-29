@@ -108,7 +108,7 @@ async function easel() {
   };
   const twoCases = async (canvas: string, frame: string) => {
     const answer = await agent.run(frames.api["cases.set"], {
-      input: { canvas, frame, cases: [{ name: "one" }, { name: "two" }] },
+      input: { canvas, frame, cases: [{ name: "one" }, { name: "two" }], base: 0 },
     });
     if (answer.kind !== "set") throw new Error(`cases.set: ${answer.kind}`);
     return answer.frames.map((one) => one.id);

@@ -211,7 +211,7 @@ export const tools = {
     address: "cases.set",
     annotations: write,
     description:
-      'Write the full list `cases` of a frame, as [{ "name": "empty", "fixture": "empty" }, { "name": "next-page", "switches": { "page": "2" } }]: a case frame keeps its id while its name stays, a new name gets a new case frame, and an empty list deletes them all. With `base`, an older revision answers `changed`.',
+      'Write the full list `cases` of a frame, as [{ "name": "empty", "fixture": "empty" }, { "name": "next-page", "switches": { "page": "2" } }]: a case frame keeps its id while its name stays, a new name gets a new case frame, and an empty list deletes them all. Give the `rev` of `list_cases` as `base`, which is required; an older revision answers `changed`.',
   },
   list_text_uses: {
     address: "texts.uses",

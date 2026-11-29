@@ -362,12 +362,12 @@ fixtures.change exits{merged,stale,tooBig} faults{} reads{} writes{} calls{kit.c
 fixtures.list.do exits{found} faults{} reads{} writes{} calls{kit.currentKit} uses{}
 fixtures.set.do exits{stale,tooBig,unchanged,updated} faults{} reads{} writes{} calls{fixtures.change,kit.saveFixtures} uses{}
 frame.delete.do exits{CaseFrame,deleted,gone} faults{?} reads{} writes{} calls{?,frames.dropFrame} uses{}
-frame.explore.do exits{exploring,gone,unchanged} faults{} reads{} writes{} calls{frames.markFrame} uses{}
+frame.explore.do exits{CaseFrame,exploring,gone,unchanged} faults{} reads{} writes{} calls{frames.markFrame} uses{}
 frame.get.do exits{found,gone} faults{} reads{} writes{} calls{frames.readDoc,images.address} uses{}
 frame.list.do exits{found,gone} faults{} reads{frames.canvases.of,frames.frames.where} writes{} calls{frames.readSeats,frames.readStatuses} uses{}
 frame.move.do exits{CaseFrame,changed,gone,moved,placed,unchanged} faults{} reads{} writes{} calls{frames.moveFrame} uses{}
 frame.put.do exits{CaseFrame,badImage,changed,created,gone,offKit,placed,stale,tooBig,unchanged,unsettled,updated} faults{} reads{} writes{} calls{frames.madeOf,frames.savePut,frames.writeOf} uses{}
-frame.ready.do exits{gone,ready,unchanged,unsettled} faults{} reads{} writes{} calls{frames.markReady,frames.readDoc,frames.settleCheck} uses{}
+frame.ready.do exits{CaseFrame,gone,ready,unchanged,unsettled} faults{} reads{} writes{} calls{frames.caseSourceOf,frames.markReady,frames.readDoc,frames.settleCheck} uses{}
 frame.shot.do exits{gone,off,ready} faults{} reads{frames.frames.where} writes{} calls{pictures.address,pictures.kitNow} uses{pictures.state}
 frames.addColumns exits{value} faults{} reads{} writes{} calls{} uses{?}
 frames.appOf exits{value} faults{} reads{} writes{} calls{kit.runtimeAddress,kit.runtimeOf} uses{}
@@ -383,6 +383,7 @@ frames.bumpRev exits{value} faults{} reads{} writes{} calls{} uses{}
 frames.canvasIsThere exits{value} faults{} reads{} writes{} calls{} uses{}
 frames.caseFrameIdsOf exits{value} faults{} reads{} writes{} calls{} uses{}
 frames.caseGroupFollowsSource exits{value} faults{} reads{} writes{} calls{frames.dropSectionsWithNoFrame,frames.groupOf,frames.readCaseFrames,frames.seatCaseFrames,frames.unseatFrame} uses{}
+frames.caseSourceOf exits{value} faults{} reads{} writes{} calls{frames.sourceOf} uses{?}
 frames.changeSection exits{value} faults{} reads{} writes{} calls{frames.orderAfter} uses{}
 frames.checkCases exits{CaseInvalid,CasesTooMany,good} faults{} reads{} writes{} calls{} uses{}
 frames.deleteRows exits{value} faults{} reads{} writes{} calls{} uses{?}
@@ -419,8 +420,8 @@ frames.madeImageOf exits{badImage,made,tooBig} faults{} reads{} writes{} calls{i
 frames.madeOf exits{badImage,made,offKit,tooBig,unsettled} faults{} reads{} writes{} calls{frames.madeAppOf,frames.madeImageOf,frames.makeDoc} uses{}
 frames.makeAppDoc exits{made,offKit,tooBig,unsettled} faults{} reads{} writes{} calls{kit.frameKit,kit.makeApp,kit.runtimeOf} uses{}
 frames.makeDoc exits{made,tooBig} faults{} reads{} writes{} calls{kit.frameKit,kit.makeFrame} uses{}
-frames.markFrame exits{gone,marked,moved,unchanged} faults{} reads{} writes{frames.frames.set} calls{frames.boardFrame} uses{?}
-frames.markReady exits{gone,ready,unchanged} faults{} reads{} writes{} calls{frames.markFrame} uses{}
+frames.markFrame exits{CaseFrame,gone,marked,moved,unchanged} faults{} reads{} writes{frames.frames.set} calls{frames.boardFrame,frames.sourceOf} uses{?}
+frames.markReady exits{CaseFrame,gone,ready,unchanged} faults{} reads{} writes{} calls{frames.markFrame} uses{}
 frames.mayName exits{refused,value} faults{} reads{} writes{} calls{access.digestOf,access.user,frames.passCanvas} uses{}
 frames.mayRead exits{refused,value} faults{} reads{} writes{} calls{access.user,frames.passCanvas} uses{}
 frames.mountOldJs exits{value} faults{} reads{} writes{} calls{} uses{?}

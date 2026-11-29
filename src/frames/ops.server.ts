@@ -44,6 +44,7 @@ import { endedRefusal, lockedRefusal, passMeta } from "./share";
 import { passCanvas, shareCanvas, unshareCanvas } from "./share.server";
 import {
   canvases,
+  caseSourceOf,
   dropFrame,
   frameWrite,
   markFrame,
@@ -484,6 +485,7 @@ export const markReady = operation({
       case "unchanged":
         return { kind: "unchanged" as const, version: marked.version };
       case "gone":
+      case "CaseFrame":
         return marked;
       case "moved":
         throw new Error(`frames: ${input.id} changed while it was checked; mark it again`);
@@ -494,10 +496,12 @@ export const markReady = operation({
 export const readyFrame = operation({
   label: "frame.ready.do",
   input: framesApi["frame.ready"].input,
-  depends: { readDoc, settleCheck, markReady },
-  run: async ({ readDoc, settleCheck, markReady }, { input }) => {
+  depends: { readDoc, caseSourceOf, settleCheck, markReady },
+  run: async ({ readDoc, caseSourceOf, settleCheck, markReady }, { input }) => {
     const row = await readDoc.run({ input });
     if (!row) return { kind: "gone" as const };
+    const source = await caseSourceOf.run({ input });
+    if (source !== null) return { kind: "CaseFrame" as const, source };
     if (row.js === null) return { kind: "unsettled" as const, findings: [htmlNotReady], more: 0 };
     if (row.status === "ready") return { kind: "unchanged" as const, version: row.version };
 
@@ -522,6 +526,7 @@ export const exploreFrame = operation({
       case "unchanged":
         return { kind: "unchanged" as const };
       case "gone":
+      case "CaseFrame":
         return marked;
       case "moved":
         throw new Error("frames: a mark with no version never moves");
