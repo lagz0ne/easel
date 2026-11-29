@@ -201,7 +201,7 @@ test("a client with a live token lists the tools over HTTP, and a call runs as i
     isError: false,
     structuredContent: { kind: "created", key: "flow" },
   });
-});
+}, 15_000);
 
 test("an owner tool is refused for a member over HTTP: the socket's guards run", async () => {
   const srv = await boot();

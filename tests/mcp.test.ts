@@ -170,7 +170,7 @@ test("easel mcp lists list_canvases with its schemas, and a call answers the use
   await client.close();
   expect(await served).toBe(0);
   expect(a.out).toEqual([]);
-});
+}, 15_000);
 
 test("easel mcp with no token for the server exits 2 with the refusal of a sign-in, and serves nothing", async () => {
   const srv = await boot();

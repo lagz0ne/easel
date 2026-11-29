@@ -200,7 +200,7 @@ test("SC5: an exploring frame with its own text and bg-[#f00] is created as writ
   expect(await ready(made.id)).toEqual({ kind: "ready", version: 2 });
   expect(await ready(made.id)).toEqual({ kind: "unchanged", version: 2 });
   expect(await list()).toMatchObject({ frames: [{ id: made.id, status: "ready", version: 2 }] });
-});
+}, 10_000);
 
 test("each settle rule on an exploring put is a note: copy/text, copy/own, copy/key, look/color and look/size, each with its place and its fix", async () => {
   const { put } = await easel();

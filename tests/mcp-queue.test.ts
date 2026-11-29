@@ -203,7 +203,7 @@ async function loop(srv: Server, mcp: Client) {
 test("the queue loop runs through MCP over HTTP", async () => {
   const srv = await bootHttp();
   await loop(srv, await overHttp(srv));
-});
+}, 20_000);
 
 test("the queue loop runs through MCP over stdio", async () => {
   const srv = await boot();

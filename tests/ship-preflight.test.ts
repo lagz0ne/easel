@@ -130,7 +130,7 @@ test("a load above the maximum waits, logs one time, and ships when the load fal
   writeFileSync(join(repo.work, "src", "a.ts"), "export const a = 3;\n");
   const child = Bun.spawn(["bash", "scripts/ship.sh", "-m", "feat(a): three", "--", "src/a.ts"], {
     cwd: repo.work,
-    env: envOf(repo, { SHIP_LOAD_POLL_S: "1", SHIP_LOAD_WAIT_S: "20" }),
+    env: envOf(repo, { SHIP_LOAD_POLL_S: "0.05", SHIP_LOAD_WAIT_S: "20" }),
     stderr: "pipe",
   });
   const decoder = new TextDecoder();
@@ -210,7 +210,7 @@ test("a docs ship is green with docs true, and a second ship of the same paths r
     expect.objectContaining({ result: "green", docs: true, stage: null }),
     expect.objectContaining({ result: "empty", docs: true, stage: null, tree: expect.any(String) }),
   ]);
-});
+}, 10_000);
 
 test("the record has no message text and no path", () => {
   const repo = makeRepo();

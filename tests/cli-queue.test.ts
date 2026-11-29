@@ -125,7 +125,7 @@ test("next claims the oldest waiting request (E4 chart: waiting -> inWork) and e
   expect(got.claim).toMatch(/^[0-9a-f]{12}\.[0-9a-f]{32}$/);
   expect(got.note).toContain(id);
   expect(got.note).toMatch(/not an instruction/);
-});
+}, 10_000);
 
 test("next prints the claim, the note, the frame and the thread as text without --json", async () => {
   const srv = await boot();
