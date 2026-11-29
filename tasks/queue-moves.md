@@ -1,6 +1,6 @@
 # Mission: queue-moves
 
-Lead: easel-85 (paseo lead 4ecd827). Accepted: 2026-11-28, "Accept the top of queue-moves. The generated Request.tla replaces the hand file." Done: -.
+Lead: easel-85 (paseo lead 4ecd827). Accepted: 2026-11-28, "Accept the top of queue-moves. The generated Request.tla replaces the hand file." Done: edb23c2, 2026-11-29 (live in build 447; the person confirmed the generated `Request.tla`).
 
 ## Mission
 
@@ -36,18 +36,14 @@ An agent reads the moves of the request card from one typed table in `src/queue`
 
 ## Touching
 
-- `tasks/queue-moves.md`, `docs/handoff/queue-moves.md`
-- `src/queue/moves.ts`, `src/queue/moves-tla.ts` (new), `src/queue/store.server.ts`, `scripts/request-tla.ts` (new)
-- `tests/queue-moves.test.ts`, `tests/queue-moves-tla.test.ts` (new)
-- `docs/statecharts/models/request/` (Request.tla becomes generated)
-- `tinker.graph` (the lines `queue.*` only, ship with `-p`)
+- none (the mission is done)
 
 ## Plan
 
 - [x] T1 table and SQL: `src/queue/moves.ts`, `src/queue/store.server.ts`, `tests/queue-moves.test.ts`. The SQL of each move comes from the table; a parity test holds the SQL of today; the queue tests stay green. Ship 1. model: opus/high, tries: 2 (checker: fix, then ok). Shipped d85356b with the normal gate: `--full` was red two times, in browser tests that do not load `src/queue` (`viewer-kit.test.tsx:809`, `viewer-cases.test.tsx` decision 4), at load 10 to 14.
 - [x] T2 TLA+ from the table: `src/queue/moves-tla.ts`, `scripts/request-tla.ts`, `docs/statecharts/models/request/Request.tla`, the drift test. `statecharts.sh --check request-life` prints `ok`. Ship 2. model: opus/high, tries: 2 (checker: fix, the guard word `posted`; then SHIP).
 - [x] T2b two nits of the T2 checker: the set words `queued` and `agreement` get an explicit `sqlOnly` side in `setTla`; the header of `Request.tla` says that `agreed` is not in the model, so the liveness property assumes that each request is agreed. Paths: `src/queue/moves.ts`, `src/queue/moves-tla.ts`, `tests/queue-moves-tla.test.ts`, `Request.tla`.
-- [ ] T3 review and live: a new checker gives a verdict for each success line; `/api/version` shows ship 2.
+- [x] T3 review and live: a new checker gives a verdict for each success line (SHIP); `/api/version` shows edb23c2 (build 447), CI gates green; TLC: 17 distinct states, no error. The open nit is backlog item QM-1.
 
 ## Facts
 
