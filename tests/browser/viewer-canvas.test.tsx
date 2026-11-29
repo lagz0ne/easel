@@ -19,6 +19,7 @@ import {
 } from "@/frames/contract";
 import { Canvas } from "@/viewer/canvas";
 import { FramePicture, picRetryMs } from "@/viewer/picture";
+import { liveSet } from "@/viewer/stage";
 import { pickBoard, pickFrame } from "@/viewer/switches";
 
 const canvas = "home";
@@ -168,7 +169,16 @@ const rafs = (n: number) =>
     step(n);
   });
 
-const region = () => page.getByRole("region", { name: "Frames" }).element();
+const framesRegion: { found?: Element } = {};
+
+function region() {
+  if (!framesRegion.found?.isConnected) {
+    framesRegion.found = page.getByRole("region", { name: "Frames" }).element();
+  }
+
+  return framesRegion.found;
+}
+
 const shells = () => [...region().querySelectorAll<HTMLElement>('[role="group"]')];
 const shellOf = (id: string) => shells().find((s) => s.dataset.id === id);
 const shown = () => shells().filter((s) => !s.hidden);
@@ -191,10 +201,25 @@ const statusOf = (at: Tab) =>
 
 const lostOf = (at: Tab) => at.scope.resolve(frames.board.faults).get().frames?.fault === "link";
 
-async function rest(clock: ReturnType<typeof makeTestClock>) {
-  clock.advance(restMs);
-  await rafs(liveCap + 6);
+const restFrameCap = 90;
+const stillFrames = 3;
+
+async function liveSettled(at: Tab) {
+  let last = "";
+  let still = 0;
+  for (let frame = 0; frame < restFrameCap && still < stillFrames; frame++) {
+    await rafs(1);
+    const cell = [...at.scope.resolve(liveSet)].toSorted().join();
+    const domMatchesCell = liveIds().toSorted().join() === cell;
+    still = cell === last && domMatchesCell ? still + 1 : 0;
+    last = cell;
+  }
   await tick();
+}
+
+async function rest(at: Tab) {
+  at.clock.advance(restMs);
+  await liveSettled(at);
 }
 
 async function quiet(at: Tab) {
@@ -212,7 +237,7 @@ async function quiet(at: Tab) {
 async function opened(at: Awaited<ReturnType<typeof tab>>, n: number) {
   await expect.poll(() => shells().length).toBe(n);
   await rafs(2);
-  await rest(at.clock);
+  await rest(at);
 }
 
 function grab(x = 600, y = 400, pointerId = 1) {
@@ -293,8 +318,7 @@ function expectInViewShows() {
   }
 }
 
-function fromCentre(shell: HTMLElement) {
-  const view = region().getBoundingClientRect();
+function fromCentre(shell: HTMLElement, view = region().getBoundingClientRect()) {
   const box = shell.getBoundingClientRect();
   const cx = view.left + view.width / 2;
   const cy = view.top + view.height / 2;
@@ -314,7 +338,7 @@ test("200 frames: shells first, Fit shows every one, and under 30% nothing goes 
   expectEveryFrameInView();
   expect(Number.parseFloat(zoomText() ?? "")).toBeLessThan(30);
 
-  await rest(at.clock);
+  await rest(at);
   expect(liveIds()).toEqual([]);
   expectEveryFrameInView();
 });
@@ -331,14 +355,13 @@ test("at most 12 live at rest, the nearest the centre, one per animation frame a
   await rafs(3);
   expect(liveIds().length).toBeGreaterThan(0);
   expect(liveIds().length).toBeLessThanOrEqual(3);
-  await rafs(liveCap + 6);
-  await tick();
+  await liveSettled(at);
 
-  const nearest = shown()
-    .toSorted((a, b) => fromCentre(a) - fromCentre(b))
-    .slice(0, 20)
-    .map((s) => ({ id: s.dataset.id ?? "", d: fromCentre(s) }));
   const view = region().getBoundingClientRect();
+  const nearest = shown()
+    .map((s) => ({ id: s.dataset.id ?? "", d: fromCentre(s, view) }))
+    .toSorted((a, b) => a.d - b.d)
+    .slice(0, 20);
   const inView = shown().filter((s) => {
     const box = s.getBoundingClientRect();
     return (
@@ -361,7 +384,7 @@ test("a pan or a zoom changes no live frame and renders no React, until the came
   const at = await tab(server);
   await opened(at, 200);
   pressTimes("Zoom in", 6);
-  await rest(at.clock);
+  await rest(at);
   const before = liveIds().toSorted();
   expect(before).toHaveLength(liveCap);
   await quiet(at);
@@ -398,7 +421,7 @@ test("a pan or a zoom changes no live frame and renders no React, until the came
     `speed: pan, 60 moves: per move ${p(handler, 0.5).toFixed(2)} ms median, ${p(handler, 0.95).toFixed(2)} ms p95; frame time ${p(frame, 0.5).toFixed(1)} ms median, ${p(frame, 0.95).toFixed(1)} ms p95, ${p(frame, 1).toFixed(1)} ms max`,
   );
 
-  await rest(at.clock);
+  await rest(at);
   expect(liveIds()).toHaveLength(liveCap);
   expect(liveIds().toSorted()).not.toEqual(before);
 });
@@ -415,7 +438,7 @@ test("the camera's arrows, on one frame: pan, far, rest, zoom under 30%, and Fit
 
   drag(100, 0);
   expect(hidden()).toBe(false);
-  await rest(at.clock);
+  await rest(at);
   expect(liveIds()).toEqual(["a"]);
 
   drag(3_000, 0);
@@ -425,45 +448,45 @@ test("the camera's arrows, on one frame: pan, far, rest, zoom under 30%, and Fit
   expect(hidden()).toBe(false);
   drag(3_000, 0);
   expect(hidden()).toBe(true);
-  await rest(at.clock);
+  await rest(at);
   expect(hidden()).toBe(true);
   expect(liveIds()).toEqual([]);
   expect(cardHidden("a")).toBe(false);
   drag(2_000, 0);
   expect(hidden()).toBe(true);
-  await rest(at.clock);
+  await rest(at);
   press("Fit");
   expect(hidden()).toBe(false);
   expectEveryFrameInView();
-  await rest(at.clock);
+  await rest(at);
   drag(3_000, 0);
   expect(hidden()).toBe(true);
   press("Fit");
   expectEveryFrameInView();
-  await rest(at.clock);
+  await rest(at);
   drag(1_800, 0);
   expect(hidden()).toBe(false);
-  await rest(at.clock);
+  await rest(at);
   expect(hidden()).toBe(true);
   drag(-1_800, 0);
   expect(hidden()).toBe(false);
-  await rest(at.clock);
+  await rest(at);
   press("Fit");
   expectEveryFrameInView();
 
   pressTimes("Zoom out", 6);
   await tick(0);
   expect(zoomText()).toBe("20%");
-  await rest(at.clock);
+  await rest(at);
   expect(hidden()).toBe(false);
   expect(liveIds()).toEqual([]);
   drag(10, 0);
   expect(hidden()).toBe(false);
-  await rest(at.clock);
+  await rest(at);
   press("Fit");
   expectEveryFrameInView();
   pressTimes("Zoom out", 6);
-  await rest(at.clock);
+  await rest(at);
   drag(4_000, 0);
   expect(hidden()).toBe(true);
 });
@@ -634,7 +657,7 @@ test("an agent's put shows, goes live at rest under its picture, and a new versi
   await rafs(liveCap);
   expect(liveIds()).toEqual(["a"]);
   hand.release();
-  await rest(at.clock);
+  await rest(at);
   expect(liveIds().toSorted()).toEqual(["a", "b"]);
   expect(cardHidden("b")).toBe(false);
   at.clock.advance(paintCapMs - restMs - 1);
@@ -657,7 +680,7 @@ test("an agent's put shows, goes live at rest under its picture, and a new versi
   expect(cardHidden("a")).toBe(false);
 
   drag(-4_000, 0);
-  await rest(at.clock);
+  await rest(at);
   expect(liveIds()).toEqual([]);
   expect(cardHidden("a")).toBe(false);
   expect(cardHidden("b")).toBe(false);
@@ -668,7 +691,7 @@ test("an agent's delete takes a live frame out at once, even mid-pan, and nothin
   const at = await tab(server);
   await opened(at, 200);
   pressTimes("Zoom in", 6);
-  await rest(at.clock);
+  await rest(at);
   const before = liveIds();
   const [gone = "", other = ""] = before;
 
@@ -708,7 +731,7 @@ test("an empty canvas says so; the first put takes it away, and a delete before 
   await expect.poll(() => shells()).toHaveLength(0);
   await tick(0);
   expect(emptyText().elements()).toHaveLength(1);
-  await rest(at.clock);
+  await rest(at);
   expect(liveIds()).toEqual([]);
 });
 
@@ -756,12 +779,12 @@ test("a frame that was live, went out of reach and comes back keeps its picture 
   expect(cardHidden("a")).toBe(true);
 
   drag(-4_000, 0);
-  await rest(at.clock);
+  await rest(at);
   expect(liveIds()).toEqual([]);
   expect(cardHidden("a")).toBe(false);
 
   drag(4_000, 0);
-  await rest(at.clock);
+  await rest(at);
   expect(liveIds()).toEqual(["a"]);
   expect(cardHidden("a")).toBe(false);
 });
@@ -775,7 +798,7 @@ test("the margins: live within 0.1 of a view, stays live to 0.5; a shell shows w
     const want = 1_200 + out * 1_200 - 400;
     drag(want - net, 0);
     net = want;
-    await rest(at.clock);
+    await rest(at);
   };
   const hidden = () => shellOf("a")?.hidden;
 
@@ -806,7 +829,7 @@ test("the camera rests 120 ms after the last move, not a millisecond before", as
   const at = await tab(server);
   await opened(at, 1);
   drag(-4_000, 0);
-  await rest(at.clock);
+  await rest(at);
   expect(liveIds()).toEqual([]);
 
   drag(4_000, 0);
@@ -814,7 +837,7 @@ test("the camera rests 120 ms after the last move, not a millisecond before", as
   await rafs(liveCap);
   expect(liveIds()).toEqual([]);
   at.clock.advance(1);
-  await rafs(liveCap);
+  await liveSettled(at);
   expect(liveIds()).toEqual(["a"]);
 });
 
@@ -873,9 +896,9 @@ test("Fit leaves a 40 px edge: across on a wide board, and down on a tall one", 
     await server.run(put, { input: frame(`t${i}`, 0, 3_200 + i * 2_000) });
   }
   await expect.poll(() => shells().length).toBe(212);
-  await rest(at.clock);
+  await rest(at);
   press("Fit");
-  await rest(at.clock);
+  await rest(at);
   expect(edges().top).toBeCloseTo(40, 0);
   expect(edges().bottom).toBeCloseTo(40, 0);
   expectEveryFrameInView();
@@ -886,7 +909,7 @@ test("a delete mid-pan takes out only the deleted frame, and at rest its place i
   const at = await tab(server);
   await opened(at, 200);
   pressTimes("Zoom in", 6);
-  await rest(at.clock);
+  await rest(at);
   const before = liveIds();
   const [gone = ""] = before;
 
@@ -906,7 +929,7 @@ test("a delete mid-pan takes out only the deleted frame, and at rest its place i
 
   hand.by(1_500, 700);
   hand.release();
-  await rest(at.clock);
+  await rest(at);
   expect(liveIds()).toHaveLength(liveCap);
 });
 
@@ -924,7 +947,7 @@ test("a put mid-move changes no live frame, even one the pan carried out of reac
   expect(liveIds()).toEqual(["a"]);
 
   hand.release();
-  await rest(at.clock);
+  await rest(at);
   expect(liveIds()).toEqual(["b"]);
 });
 
@@ -971,7 +994,7 @@ test("a label keeps its screen size at rest, and a live document takes no pointe
   expect(atFit).toBeGreaterThan(0);
 
   pressTimes("Zoom in", 4);
-  await rest(at.clock);
+  await rest(at);
   expect(label()).toBeCloseTo(atFit, 0);
   const [doc] = docs();
   expect(doc && getComputedStyle(doc).pointerEvents).toBe("none");
@@ -1191,7 +1214,7 @@ test("Enter takes the selected name: the list closes, the canvas shows the frame
   expect(took).toBeLessThan(10_000);
 
   drag(30, 0);
-  await rest(at.clock);
+  await rest(at);
   expect(found.hasAttribute("data-found")).toBe(false);
 });
 
