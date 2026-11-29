@@ -1,14 +1,22 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { exits } from "@tinkered/cli/test";
 import { createScope } from "@tinkered/core";
 import { afterEach, expect, test } from "vite-plus/test";
 
 import { speedFile } from "@/speed/budget";
-import { panRuns, speedRuns } from "@/speed/settings";
+import { speed } from "@/speed/run.server";
+import { panRuns, quietLoad, speedRuns } from "@/speed/settings";
+import { rowLine } from "@/speed/steps.server";
 import {
   comparedStat,
+  failedOnTime,
   hotName,
   hotPathFindings,
+  inconclusiveAlert,
   normalTail,
+  serverStep,
   slowerByChance,
   speedGate,
   speedStats,
@@ -234,13 +242,216 @@ test("the chance that the tree is slower than the base only by chance: the norma
 
 test("the gate is red when a step is over its budget or the hot path list has a finding, an alert when a step is only slower than the base, else green", async () => {
   const app = await scope();
-  const gate = (steps: Array<"inTime" | "overBudget" | "slowerThanBase">, findings = 0) =>
-    app.run(speedGate, { input: { steps, findings } });
+  const gate = (
+    steps: Array<"inTime" | "overBudget" | "slowerThanBase" | "inconclusive">,
+    findings = 0,
+  ) => app.run(speedGate, { input: { steps, findings } });
 
   expect(gate(["inTime", "inTime"])).toEqual({ kind: "green" });
   expect(gate(["inTime", "slowerThanBase"])).toEqual({ kind: "alert" });
   expect(gate(["slowerThanBase", "overBudget"])).toEqual({ kind: "red" });
   expect(gate(["inTime", "slowerThanBase"], 1)).toEqual({ kind: "red" });
+  expect(gate(["inTime", "inconclusive"])).toEqual({ kind: "inconclusive" });
+  expect(gate(["inconclusive", "slowerThanBase"])).toEqual({ kind: "alert" });
+  expect(gate(["inconclusive", "overBudget"])).toEqual({ kind: "red" });
+  expect(gate(["inconclusive"], 1)).toEqual({ kind: "red" });
+});
+
+test("a fixed budget counts only on a quiet host: over its budget at a load of 10 or more is inconclusive, and the compare with the base still counts", async () => {
+  const app = await scope();
+  const verdict = (load: number, runs: number[], base?: number[]) =>
+    app.run(speedVerdict, {
+      input: {
+        runs: oneEach(runs),
+        base: base && oneEach(base),
+        budget: open,
+        alert: 0.1,
+        floor: 0.05,
+        load,
+      },
+    });
+  const five = (ms: number) => [ms, ms, ms, ms, ms];
+
+  expect(app.resolve(quietLoad)).toBe(10);
+  expect(verdict(30, [2400, 2444, 2500])).toEqual({
+    kind: "inconclusive",
+    value: 2444,
+    budget: 2000,
+    p50: 2444,
+    p95: 2500,
+    load: 30,
+    limit: 10,
+  });
+  expect(verdict(10, [2400, 2444, 2500])).toMatchObject({ kind: "inconclusive", load: 10 });
+  expect(verdict(4, [2400, 2444, 2500])).toEqual({
+    kind: "overBudget",
+    value: 2444,
+    budget: 2000,
+    p50: 2444,
+    p95: 2500,
+  });
+  expect(verdict(9.9, [2400, 2444, 2500])).toMatchObject({ kind: "overBudget" });
+  expect(verdict(30, five(1200), five(1050))).toMatchObject({ kind: "slowerThanBase", base: 1050 });
+  expect(verdict(30, five(2444), five(1500))).toMatchObject({
+    kind: "slowerThanBase",
+    tree: 2444,
+    base: 1500,
+  });
+  expect(verdict(30, five(2444), five(2440))).toMatchObject({ kind: "inconclusive", load: 30 });
+  expect(verdict(30, [900, 1000, 1100])).toEqual({
+    kind: "inTime",
+    value: 1000,
+    p50: 1000,
+    p95: 1100,
+  });
+});
+
+test("a row over its budget at a high load says inconclusive and the load, and gives the text for the alert", async () => {
+  const app = await scope();
+  const budgets = {
+    alert: 0.1,
+    floor: 0.05,
+    budgets: {
+      open,
+      change: { ms: 1000, of: "p50" },
+      ask: { ms: 1000, of: "p50" },
+      pan,
+      panHandler: { ms: 16, of: "p95" },
+    },
+  } as const;
+  const row = { key: "open200", step: "open", frames: 200 } as const;
+  const got = { tree: { open200: oneEach([2400, 2444, 2500]) }, base: {} };
+  const line = (load: number) =>
+    app.run(rowLine, { input: { row, got, budgets, gate: false, load } });
+
+  expect(line(30.04)).toEqual({
+    line: "speed: open        200 frames  p50 2444 ms  p95 2500 ms  budget 2000 ms (p50)  inconclusive at load 30.0",
+    verdict: "inconclusive",
+    alert: null,
+    inconclusive: "open at 200 frames: p50 2444 ms, budget 2000 ms",
+  });
+  expect(line(4)).toMatchObject({ verdict: "overBudget", inconclusive: null });
+  expect(line(4).line.endsWith("budget 2000 ms (p50)  overBudget")).toBe(true);
+});
+
+test("a row slower than the base gives the text for the slower alert, and a row in time gives no alert text", async () => {
+  const app = await scope();
+  const budgets = {
+    alert: 0.1,
+    floor: 0.05,
+    budgets: {
+      open,
+      change: { ms: 1000, of: "p50" },
+      ask: { ms: 1000, of: "p50" },
+      pan,
+      panHandler: { ms: 16, of: "p95" },
+    },
+  } as const;
+  const row = { key: "open200", step: "open", frames: 200 } as const;
+  const lineOf = (tree: number, base: number) =>
+    app.run(rowLine, {
+      input: {
+        row,
+        got: {
+          tree: { open200: oneEach([tree, tree, tree, tree, tree]) },
+          base: { open200: oneEach([base, base, base, base, base]) },
+        },
+        budgets,
+        gate: true,
+        load: 30,
+      },
+    });
+
+  expect(lineOf(1500, 1000)).toMatchObject({
+    verdict: "slowerThanBase",
+    alert: "open at 200 frames: p50 1500 ms, base p50 1000 ms",
+    inconclusive: null,
+  });
+  expect(lineOf(1000, 1000)).toMatchObject({ verdict: "inTime", alert: null, inconclusive: null });
+});
+
+test("the alert of an inconclusive gate names the load, the limit, each step over its budget, and what to do", async () => {
+  const app = await scope();
+  const items = ["open at 200 frames: p50 2444 ms, budget 2000 ms", "server budgets"];
+
+  expect(app.run(inconclusiveAlert, { input: { load: 30.04, items } })).toBe(
+    "speed: inconclusive: the host load was 30.0, and a fixed budget counts only below a load of 10. Over the budget: open at 200 frames: p50 2444 ms, budget 2000 ms; server budgets. Run the gate again on a quiet host.",
+  );
+});
+
+const vitestRun = (name: string) =>
+  readFileSync(join(import.meta.dirname, "fixtures/speed", name), "utf8");
+
+const timeRunFile = join(import.meta.dirname, "fixtures/speed/time-over-budget.txt");
+const countRunFile = join(import.meta.dirname, "fixtures/speed/count-over-limit.txt");
+const timeRun = vitestRun("time-over-budget.txt");
+const countRun = vitestRun("count-over-limit.txt");
+const timeAndOtherFails = vitestRun("time-and-other-fails.txt");
+
+test("the server budget tests failed on time only when each failed test is a check with the label speed ms", async () => {
+  const app = await scope();
+  const onTime = (lines: string[]) => app.run(failedOnTime, { input: lines.join("\n") });
+  const head = " FAIL  |server| tests/kit-make.test.ts > speed: a usual frame is made in 25 ms";
+  const oneOfFiveFailed = "      Tests  1 failed | 4 passed (5)";
+  const large = "AssertionError: speed ms: expected 1e+3 to be less than 400";
+
+  expect(onTime([timeRun])).toBe(true);
+  expect(onTime([timeRun, timeRun])).toBe(true);
+  expect(onTime([head, large, oneOfFiveFailed])).toBe(true);
+  expect(onTime([head, large])).toBe(false);
+  expect(onTime([head, large, large, oneOfFiveFailed])).toBe(false);
+  expect(onTime([timeAndOtherFails])).toBe(false);
+  expect(onTime([countRun])).toBe(false);
+  expect(onTime([timeRun, countRun])).toBe(false);
+  expect(onTime([timeRun, "TypeError: makeFrame is not a function"])).toBe(false);
+  expect(onTime([head, "AssertionError: speed ms: expected 'checked' to be 'failed'"])).toBe(false);
+  expect(onTime([head, "AssertionError: speed ms: expected Infinity to be less than 25"])).toBe(
+    false,
+  );
+  expect(onTime(["Error: Test timed out in 5000ms.", oneOfFiveFailed])).toBe(false);
+  expect(onTime(["Segmentation fault"])).toBe(false);
+});
+
+test("a server budget over its time is inconclusive at a high load and red on a quiet host; a crash or a failed check is red at each load", async () => {
+  const app = await scope();
+  const step = (result: "inTime" | "overBudget" | "overTime", load: number) =>
+    app.run(serverStep, { input: { result, load } });
+
+  expect(step("overTime", 30)).toBe("inconclusive");
+  expect(step("overTime", 4)).toBe("overBudget");
+  expect(step("overBudget", 30)).toBe("overBudget");
+  expect(step("inTime", 30)).toBe("inTime");
+});
+
+test("the server budget tests are over time when they exit 1 with only time errors, and red when they exit with another code", async () => {
+  const run = async (script: string) => {
+    const said: string[] = [];
+    const app = await createScope({
+      capsules: [
+        exits({ file: process.env.TINKER_EXITS }),
+        speed({
+          root: process.cwd(),
+          output: { write: (text: string) => said.push(text) },
+          env: process.env,
+          budgetTests: ["sh", "-c", script],
+        }),
+      ],
+    }).ready;
+    closers.push(() => app.close());
+    return { verdict: app.run(speed.serverBudgets), said: said.join("") };
+  };
+  const slow = `cat '${timeRunFile}'; exit 1`;
+  const slowRun = await run(slow);
+
+  expect(slowRun.verdict).toBe("overTime");
+  expect(slowRun.said).toContain("AssertionError: speed ms: expected 62.3 to be less than 50\n");
+  expect(slowRun.said.endsWith(`\nspeed: server budgets (${slow})  overTime\n`)).toBe(true);
+  expect(await run(`cat '${timeRunFile}'; exit 2`)).toMatchObject({ verdict: "overBudget" });
+  expect(await run(`cat '${countRunFile}'; exit 1`)).toMatchObject({ verdict: "overBudget" });
+  expect(await run("exit 0")).toEqual({
+    verdict: "inTime",
+    said: "speed: server budgets (exit 0)  inTime\n",
+  });
 });
 
 test("the hot path: an item that loads before easel:open and is not on the list is a finding, and so is an item of the list with no reason", async () => {

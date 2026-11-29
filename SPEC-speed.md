@@ -53,7 +53,8 @@ Prior art:
 3. **The gate.** `bun run speed -- --gate --base <sha>` builds the binary of `<sha>` and of the
    tree, and runs the two interleaved. A step fails when the stat of its budget is over its
    budget (Q2). A step gives an alert, not a failure, when the three checks below are true. A
-   failed step runs one time again before the gate says red. The gate is the `speed` job of CI `gates`,
+   failed step runs one time again before the gate says red. A fixed budget counts only on a
+   quiet host (the load limit below). The gate is the `speed` job of CI `gates`,
    on each push to `main`, with the commit before the push as the base. A red stops the deploy
    and opens `trunk-red`, as each red gate does. An alert opens a `speed-slower` issue. Prior
    art: Chromium and Mozilla (Perfherder) measure time after the commit and alert; Lighthouse CI
@@ -76,6 +77,29 @@ Prior art:
 
    Prior art for the alert: Chromium Pinpoint compares the samples of two sides with a
    Mann-Whitney U test, and Mozilla Perfherder with a t-test. Neither compares the maximum.
+
+   The load limit. The run reads the host load (the 1-minute load average) at the start and at
+   the end, and uses the higher value. The limit is the setting `speed.quietLoad` (default 10).
+   At a load below the limit, a step over its budget fails, as above. At a load of the limit or
+   more, a step over its budget is `inconclusive`, not a failure, and it does not run again. The
+   same is true for the server budgets of The design 6, but only for a time over its budget:
+   the tests exit 1, each error of their output is `speed ms: expected <ms> to be less than <ms>`,
+   and the count of these errors is the count of failed tests in the summary of the run.
+   The label `speed ms` marks a time check: `expect(ms, "speed ms").toBeLessThan(budget)`.
+   A check with no label, a crash or another exit code stays red at each load. The compare with the base does not
+   change: the two sides run interleaved, so the load moves the two sides. A step that is
+   slower than the base is `slowerThanBase` at each load. Evidence: at a load of about 30,
+   `open` at 200 frames took 2444 ms against its budget of 2000 ms (2026-11-29).
+
+   The verdicts of a step: `inTime`, `overBudget` (red), `slowerThanBase` (alert) and
+   `inconclusive`. The gate is red, then alert, then inconclusive, then green: the first that a
+   step or a hot path finding gives. An inconclusive gate exits 0, but it is not silent. The
+   line of the step ends with `inconclusive at load <load>`, and the run writes one line, for
+   example: `speed: inconclusive: the host load was 30.0, and a fixed budget counts only below a load of 10. Over the budget: open at 200 frames: p50 2444 ms, budget 2000 ms. Run the gate again on a quiet host.`
+   This line does not start with `speed: alert`, so CI does not open the `speed-slower` issue
+   for it. The run also writes the two loads and the limit in a line before the gate line.
+   Prior art: `scripts/ship.sh` waits for a load below 10, and the perf bots of Chromium and
+   Mozilla Talos run fixed budgets only on quiet machines.
 
 4. **The hot path (Q3).** `speed.json` holds the budgets and the hot path list: each resource
    that the page may load, and each long task that it may run, before `easel:open`, each with
@@ -141,8 +165,9 @@ export const speedVerdict = operation({
 ## Testing Strategy
 
 - `tests/speed.test.ts` (Vitest, server): each kind of `speedVerdict` (`inTime`, `overBudget`,
-  `slowerThanBase`), and each finding of the hot path list (an item not on the list, an item
-  with no reason).
+  `slowerThanBase`, `inconclusive`) at a load below and above the limit, each kind of the gate,
+  the text of the inconclusive alert, and each finding of the hot path list (an item not on the
+  list, an item with no reason).
 - The marks: `tests/browser/viewer-kit.test.tsx` checks that `easel:open` comes after each frame
   in view shows, and that `easel:change:*` comes with the new version, not before.
 - The run itself is proven by its use: the first `bun run speed` output goes into the ship that

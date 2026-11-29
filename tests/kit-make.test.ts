@@ -180,7 +180,7 @@ test(
     }
     times.sort((x, y) => x - y);
     const p50 = times[7] ?? Infinity;
-    expect(p50).toBeLessThan(25);
+    expect(p50, "speed ms").toBeLessThan(25);
   },
 );
 
@@ -201,6 +201,6 @@ test(
       times.push(performance.now() - start);
     }
     times.sort((x, y) => x - y);
-    expect(times[1] ?? Infinity).toBeLessThan(200);
+    expect(times[1] ?? Infinity, "speed ms").toBeLessThan(200);
   },
 );

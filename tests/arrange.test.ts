@@ -171,6 +171,6 @@ test(
     const p50 = times[Math.floor(timedRuns / 2)] ?? Infinity;
 
     console.log(`speed: the layout and the check of 200 frames, warm: p50 ${p50.toFixed(2)} ms`);
-    expect(p50).toBeLessThan(5);
+    expect(p50, "speed ms").toBeLessThan(5);
   },
 );

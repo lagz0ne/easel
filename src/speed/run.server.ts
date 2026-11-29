@@ -1,5 +1,5 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { loadavg, tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { capsule, operation } from "@tinkered/core";
@@ -15,6 +15,7 @@ import {
   chromiumFlags,
   panMs,
   panRuns,
+  quietLoad,
   speedEnv,
   speedOutput,
   speedRoot,
@@ -25,7 +26,16 @@ import {
 import { baseTree, buildTree, startSide, stopSide } from "./side.server";
 import type { Side } from "./side.server";
 import { measureStep, msTexts, overBudget, rowLine, speedSteps } from "./steps.server";
-import { hotName, hotPathFindings, speedGate } from "./verdict";
+import type { Got, Row } from "./steps.server";
+import {
+  failedOnTime,
+  hotName,
+  hotPathFindings,
+  inconclusiveAlert,
+  serverStep,
+  speedGate,
+} from "./verdict";
+import type { stepKind } from "./verdict";
 
 export const speedBudgets = operation({
   label: "speed.budgets",
@@ -35,8 +45,14 @@ export const speedBudgets = operation({
 
 export const serverBudgets = operation({
   label: "speed.serverBudgets",
-  depends: { root: speedRoot, command: budgetTests, env: speedEnv, output: speedOutput },
-  run: ({ root, command, env, output }) => {
+  depends: {
+    failedOnTime,
+    root: speedRoot,
+    command: budgetTests,
+    env: speedEnv,
+    output: speedOutput,
+  },
+  run: ({ failedOnTime, root, command, env, output }) => {
     const ran = Bun.spawnSync(command, {
       cwd: root,
       env: { ...env, NO_COLOR: "1" },
@@ -47,8 +63,10 @@ export const serverBudgets = operation({
     const text = `${ran.stdout.toString()}${ran.stderr.toString()}`;
     const said = text.split("\n").filter((line) => line.startsWith("speed: "));
 
-    const verdict = ran.exitCode === 0 ? ("inTime" as const) : ("overBudget" as const);
-    const tail = verdict === "overBudget" ? [text.trimEnd().split("\n").slice(-60).join("\n")] : [];
+    const onTime = ran.exitCode === 1 && failedOnTime.run({ input: text });
+    const failed = onTime ? ("overTime" as const) : ("overBudget" as const);
+    const verdict = ran.exitCode === 0 ? ("inTime" as const) : failed;
+    const tail = verdict !== "inTime" ? [text.trimEnd().split("\n").slice(-60).join("\n")] : [];
 
     const last = `speed: server budgets (${command.slice(2).join(" ")})  ${verdict}`;
     output.write([...said, ...tail, last].map((line) => `${line}\n`).join(""));
@@ -75,40 +93,72 @@ const openNotes = operation({
   },
 });
 
-const measuredLines = operation({
-  label: "speed.measuredLines",
+export const hostLoad = operation({
+  label: "speed.hostLoad",
+  run: () => {
+    const [lastMinute = 0] = loadavg();
+    return lastMinute;
+  },
+});
+
+type Measured = { rows: readonly Row[]; got: Got };
+
+const measuredSteps = operation({
+  label: "speed.measuredSteps",
   input: z.object({
     sides: z.custom<readonly Side[]>(),
     browser: z.custom<Browser>(),
     budgets: z.custom<z.infer<typeof speedFile>>(),
-    gate: z.boolean(),
+    load: z.number(),
   }),
-  depends: { measureStep, overBudget, rowLine, output: speedOutput },
-  run: async (deps, { input: { sides, browser, budgets, gate } }) => {
-    const verdicts: Array<"inTime" | "overBudget" | "slowerThanBase"> = [];
-    const lines: string[] = [];
-    const alerts: string[] = [];
+  depends: { measureStep, overBudget, output: speedOutput },
+  run: async (deps, { input: { sides, browser, budgets, load } }) => {
+    const steps: Measured[] = [];
     const notes: string[] = [];
 
     for (const step of speedSteps) {
       const { rows } = step;
       let measured = await deps.measureStep.run({ input: { step, sides, browser } });
-      if (deps.overBudget.run({ input: { rows, got: measured.got, budgets } })) {
+      if (deps.overBudget.run({ input: { rows, got: measured.got, budgets, load } })) {
         const names = rows.map((row) => `${row.step} at ${row.frames} frames`).join(", ");
         deps.output.write(`speed: ${names} is over its budget; it runs once again\n`);
         measured = await deps.measureStep.run({ input: { step, sides, browser } });
       }
 
       notes.push(...measured.notes);
+      steps.push({ rows, got: measured.got });
+    }
+
+    return { steps, notes };
+  },
+});
+
+const stepLines = operation({
+  label: "speed.stepLines",
+  input: z.object({
+    steps: z.custom<readonly Measured[]>(),
+    budgets: z.custom<z.infer<typeof speedFile>>(),
+    gate: z.boolean(),
+    load: z.number(),
+  }),
+  depends: { rowLine },
+  run: ({ rowLine }, { input: { steps, budgets, gate, load } }) => {
+    const verdicts: Array<z.infer<typeof stepKind>> = [];
+    const lines: string[] = [];
+    const alerts: string[] = [];
+    const unsure: string[] = [];
+
+    for (const { rows, got } of steps) {
       for (const row of rows) {
-        const one = deps.rowLine.run({ input: { row, got: measured.got, budgets, gate } });
+        const one = rowLine.run({ input: { row, got, budgets, gate, load } });
         verdicts.push(one.verdict);
         lines.push(one.line);
         if (one.alert) alerts.push(one.alert);
+        if (one.inconclusive) unsure.push(one.inconclusive);
       }
     }
 
-    return { verdicts, lines, alerts, notes };
+    return { verdicts, lines, alerts, unsure };
   },
 });
 
@@ -184,10 +234,15 @@ const speedReport = operation({
   }),
   depends: {
     openNotes,
-    measuredLines,
+    measuredSteps,
+    stepLines,
     hotPathLines,
     serverBudgets,
     speedGate,
+    hostLoad,
+    serverStep,
+    inconclusiveAlert,
+    limit: quietLoad,
     viewport: speedViewport,
     output: speedOutput,
   },
@@ -195,24 +250,40 @@ const speedReport = operation({
     const tree = sides.at(-1);
     if (!tree) throw new Error("speed: no tree");
 
+    const first = deps.hostLoad.run();
     const opened = await deps.openNotes.run({ input: { browser, link: tree.small.link } });
-    const measured = await deps.measuredLines.run({ input: { sides, browser, budgets, gate } });
+    const measured = await deps.measuredSteps.run({
+      input: { sides, browser, budgets, load: first },
+    });
+    const server = deps.serverBudgets.run();
+    const last = deps.hostLoad.run();
+    const load = Math.max(first, last);
+    const shown = deps.stepLines.run({ input: { steps: measured.steps, budgets, gate, load } });
+    const onServer = deps.serverStep.run({ input: { result: server, load } });
+    const unsure = [...shown.unsure, ...(onServer === "inconclusive" ? ["server budgets"] : [])];
+
     const notes = [...opened.notes, ...measured.notes];
     const hot = deps.hotPathLines.run({ input: { requests: opened.requests, budgets } });
     const { width, height } = deps.viewport;
+    const [atFirst, atLast] = [first, last].map((n) => n.toFixed(1));
     const lines = [
       `speed: ${width}x${height}, ${chromium}`,
       ...notes.filter((n) => n.includes("live")).map((n) => `speed: ${n}`),
-      ...measured.lines,
+      ...shown.lines,
       ...notes.filter((n) => !n.includes("live")).map((n) => `speed: ${n}  (report only)`),
       ...hot.lines,
+      `speed: host load ${atFirst} at the start, ${atLast} at the end; a fixed budget counts only below a load of ${deps.limit}`,
     ];
     deps.output.write(lines.map((line) => `${line}\n`).join(""));
 
-    const steps = [...measured.verdicts, deps.serverBudgets.run()];
+    const steps = [...shown.verdicts, onServer];
     const verdict = deps.speedGate.run({ input: { steps, findings: hot.findings } }).kind;
-    const alert = `speed: alert, slower than the base by more than ${budgets.alert * 100}% and ${budgets.floor * 100}% of the budget: ${measured.alerts.join("; ")}\n`;
+    const alert = `speed: alert, slower than the base by more than ${budgets.alert * 100}% and ${budgets.floor * 100}% of the budget: ${shown.alerts.join("; ")}\n`;
     if (verdict === "alert") deps.output.write(alert);
+    if (unsure.length > 0) {
+      const text = deps.inconclusiveAlert.run({ input: { load, items: unsure } });
+      deps.output.write(`${text}\n`);
+    }
     deps.output.write(`speed: ${gate ? "gate" : "run"} ${verdict}\n`);
     return { verdict };
   },
@@ -265,6 +336,7 @@ export const speed = capsule({
     panRuns,
     panMs,
     startMs,
+    quietLoad,
     viewport: speedViewport,
     flags: chromiumFlags,
     budgetTests,

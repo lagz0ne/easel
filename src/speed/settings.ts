@@ -22,6 +22,12 @@ export const panRuns = tag({ label: "speed.panRuns", default: 5, parse: positive
 
 export const panMs = tag({ label: "speed.panMs", default: 2_000, parse: positive });
 
+export const quietLoad = tag({
+  label: "speed.quietLoad",
+  default: 10,
+  parse: z.number().positive(),
+});
+
 export const startMs = tag({ label: "speed.startMs", default: 30_000, parse: positive });
 
 export const speedViewport = tag({

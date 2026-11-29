@@ -460,7 +460,7 @@ test(
 
     const usual = await p50(one, 15);
     const large = await p50(big, 3);
-    expect(usual).toBeLessThan(50);
-    expect(large).toBeLessThan(400);
+    expect(usual, "speed ms").toBeLessThan(50);
+    expect(large, "speed ms").toBeLessThan(400);
   },
 );

@@ -314,7 +314,7 @@ test(
     process.stderr.write(
       `frame.put of pricing.tsx: p50 ${p50.toFixed(1)} ms, p95 ${p95.toFixed(1)} ms\n`,
     );
-    expect(p50).toBeLessThan(50);
+    expect(p50, "speed ms").toBeLessThan(50);
   },
 );
 

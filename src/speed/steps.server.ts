@@ -343,9 +343,14 @@ export const msTexts = operation({
 
 export const rowVerdict = operation({
   label: "speed.rowVerdict",
-  input: z.object({ row: z.custom<Row>(), got: z.custom<Got>(), budgets: z.custom<Budgets>() }),
+  input: z.object({
+    row: z.custom<Row>(),
+    got: z.custom<Got>(),
+    budgets: z.custom<Budgets>(),
+    load: z.number().optional(),
+  }),
   depends: { speedVerdict },
-  run: ({ speedVerdict }, { input: { row, got, budgets } }) => {
+  run: ({ speedVerdict }, { input: { row, got, budgets, load } }) => {
     const base = got.base[row.key];
     return speedVerdict.run({
       input: {
@@ -354,6 +359,7 @@ export const rowVerdict = operation({
         budget: budgets.budgets[row.step],
         alert: budgets.alert,
         floor: budgets.floor,
+        load,
       },
     });
   },
@@ -365,10 +371,13 @@ export const overBudget = operation({
     rows: z.custom<readonly Row[]>(),
     got: z.custom<Got>(),
     budgets: z.custom<Budgets>(),
+    load: z.number().optional(),
   }),
   depends: { rowVerdict },
-  run: ({ rowVerdict }, { input: { rows, got, budgets } }) =>
-    rows.some((row) => rowVerdict.run({ input: { row, got, budgets } }).kind === "overBudget"),
+  run: ({ rowVerdict }, { input: { rows, got, budgets, load } }) =>
+    rows.some(
+      (row) => rowVerdict.run({ input: { row, got, budgets, load } }).kind === "overBudget",
+    ),
 });
 
 export const baseStat = operation({
@@ -392,10 +401,11 @@ const rowTimes = operation({
     row: z.custom<Row>(),
     got: z.custom<Got>(),
     budgets: z.custom<Budgets>(),
+    load: z.number().optional(),
   }),
   depends: { rowVerdict, baseStat, comparedOf, msText },
-  run: (deps, { input: { row, got, budgets } }) => {
-    const v = deps.rowVerdict.run({ input: { row, got, budgets } });
+  run: (deps, { input: { row, got, budgets, load } }) => {
+    const v = deps.rowVerdict.run({ input: { row, got, budgets, load } });
     const values = got.base[row.key] ?? [];
     const was = deps.baseStat.run({ input: { row, values, budgets } });
     const slower = v.kind === "slowerThanBase" ? v : { tree: 0, base: 0 };
@@ -403,7 +413,8 @@ const rowTimes = operation({
 
     const { msText } = deps;
     return {
-      verdict: v.kind,
+      kind: v.kind,
+      verdict: v.kind === "inconclusive" ? `inconclusive at load ${v.load.toFixed(1)}` : v.kind,
       stat: deps.comparedOf.run({ input: budgets.budgets[row.step].of }),
       value: msText.run({ input: v.value }),
       p50: msText.run({ input: v.p50 }),
@@ -423,20 +434,26 @@ export const rowLine = operation({
     got: z.custom<Got>(),
     budgets: z.custom<Budgets>(),
     gate: z.boolean(),
+    load: z.number().optional(),
   }),
   depends: { rowTimes },
-  run: ({ rowTimes }, { input: { row, got, budgets, gate } }) => {
-    const t = rowTimes.run({ input: { row, got, budgets } });
+  run: ({ rowTimes }, { input: { row, got, budgets, gate, load } }) => {
+    const t = rowTimes.run({ input: { row, got, budgets, load } });
     const name = `${row.step}${row.where ? ` ${row.where}` : ""}`.padEnd(11);
     const stat = row.step === "pan" ? `  max ${t.value}` : "";
     const was = gate ? `  base ${t.was} (${t.stat})` : "";
     const of = budgets.budgets[row.step].of;
 
     const line = `speed: ${name} ${String(row.frames).padStart(3)} frames  p50 ${t.p50}  p95 ${t.p95}${stat}${was}  budget ${t.budget} (${of})  ${t.verdict}`;
-    const slower = t.verdict === "slowerThanBase";
-    const alert = slower
-      ? `${name.trim()} at ${row.frames} frames: ${t.stat} ${t.tree.trim()}, base ${t.stat} ${t.base.trim()}`
-      : null;
-    return { line, verdict: t.verdict, alert };
+    const where = `${name.trim()} at ${row.frames} frames`;
+    const alert =
+      t.kind === "slowerThanBase"
+        ? `${where}: ${t.stat} ${t.tree.trim()}, base ${t.stat} ${t.base.trim()}`
+        : null;
+    const inconclusive =
+      t.kind === "inconclusive"
+        ? `${where}: ${of} ${t.value.trim()}, budget ${t.budget.trim()}`
+        : null;
+    return { line, verdict: t.kind, alert, inconclusive };
   },
 });

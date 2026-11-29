@@ -1,0 +1,32 @@
+note: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.
+Plugin "vitest:mocks:interceptor" defines Vite-specific hooks (configureServer) in a plugin returned from applyToEnvironment. These hooks will be ignored.
+ Vitest  The "browser" project applies the same plugin multiple times: "vite:react-babel", "vite:react-refresh-fbm", "vite:react-refresh", "vite:react:refresh-wrapper", "vite:react-virtual-preamble", "vite:react:config-post". Since Vitest 5, an inline project extends the config file that declares it by default, so the plugins from "vite.config.ts" already apply to this project and don't need to be listed again.
+Remove the duplicated plugins from the project, or set `extends: false` to not inherit the declaring config. Setting the `extends` option explicitly hides this warning.
+
+ RUN  v5.0.1 /home/rocky/offload/.runs/offload-repo-125605-2366509
+
+ ❯ |server| tests/zz-probe-time.test.ts (1 test | 1 failed) 15ms
+   × speed: a probe over its time 10ms (retry x1)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |server| tests/zz-probe-time.test.ts > speed: a probe over its time
+ FAIL  |server| tests/zz-probe-time.test.ts > speed: a probe over its time
+AssertionError: speed ms: expected 62.3 to be less than 50
+ ❯ tests/zz-probe-time.test.ts:4:28
+      2|
+      3| test("speed: a probe over its time", { tags: ["speed"] }, () => {
+      4|   expect(62.3, "speed ms").toBeLessThan(50);
+       |                            ^
+      5| });
+      6|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  12:56:15
+   Duration  298ms (transform 51%, setup 29%, tests 11%, worker 6%, import 3%)
+
+error: "vp" exited with code 1

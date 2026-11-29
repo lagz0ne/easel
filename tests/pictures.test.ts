@@ -1622,7 +1622,7 @@ test(
   "K7, speed: after a change of the look, a real Chromium draws the 20 frames in view in the new kit version, asked all at once as a tab asks, in well under 10 s and under the 5 s slot wait",
   { tags: ["speed"], timeout: 30_000 },
   async () => {
-    expect(await drawTwentyAfterLook()).toBeLessThan(5_000);
+    expect(await drawTwentyAfterLook(), "speed ms").toBeLessThan(5_000);
   },
 );
 

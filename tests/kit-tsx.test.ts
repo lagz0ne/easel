@@ -226,8 +226,8 @@ test(
       return times.sort((x, y) => x - y)[Math.floor(runs / 2)] ?? Infinity;
     };
 
-    expect(await time(usual, 15)).toBeLessThan(25);
-    expect(await time(big, 5)).toBeLessThan(150);
+    expect(await time(usual, 15), "speed ms").toBeLessThan(25);
+    expect(await time(big, 5), "speed ms").toBeLessThan(150);
   },
 );
 

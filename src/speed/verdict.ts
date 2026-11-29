@@ -2,6 +2,7 @@ import { operation } from "@tinkered/core";
 import { z } from "zod";
 
 import { budget, hotItem } from "./budget";
+import { quietLoad } from "./settings";
 
 const runs = z.array(z.number()).min(1);
 
@@ -131,6 +132,33 @@ const slowerBelowChance = 0.01;
 
 const eachRun = z.array(runs).min(1);
 
+export const stepKind = z.enum(["inTime", "overBudget", "slowerThanBase", "inconclusive"]);
+
+export const atHighLoad = operation({
+  label: "speed.atHighLoad",
+  input: z.number().optional(),
+  depends: { limit: quietLoad },
+  run: ({ limit }, { input: load }) => load !== undefined && load >= limit,
+});
+
+const budgetVerdict = operation({
+  label: "speed.budgetVerdict",
+  input: z.object({
+    told: z.object({ value: z.number(), p50: z.number(), p95: z.number() }),
+    budget: z.number(),
+    load: z.number().optional(),
+  }),
+  depends: { atHighLoad, limit: quietLoad },
+  run: (deps, { input: { told, budget, load } }) => {
+    if (told.value <= budget) return { kind: "inTime", ...told } as const;
+    if (load === undefined || !deps.atHighLoad.run({ input: load })) {
+      return { kind: "overBudget", ...told, budget } as const;
+    }
+
+    return { kind: "inconclusive", ...told, budget, load, limit: deps.limit } as const;
+  },
+});
+
 export const speedVerdict = operation({
   label: "speed.verdict",
   input: z.object({
@@ -139,17 +167,17 @@ export const speedVerdict = operation({
     budget,
     alert: z.number(),
     floor: z.number(),
+    load: z.number().optional(),
   }),
-  depends: { speedStats, comparedStat, slowerByChance },
+  depends: { speedStats, comparedStat, slowerByChance, budgetVerdict },
   run: (deps, { input }) => {
     const all = input.runs.flat();
     const now = deps.speedStats.run({ input: all });
-    const value = now[input.budget.of];
-    const told = { value, p50: now.p50, p95: now.p95 };
-    if (value > input.budget.ms) {
-      return { kind: "overBudget", ...told, budget: input.budget.ms } as const;
-    }
-    if (!input.base) return { kind: "inTime", ...told } as const;
+    const told = { value: now[input.budget.of], p50: now.p50, p95: now.p95 };
+    const onBudget = deps.budgetVerdict.run({
+      input: { told, budget: input.budget.ms, load: input.load },
+    });
+    if (onBudget.kind === "overBudget" || !input.base) return onBudget;
 
     const { of } = input.budget;
     const tree = deps.comparedStat.run({ input: { runs: all, of } });
@@ -164,22 +192,66 @@ export const speedVerdict = operation({
       return { kind: "slowerThanBase", ...told, tree, base } as const;
     }
 
-    return { kind: "inTime", ...told } as const;
+    return onBudget;
   },
 });
 
 export const speedGate = operation({
   label: "speed.gate",
   input: z.object({
-    steps: z.array(z.enum(["inTime", "overBudget", "slowerThanBase"])),
+    steps: z.array(stepKind),
     findings: z.number(),
   }),
   run: (_, { input }) => {
     if (input.steps.includes("overBudget") || input.findings > 0) return { kind: "red" } as const;
     if (input.steps.includes("slowerThanBase")) return { kind: "alert" } as const;
+    if (input.steps.includes("inconclusive")) return { kind: "inconclusive" } as const;
 
     return { kind: "green" } as const;
   },
+});
+
+const errorHead = /^\w*Error\b[^:]*:/;
+
+const timeOverBudget =
+  /^AssertionError: speed ms: expected -?\d[\d.e+-]* to be less than \d[\d.e+-]*$/;
+
+const failedTestsLine = /^\s*Tests\s+(\d+) failed\b/;
+
+export const failedOnTime = operation({
+  label: "speed.failedOnTime",
+  input: z.string(),
+  run: (_, { input: text }) => {
+    const lines = text.split("\n");
+    const errors = lines.filter((line) => errorHead.test(line));
+    const timeFails = errors.filter((line) => timeOverBudget.test(line));
+    const failed = lines.reduce(
+      (sum, line) => sum + Number(failedTestsLine.exec(line)?.[1] ?? 0),
+      0,
+    );
+    return failed > 0 && timeFails.length === failed && timeFails.length === errors.length;
+  },
+});
+
+export const serverResult = z.enum(["inTime", "overBudget", "overTime"]);
+
+export const serverStep = operation({
+  label: "speed.serverStep",
+  input: z.object({ result: serverResult, load: z.number() }),
+  depends: { atHighLoad },
+  run: ({ atHighLoad }, { input: { result, load } }) => {
+    if (result !== "overTime") return result;
+
+    return atHighLoad.run({ input: load }) ? ("inconclusive" as const) : ("overBudget" as const);
+  },
+});
+
+export const inconclusiveAlert = operation({
+  label: "speed.inconclusiveAlert",
+  input: z.object({ load: z.number(), items: z.array(z.string()) }),
+  depends: { limit: quietLoad },
+  run: ({ limit }, { input: { load, items } }) =>
+    `speed: inconclusive: the host load was ${load.toFixed(1)}, and a fixed budget counts only below a load of ${limit}. Over the budget: ${items.join("; ")}. Run the gate again on a quiet host.`,
 });
 
 export const hotName = operation({

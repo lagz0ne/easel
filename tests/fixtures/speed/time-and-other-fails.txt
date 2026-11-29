@@ -1,0 +1,87 @@
+note: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.
+Plugin "vitest:mocks:interceptor" defines Vite-specific hooks (configureServer) in a plugin returned from applyToEnvironment. These hooks will be ignored.
+ Vitest  The "browser" project applies the same plugin multiple times: "vite:react-babel", "vite:react-refresh-fbm", "vite:react-refresh", "vite:react:refresh-wrapper", "vite:react-virtual-preamble", "vite:react:config-post". Since Vitest 5, an inline project extends the config file that declares it by default, so the plugins from "vite.config.ts" already apply to this project and don't need to be listed again.
+Remove the duplicated plugins from the project, or set `extends: false` to not inherit the declaring config. Setting the `extends` option explicitly hides this warning.
+
+ RUN  v5.0.1 /home/rocky/offload/.runs/offload-repo-130926-2577762
+
+ ❯ |server| tests/zz-probe-mixed.test.ts (3 tests | 3 failed) 12ms
+   × speed: a probe over its time 7ms (retry x1)
+   × speed: a probe that throws a custom error 1ms (retry x1)
+   × speed: a probe that throws an error with no message 1ms (retry x1)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |server| tests/zz-probe-mixed.test.ts > speed: a probe over its time
+ FAIL  |server| tests/zz-probe-mixed.test.ts > speed: a probe over its time
+AssertionError: speed ms: expected 62.3 to be less than 50
+ ❯ tests/zz-probe-mixed.test.ts:8:28
+      6|
+      7| test("speed: a probe over its time", { tags: ["speed"] }, () => {
+      8|   expect(62.3, "speed ms").toBeLessThan(50);
+       |                            ^
+      9| });
+     10|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  |server| tests/zz-probe-mixed.test.ts > speed: a probe that throws a custom error
+ FAIL  |server| tests/zz-probe-mixed.test.ts > speed: a probe that throws a custom error
+DrawFailed: the draw of frame 3 failed
+ ❯ tests/zz-probe-mixed.test.ts:12:9
+     10|
+     11| test("speed: a probe that throws a custom error", { tags: ["speed"] },…
+     12|   throw new DrawFailed("the draw of frame 3 failed");
+       |         ^
+     13| });
+     14|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |server| tests/zz-probe-mixed.test.ts > speed: a probe that throws an error with no message
+ FAIL  |server| tests/zz-probe-mixed.test.ts > speed: a probe that throws an error with no message
+{
+  stack: 'Error: \n' +
+    '    at /home/rocky/offload/.runs/offload-repo-130926-2577762/tests/zz-probe-mixed.test.ts:16:9\n' +
+    '    at /home/rocky/offload/.runs/offload-repo-130926-2577762/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:1628:35\n' +
+    '    at /home/rocky/offload/.runs/offload-repo-130926-2577762/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:2783:26\n' +
+    '    at /home/rocky/offload/.runs/offload-repo-130926-2577762/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:3319:20\n' +
+    '    at Promise (native)\n' +
+    '    at runWithCancel (/home/rocky/offload/.runs/offload-repo-130926-2577762/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:3314:10)\n' +
+    '    at /home/rocky/offload/.runs/offload-repo-130926-2577762/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:3299:20\n' +
+    '    at Promise (native)\n' +
+    '    at runWithTimeout (/home/rocky/offload/.runs/offload-repo-130926-2577762/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:3257:10)\n' +
+    '    at run (/home/rocky/offload/.runs/offload-repo-130926-2577762/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:1348:20)\n' +
+    '    at callAroundHooks (/home/rocky/offload/.runs/offload-repo-130926-2577762/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:3612:9)\n' +
+    '    at callAroundEachHooks (/home/rocky/offload/.runs/offload-repo-130926-2577762/node_modules/vitest/dist/chunks/run.C5UmxDPh.js:3739:8)',
+  line: 0,
+  column: 0,
+  toString: 'Function<toString>',
+  name: 'Error',
+  message: '',
+  constructor: 'Function<Error>',
+  stacks: [
+    {
+      method: '',
+      file: '/home/rocky/offload/.runs/offload-repo-130926-2577762/tests/zz-probe-mixed.test.ts',
+      line: 16,
+      column: 9
+    }
+  ]
+}
+ ❯ tests/zz-probe-mixed.test.ts:16:9
+     14|
+     15| test("speed: a probe that throws an error with no message", { tags: ["…
+     16|   throw new Error();
+       |         ^
+     17| });
+     18|
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  13:09:35
+   Duration  198ms (transform 56%, setup 19%, tests 15%, worker 6%, import 3%)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
