@@ -9,7 +9,7 @@ import { createScope, operation } from "@tinkered/core";
 import type { Scope } from "@tinkered/core";
 import { makeTestClock, memory } from "@tinkered/core/testing";
 import { chromium } from "playwright";
-import { afterEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeAll, expect, test } from "vite-plus/test";
 
 import { access } from "@/access";
 import { user } from "@/access/guards.server";
@@ -34,9 +34,11 @@ import { wsServer } from "./support/ws";
 
 const closers: Array<() => unknown> = [];
 
-afterEach(async () => {
+const closeAll = async () => {
   for (const close of closers.splice(0).reverse()) await close();
-}, 30_000);
+};
+
+afterEach(closeAll, 30_000);
 
 const pricing = () => Bun.file(new URL("kit/frames/pricing.tsx", import.meta.url)).text();
 
@@ -127,6 +129,13 @@ function agentOn(scope: Scope.Handle, pass: string) {
     list: () => scope.run(frames.api["frame.list"], { input: { canvas: "flow" } }),
   };
 }
+
+beforeAll(async function payTheFirstUseCostOfBootAndAReadyPutOutsideTheTests() {
+  const ann = await annOn(await boot());
+  const tsx = (await pricing()).replace('"btn w-full"', '"btn w-full text-red-500"');
+  await ann.put({ canvas: "flow", tsx, name: "Pricing", ready: true });
+  await closeAll();
+}, 30_000);
 
 const at = (findings: Array<{ line: number; col: number; rule: string }>) =>
   findings.map((f) => `${f.line}:${f.col} ${f.rule}`);

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { preset } from "@tinkered/core/testing";
-import { afterEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeAll, expect, test } from "vite-plus/test";
 
 import { frames } from "@/frames";
 import { queue } from "@/queue";
@@ -27,9 +27,11 @@ import {
 } from "./support/queue";
 import type { Client, Server } from "./support/queue";
 
-afterEach(async () => {
+const closeAll = async () => {
   for (const close of closers.splice(0).reverse()) await close();
-});
+};
+
+afterEach(closeAll);
 
 const leaseMs = defaultLease * 1000;
 
@@ -42,6 +44,12 @@ async function queued(srv: Server, count = 1) {
   }
   return { a, bo, id, link };
 }
+
+beforeAll(async function payTheFirstUseCostOfBootAndNextOutsideTheTests() {
+  const { a } = await queued(await boot());
+  await a.next();
+  await closeAll();
+}, 30_000);
 
 async function stateIn(agent: Client, srv: Server, n: number) {
   const { requests } = await agent.list({ canvas: "flow" });

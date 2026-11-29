@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import type { Observe } from "@tinkered/core";
 import { preset } from "@tinkered/core/testing";
-import { afterEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeAll, expect, test } from "vite-plus/test";
 
 import { access } from "@/access";
 import { defaultLease, maxTries } from "@/queue/contract";
@@ -23,9 +23,11 @@ import {
 } from "./support/queue";
 import type { Client, Server } from "./support/queue";
 
-afterEach(async () => {
+const closeAll = async () => {
   for (const close of closers.splice(0).reverse()) await close();
-});
+};
+
+afterEach(closeAll);
 
 const leaseMs = defaultLease * 1000;
 
@@ -47,6 +49,11 @@ async function dispatching(
 
   return { srv, github, a, bo, id, link };
 }
+
+beforeAll(async function payTheFirstUseCostOfBootAndAChannelOutsideTheTests() {
+  await dispatching();
+  await closeAll();
+}, 30_000);
 
 async function ask(srv: Server, bo: Client, id: string, count = 1) {
   for (let i = 0; i < count; i++) {
