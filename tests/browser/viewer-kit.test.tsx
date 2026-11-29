@@ -895,18 +895,15 @@ const cornerOf = (el: Element) => {
 
 const hitAt = (x: number, y: number) => document.elementFromPoint(x, y);
 
-test("kit-control-fold: a side column folds to its tab while its frame is not in use, so the frame beside it can be pressed; the pointer on the frame opens it, the way to the column keeps it open, a control in it runs, and it folds 300 ms after the pointer leaves (OpenOnlyInUse, OutOfUseItFolds, FromTheFrameToTheColumnItStaysOpen, AControlCanBePressed)", async () => {
-  const seen = controlsSeen();
-  const server = await boot([
-    { id: "p", x: 0, y: 0, controls: "placed" },
-    { id: "n", x: 360, y: 0 },
-  ]);
-  const at = await tab(server);
-  await rested(at, 2);
-
+async function foldsBesideTheNextFrame(
+  at: Awaited<ReturnType<typeof tab>>,
+  seen: ReturnType<typeof controlsSeen>,
+) {
   const tabOf = page.getByRole("button", { name: "Right controls of Frame p" });
   const column = page.getByRole("group", { name: "Right controls of Frame p" });
-  const col = shellOf("p").querySelector(".e-ctl-right .e-ctl-col");
+  const rightColumn = () => shellOf("p").querySelector(".e-ctl-right .e-ctl-col");
+  await expect.poll(rightColumn).not.toBeNull();
+  const col = rightColumn();
   if (!col) throw new Error("no right column");
   await expect.element(tabOf).toHaveAttribute("aria-expanded", "false");
   await expect.element(tabOf).toHaveTextContent("2");
@@ -946,6 +943,34 @@ test("kit-control-fold: a side column folds to its tab while its frame is not in
   await expect.element(tabOf).toHaveAttribute("aria-expanded", "false");
   expect(getComputedStyle(col).visibility).toBe("hidden");
   expect(shellOf("n").contains(hitAt(spot.x, spot.y))).toBe(true);
+}
+
+const foldFrames = [
+  { id: "p", x: 0, y: 0, controls: "placed" as const },
+  { id: "n", x: 360, y: 0 },
+];
+
+test("kit-control-fold: a side column folds to its tab while its frame is not in use, so the frame beside it can be pressed; the pointer on the frame opens it, the way to the column keeps it open, a control in it runs, and it folds 300 ms after the pointer leaves (OpenOnlyInUse, OutOfUseItFolds, FromTheFrameToTheColumnItStaysOpen, AControlCanBePressed)", async () => {
+  const seen = controlsSeen();
+  const server = await boot(foldFrames);
+  const at = await tab(server);
+  await rested(at, 2);
+
+  await foldsBesideTheNextFrame(at, seen);
+});
+
+test("kit-control-fold, forced order: the canvas rests before the frame says its controls, so the right column comes later; it folds and opens the same way (OpenOnlyInUse, OutOfUseItFolds)", async () => {
+  const ear = hellos();
+  ear.deaf = true;
+  const seen = controlsSeen();
+  const server = await boot(foldFrames);
+  const at = await tab(server);
+  await rested(at, 2);
+  await expect.poll(() => ear.heard.some((h) => h.from === docOf("p")?.contentWindow)).toBe(true);
+  expect(shellOf("p").querySelector(".e-ctl-right")).toBeNull();
+
+  ear.deaf = false;
+  await foldsBesideTheNextFrame(at, seen);
 });
 
 test("kit-control-fold: from the tab, one press opens a folded column; it stays open while the shown focus is in it, and folds when the focus leaves; a press out of it folds it; the mark of Find opens it (OnePressOnTheTabOpens, OutOfUseItFolds)", async () => {
@@ -959,6 +984,7 @@ test("kit-control-fold: from the tab, one press opens a folded column; it stays 
   const tabOf = page.getByRole("button", { name: "Right controls of Frame p" });
   const column = page.getByRole("group", { name: "Right controls of Frame p" });
   const away = () => userEvent.hover(shellOf("n"), { position: cornerOf(shellOf("n")) });
+  await expect.element(tabOf).toHaveTextContent("2");
   await away();
   at.clock.advance(foldDelayMs);
 
