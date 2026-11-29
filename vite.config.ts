@@ -51,7 +51,7 @@ export default defineConfig({
           root: at("."),
           include: ["tests/**/*.test.ts"],
           exclude: ["tests/browser/**", "**/node_modules/**", "tests/.gen-*/**"],
-          setupFiles: ["tests/support/tmpfs.setup.ts"],
+          setupFiles: ["tests/support/slack-hooks.setup.ts", "tests/support/tmpfs.setup.ts"],
         },
       },
       {
@@ -74,7 +74,7 @@ export default defineConfig({
           name: "browser",
           root: at("."),
           include: ["tests/browser/**/*.test.tsx"],
-          setupFiles: ["tests/browser/exits.setup.ts"],
+          setupFiles: ["tests/support/slack-hooks.setup.ts", "tests/browser/exits.setup.ts"],
           expect: { poll: { timeout: 5_000 } },
           api: { host: "127.0.0.1", strictPort: false },
           browser: {
