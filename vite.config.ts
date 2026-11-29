@@ -51,6 +51,7 @@ export default defineConfig({
           root: at("."),
           include: ["tests/**/*.test.ts"],
           exclude: ["tests/browser/**", "**/node_modules/**", "tests/.gen-*/**"],
+          setupFiles: ["tests/support/tmpfs.setup.ts"],
         },
       },
       {
