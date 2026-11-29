@@ -30,6 +30,7 @@ import {
   pngOf,
   webpOf,
 } from "./support/images";
+import { until } from "./support/wait";
 
 const closers: Array<() => unknown> = [];
 
@@ -362,7 +363,12 @@ test("the board document of an image frame is an img of the image's address, wit
   const read = a.scope.resolve(frames.board.docs.of({ canvas: "flow", id }));
   const stop = read.watch(() => {});
   closers.push(stop);
-  for (let i = 0; i < 100 && !read.get(); i++) await new Promise((done) => setTimeout(done, 20));
+  await until(
+    "the board document of the image frame",
+    () => Boolean(read.get()),
+    () => ({ doc: read.get() ?? null }),
+    () => Bun.sleep(20),
+  );
 
   const doc = read.get();
   expect(doc).toMatchObject({ version: 1, css: null, app: null });

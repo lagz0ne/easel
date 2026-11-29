@@ -5,11 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { Tag } from "@tinkered/core";
-import { afterEach, expect, test } from "vite-plus/test";
+import { afterEach, expect, onTestFinished, test } from "vite-plus/test";
 
 import { access } from "@/access";
 import { frames } from "@/frames";
 import { queue } from "@/queue";
+import { dispatchState } from "@/queue/dispatch.server";
 import { silentAfterMs } from "@/queue/settings";
 
 import { githubDouble } from "./support/github";
@@ -23,10 +24,12 @@ import {
   faultOf,
   rounds,
   sharedFlow,
+  tick,
   until,
   viewer,
 } from "./support/queue";
 import type { Client, Server } from "./support/queue";
+import { endOfTheWait } from "./support/wait";
 
 afterEach(async () => {
   for (const close of closers.splice(0).reverse()) await close();
@@ -50,9 +53,31 @@ async function withStarts(file = ":memory:", tags: Tag.Bindings = []) {
   return { nats, srv, a, bo, id, link };
 }
 
+function roundEnded(srv: Server, roundsBefore: number) {
+  const now = srv.server.run(dispatchState);
+  return now.rounds > roundsBefore && now.busy === 0;
+}
+
 async function messagesAfter(srv: Server, nats: NatsServer, ms = 1000) {
-  await rounds(srv, ms);
-  await Bun.sleep(50);
+  const end = endOfTheWait();
+  const test = { ended: false };
+  onTestFinished(() => {
+    test.ended = true;
+  });
+  for (let moved = 0; moved < ms; moved += 1000) {
+    const before = srv.server.run(dispatchState);
+    const step = Math.min(1000, ms - moved);
+    srv.clock.advance(step);
+    while (!roundEnded(srv, before.rounds)) {
+      if (test.ended || Date.now() >= end) {
+        const now = srv.server.run(dispatchState);
+        throw new Error(
+          `the wait for the dispatch round after a clock move of ${moved + step} of ${ms} ms ended at the time limit of the test; last seen: ${JSON.stringify({ roundsBefore: before.rounds, rounds: now.rounds, busy: now.busy })}`,
+        );
+      }
+      await tick(5);
+    }
+  }
   return nats.messages();
 }
 

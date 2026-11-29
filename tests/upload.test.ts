@@ -7,6 +7,8 @@ import { memory } from "@tinkered/core/testing";
 import { afterAll, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
+import { until } from "./support/wait";
+
 const { hook } = transport;
 
 const api = rpc({
@@ -190,8 +192,15 @@ test("an onStart refusal answers refused, and the implementation never runs", as
 
 test("past maxUploads at once, the next POST is 503 with Retry-After", async () => {
   const hold = { "x-input": '{"name":"hold"}' };
+  const holdsRun = () => ran.filter((name) => name === "hold").length;
+  const holdsBefore = holdsRun();
   const first = [post("file.put", hold), post("file.put", hold)];
-  await new Promise((r) => setTimeout(r, 50));
+  await until(
+    "the 2 first POSTs in the hold implementation at once",
+    () => holdsRun() - holdsBefore >= 2,
+    () => ({ holdsThatRun: holdsRun() - holdsBefore }),
+    () => Bun.sleep(5),
+  );
   const third = await post("file.put", {});
 
   expect([third.status, third.headers.get("retry-after")]).toEqual([503, "1"]);

@@ -1,7 +1,9 @@
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 
 import type { MainClosed, MainContext } from "~/base/main";
 import { createMainHost, runMain } from "~/base/main-host";
+
+import { endOfTheWait } from "./support/wait";
 
 type Closed = { closed: MainClosed };
 type WriteDone = (error?: Error | null) => void;
@@ -37,12 +39,23 @@ const plain = () => {
 const done: Closed = { closed: Promise.resolve() };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const until = async (check: () => void) => {
-  for (const started = Date.now(); ; await wait(5)) {
+const until = async (what: string, check: () => void) => {
+  const end = endOfTheWait();
+  const test = { ended: false };
+  onTestFinished(() => {
+    test.ended = true;
+  });
+  for (; ; await wait(5)) {
     try {
       return check();
     } catch (error) {
-      if (Date.now() - started > 1000) throw error;
+      if (test.ended || Date.now() >= end) {
+        const said = error instanceof Error ? error.message : String(error);
+        throw new Error(
+          `the wait for ${what} ended at the time limit of the test; the last check said: ${said}`,
+          { cause: error },
+        );
+      }
     }
   }
 };
@@ -418,7 +431,7 @@ test("a command that does not close within grace gets the hard stop", async () =
     return { closed: new Promise<void>((resolve) => (release = resolve)) };
   });
 
-  await until(() => expect(run.hardStop).toHaveBeenCalledTimes(1));
+  await until("the hard stop", () => expect(run.hardStop).toHaveBeenCalledTimes(1));
   release();
   expect(await run.closed).toBe(1);
 });
@@ -434,7 +447,7 @@ test("the default hard stop kills the process with SIGKILL", async () => {
     { env: {}, stdout: plain(), stderr: plain(), graceMs: 1 },
   );
 
-  await until(() => expect(kill).toHaveBeenCalledWith(process.pid, "SIGKILL"));
+  await until("the SIGKILL", () => expect(kill).toHaveBeenCalledWith(process.pid, "SIGKILL"));
   release();
   expect(await run.closed).toBe(1);
 });
@@ -483,7 +496,7 @@ test("runMain stops the command on SIGHUP, SIGINT and SIGTERM, then drops its ha
       },
       { stdout: plain(), stderr: plain() },
     );
-    await until(() => expect(added).toHaveLength(1));
+    await until(`the ${name} handler`, () => expect(added).toHaveLength(1));
     expect(listeners()).toEqual(before.map((count) => count + 1));
 
     for (const handler of added) handler();

@@ -284,6 +284,9 @@ async function viewerTab(server: Scope.Handle) {
   await expect.element(page.getByRole("group", { name: "Checkout" })).toBeVisible();
 }
 
+const noFrameWindowMs = 100;
+const provesNothingIn = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
 const png = (name = "screen shot.png") =>
   new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], name, { type: "image/png" });
 
@@ -405,7 +408,7 @@ test("a paste of an image on the canvas goes at the pointer; a paste into a text
   const field = document.body.appendChild(document.createElement("textarea"));
   onTestFinished(() => field.remove());
   paste(field, png("in text.png"));
-  await new Promise((done) => setTimeout(done, 100));
+  await provesNothingIn(noFrameWindowMs);
   expect(world.puts).toHaveLength(0);
 
   viewport().dispatchEvent(
@@ -424,7 +427,7 @@ test("a share link takes no drop: no hint, no frame (AViewerNeverWrites)", async
 
   drag("dragover", png());
   drag("drop", png());
-  await new Promise((done) => setTimeout(done, 100));
+  await provesNothingIn(noFrameWindowMs);
   expect(document.querySelector(".e-canvas[data-drop]")).toBeNull();
   expect(world.puts).toHaveLength(0);
 });

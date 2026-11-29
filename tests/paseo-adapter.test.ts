@@ -5,6 +5,7 @@ import { afterAll, afterEach, expect, test } from "vite-plus/test";
 
 import { fakePaseo, hubNats, startAdapter } from "./support/paseo-adapter";
 import type { HubNats } from "./support/paseo-adapter";
+import { until } from "./support/wait";
 
 const adapterStops: Array<() => Promise<unknown>> = [];
 const cleanups: Array<() => unknown> = [];
@@ -51,6 +52,22 @@ async function setup(
   await adapter.event("bound");
 
   return { nats, paseo, adapter };
+}
+
+const quietWindowMs = 600;
+const sameStateWindowMs = 150;
+
+async function provesNothingIn(
+  ms: number,
+  adapter: { until: (look: () => boolean, what: string) => Promise<unknown> },
+  rounds: { of: () => unknown[]; atLeast: number },
+) {
+  const before = rounds.of().length;
+  await Bun.sleep(ms);
+  await adapter.until(
+    () => rounds.of().length - before >= rounds.atLeast,
+    `${rounds.atLeast} more rounds of the adapter`,
+  );
 }
 
 const request = (canvas: string, n: number, period = 1000) => ({
@@ -220,7 +237,7 @@ test(
     }
     await adapter.until(() => paseo.runs().length === 2, "2 starts");
     await adapter.event("busy");
-    await Bun.sleep(600);
+    await provesNothingIn(quietWindowMs, adapter, { of: paseo.lists, atLeast: 6 });
 
     expect(paseo.runs()).toHaveLength(2);
     expect(await nats.state()).toEqual({ waiting: 1, unacked: 0 });
@@ -243,7 +260,7 @@ test(
 
     await nats.publish("product", request("product", 1), "product:1:1");
     expect(await adapter.event("day-limit")).toMatchObject({ day: today(), starts: 20, limit: 20 });
-    await Bun.sleep(600);
+    await provesNothingIn(quietWindowMs, adapter, { of: paseo.lists, atLeast: 6 });
 
     expect(paseo.runs()).toEqual([]);
     expect(await nats.state()).toEqual({ waiting: 1, unacked: 0 });
@@ -396,7 +413,7 @@ test(
     expect(valueAfter(args ?? [], "--message")[0]).toContain("No person is here");
     expect(valueAfter(args ?? [], "--message")[0]).toContain("easel release <claim> --reason");
 
-    await Bun.sleep(600);
+    await provesNothingIn(quietWindowMs, adapter, { of: paseo.permitLists, atLeast: 3 });
     expect(paseo.permits().map((one) => one.id)).toEqual(["permission-2"]);
     expect(paseo.denies()).toHaveLength(1);
   },
@@ -426,14 +443,18 @@ test(
 
 test(
   "the adapter sends the same state again only after EASEL_PASEO_REPORT_MS, so easel knows that it is there",
-  async ({ signal, onTestFailed }) => {
+  async ({ onTestFailed }) => {
     const { paseo, adapter } = await setup({ EASEL_PASEO_REPORT_MS: "400" });
     const theAdapterLog = () => `the log of the adapter:\n${adapter.raw.join("\n")}`;
     onTestFailed(() => console.error(theAdapterLog()));
 
-    while (!signal.aborted && stateReports(paseo).length < 3) await Bun.sleep(25);
-    expect(stateReports(paseo).length, theAdapterLog()).toBeGreaterThanOrEqual(3);
-    await Bun.sleep(150);
+    await until(
+      "3 state reports of the adapter",
+      () => stateReports(paseo).length >= 3,
+      () => ({ stateReports: stateReports(paseo).length, log: adapter.raw }),
+      () => Bun.sleep(25),
+    );
+    await provesNothingIn(sameStateWindowMs, adapter, { of: paseo.lists, atLeast: 2 });
     const count = stateReports(paseo).length;
     expect(count).toBeLessThan(10);
   },

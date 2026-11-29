@@ -14,7 +14,12 @@ import { join } from "node:path";
 import { AckPolicy, jetstream, jetstreamManager } from "@nats-io/jetstream";
 import { connect, nkeyAuthenticator, nkeys } from "@nats-io/transport-node";
 import type { NatsConnection } from "@nats-io/transport-node";
+import { onTestFailed, onTestFinished } from "vite-plus/test";
 import { z } from "zod";
+
+import { outputOf, portsFileWaitEnded } from "./nats";
+import type { NatsChild } from "./nats";
+import { endOfTheWait, endOfTheWaitOfTheTestThatRuns } from "./wait";
 
 export const stream = "EASEL_REQUESTS";
 export const consumer = "paseo";
@@ -40,9 +45,10 @@ const jsonOrNull = (text: string): unknown => {
   }
 };
 
-async function portOf(dir: string, pid: number) {
-  for (let i = 0; i < 400; i++) {
-    const file = readdirSync(dir).find((name) => name.endsWith(`_${pid}.ports`));
+async function portOf(dir: string, server: NatsChild, printed: { text: string }) {
+  const end = endOfTheWaitOfTheTestThatRuns();
+  while (server.exitCode === null && Date.now() < end()) {
+    const file = readdirSync(dir).find((name) => name.endsWith(`_${server.pid}.ports`));
     if (file) {
       const read = z
         .object({ nats: z.array(z.string()).min(1) })
@@ -51,7 +57,7 @@ async function portOf(dir: string, pid: number) {
     }
     await Bun.sleep(25);
   }
-  throw new Error("nats-server did not start in 10 s");
+  throw portsFileWaitEnded(server, printed);
 }
 
 const serverConfig = (dir: string, admin: string, paseo: string) => `
@@ -106,9 +112,9 @@ export async function hubNats() {
   );
   const child = Bun.spawn([natsBinary(), "-c", join(dir, "server.conf")], {
     stdout: "ignore",
-    stderr: "ignore",
+    stderr: "pipe",
   });
-  const url = `nats://127.0.0.1:${await portOf(dir, child.pid)}`;
+  const url = `nats://127.0.0.1:${await portOf(dir, child, outputOf(child.stderr))}`;
 
   const nc = await connect({ servers: url, authenticator: nkeyAuthenticator(admin.getSeed()) });
   const jsm = await hubLikeStream(nc);
@@ -241,6 +247,8 @@ export function fakePaseo() {
     setPermits,
     permits,
     denies: () => calls().filter((args) => args[0] === "permit" && args[1] === "deny"),
+    lists: () => calls().filter((args) => args[0] === "ls"),
+    permitLists: () => calls().filter((args) => args[0] === "permit" && args[1] === "ls"),
     failRuns,
     easelBin,
     easelCalls,
@@ -292,14 +300,25 @@ export function startAdapter(nats: HubNats, paseo: FakePaseo, more: Record<strin
   };
   const reading = read();
 
-  const until = async <T>(look: () => T | Promise<T>, what: string, ms = 10_000) => {
-    const end = Date.now() + ms;
-    while (Date.now() < end) {
+  const test = { ended: false };
+  onTestFinished(() => {
+    test.ended = true;
+  });
+  onTestFailed(() => {
+    console.error(`the adapter log:\n${raw.join("\n")}`);
+  });
+  const until = async <T>(look: () => T | Promise<T>, what: string) => {
+    const end = endOfTheWait();
+    for (;;) {
       const seen = await look();
       if (seen) return seen;
+      if (test.ended || Date.now() >= end) {
+        throw new Error(
+          `the wait for ${what} ended at the time limit of the test; last seen: ${String(seen)}; the log:\n${raw.join("\n")}`,
+        );
+      }
       await Bun.sleep(25);
     }
-    throw new Error(`${what} did not happen in ${ms} ms; the log: ${raw.join("\n")}`);
   };
   const event = (name: string) => until(() => lines.find((line) => line.event === name), name);
   const stop = async () => {

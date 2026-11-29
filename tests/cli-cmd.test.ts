@@ -25,6 +25,7 @@ import { frames } from "@/frames";
 import { maxDocBytes } from "@/frames/contract";
 
 import { inbox, natsServer } from "./support/nats";
+import { until } from "./support/wait";
 
 type Cmd = typeof import("../cmds/server");
 
@@ -352,15 +353,21 @@ test(
     const agentHome = home();
     await easel(ann, "login", srv.origin, "--name", "ann", "--setup", srv.setupCode());
 
-    const agent = running(spawn(agentHome, ["login", srv.origin, "--name", "agent", "--json"]));
+    const link = lossyProxy(srv.port);
+    link.state.lose = false;
+    const agent = running(spawn(agentHome, ["login", link.origin, "--name", "agent", "--json"]));
     const pending = await agent.firstLine();
-    await Bun.sleep(200);
+    await until(
+      "the login.wait frame of the agent",
+      () => link.sent.some((frame) => frame.includes("login.wait")),
+      () => link.sent,
+    );
     const stoppedAt = Date.now();
     agent.child.kill("SIGINT");
     expect(await agent.child.exited).toBe(130);
     expect(Date.now() - stoppedAt).toBeLessThan(5_000);
     expect(
-      JSON.parse(readFileSync(hostsOf(agentHome), "utf8")).hosts[srv.origin].pending.code,
+      JSON.parse(readFileSync(hostsOf(agentHome), "utf8")).hosts[link.origin].pending.code,
     ).toBe(pending.code);
 
     await easel(ann, "users", "approve", pending.code);
@@ -374,6 +381,7 @@ test(
 
 function lossyProxy(port: string, lose = "granted", how = { close: true, once: true }) {
   const dropped: string[] = [];
+  const sent: string[] = [];
   const state = { lose: true };
   const proxy: BunServer<{ upstream: WebSocket }> = Bun.serve<{ upstream: WebSocket }>({
     port: 0,
@@ -396,6 +404,7 @@ function lossyProxy(port: string, lose = "granted", how = { close: true, once: t
         upstream.onclose = () => client.close();
       },
       message: (client, frame) => {
+        sent.push(String(frame));
         const { upstream } = client.data;
         if (upstream.readyState === WebSocket.OPEN) upstream.send(frame);
         else upstream.addEventListener("open", () => upstream.send(frame), { once: true });
@@ -405,7 +414,7 @@ function lossyProxy(port: string, lose = "granted", how = { close: true, once: t
   });
   closers.push(() => proxy.stop(true));
 
-  return { origin: `http://localhost:${proxy.port}`, dropped, state };
+  return { origin: `http://localhost:${proxy.port}`, dropped, sent, state };
 }
 
 async function clocked(origin: string, path: string) {
@@ -446,12 +455,21 @@ async function clocked(origin: string, path: string) {
 }
 
 async function drive(clock: { advance: (ms: number) => void }, run: Promise<number>) {
-  const done = { code: -1 };
+  const done = { code: -1, clockMovedMs: 0 };
   void run.then((code) => (done.code = code));
-  for (let i = 0; i < 200 && done.code < 0; i++) {
-    await Bun.sleep(20);
-    clock.advance(1_000);
-  }
+  await until(
+    "the exit of the run while its clock moves 1 s each 20 ms",
+    () => done.code >= 0,
+    () => ({
+      exitCode: done.code < 0 ? "the run has not ended" : done.code,
+      clockMovedMs: done.clockMovedMs,
+    }),
+    async () => {
+      await Bun.sleep(20);
+      clock.advance(1_000);
+      done.clockMovedMs += 1_000;
+    },
+  );
   return run;
 }
 
@@ -510,9 +528,12 @@ test(
     ).toBe(0);
 
     const run = agent.run({ kind: "resume" });
-    for (let i = 0; i < 200 && !proxy.dropped.length; i++) await Bun.sleep(10);
+    await until(
+      "the dropped granted answer",
+      () => proxy.dropped.length > 0,
+      () => ({ sent: proxy.sent, dropped: proxy.dropped }),
+    );
     expect(proxy.dropped).toHaveLength(1);
-    await Bun.sleep(50);
     agent.clock.advance(60_000);
     expect(await drive(agent.clock, run)).toBe(0);
     expect(agent.lines().map((line) => line.kind)).toEqual(["pending", "granted"]);
@@ -690,11 +711,17 @@ test(
     const lead = home();
 
     const asked = spawn(lead, ["login", srv.origin, "--name", "github", "--print-token"]);
-    const said = { text: "" };
+    const said = { text: "", closed: false };
     void (async () => {
-      for await (const chunk of asked.stderr) said.text += new TextDecoder().decode(chunk);
+      const decoder = new TextDecoder();
+      for await (const chunk of asked.stderr) said.text += decoder.decode(chunk, { stream: true });
+      said.closed = true;
     })();
-    for (let i = 0; i < 500 && !/code (\S+)/.test(said.text); i++) await Bun.sleep(10);
+    await until(
+      "the code for github on the stderr of login --print-token",
+      () => said.closed || /code (\S+) for github/.test(said.text),
+      () => ({ stderr: said.text, closed: said.closed }),
+    );
     const code = /code (\S+) for github/.exec(said.text)?.[1] ?? "";
     expect(await easel(ann, "users", "approve", code)).toMatchObject({ code: 0 });
     const [exited, out] = await Promise.all([asked.exited, new Response(asked.stdout).text()]);

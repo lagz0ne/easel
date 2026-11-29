@@ -7,7 +7,33 @@ import { connect, nkeyAuthenticator, nkeys } from "@nats-io/transport-node";
 import type { NatsConnection } from "@nats-io/transport-node";
 import { z } from "zod";
 
+import { endOfTheWait } from "./wait";
+
 export const stream = "EASEL";
+
+export function outputOf(stream: ReadableStream<Uint8Array>) {
+  const printed = { text: "" };
+  void (async () => {
+    const decoder = new TextDecoder();
+    for await (const chunk of stream) {
+      printed.text = (printed.text + decoder.decode(chunk, { stream: true })).slice(-8_000);
+    }
+  })();
+  return printed;
+}
+
+export type NatsChild = { pid: number; exitCode: number | null; kill: () => void };
+
+export function portsFileWaitEnded(server: NatsChild, printed: { text: string }) {
+  const why =
+    server.exitCode === null
+      ? "nats-server wrote no ports file before the time limit of the test or hook"
+      : `nats-server stopped with exit ${server.exitCode} before it wrote its ports file`;
+  server.kill();
+  return new Error(
+    `the wait for the nats-server ports file ended: ${why}; its output:\n${printed.text}`,
+  );
+}
 
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
@@ -38,9 +64,10 @@ const jsonOrNull = (text: string): unknown => {
   }
 };
 
-async function portOf(dir: string, pid: number) {
-  for (let i = 0; i < 200; i++) {
-    const file = readdirSync(dir).find((name) => name.endsWith(`_${pid}.ports`));
+async function portOf(dir: string, server: NatsChild, printed: { text: string }) {
+  const end = endOfTheWait();
+  while (server.exitCode === null && Date.now() < end) {
+    const file = readdirSync(dir).find((name) => name.endsWith(`_${server.pid}.ports`));
     if (file) {
       const read = portsFile.safeParse(jsonOrNull(readFileSync(join(dir, file), "utf8")));
       if (read.success) {
@@ -52,7 +79,7 @@ async function portOf(dir: string, pid: number) {
     }
     await Bun.sleep(25);
   }
-  throw new Error("nats-server did not start in 5 s");
+  throw portsFileWaitEnded(server, printed);
 }
 
 export async function natsServer() {
@@ -85,10 +112,10 @@ authorization {
     writeFileSync(join(dir, "server.conf"), config(port, ws));
     const started = Bun.spawn([natsBinary(), "-c", join(dir, "server.conf")], {
       stdout: "ignore",
-      stderr: "ignore",
+      stderr: "pipe",
     });
     child = started;
-    ({ port, ws } = await portOf(dir, started.pid));
+    ({ port, ws } = await portOf(dir, started, outputOf(started.stderr)));
   };
   const down = async () => {
     const running = child;
