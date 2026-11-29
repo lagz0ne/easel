@@ -1,11 +1,11 @@
 # Mission: cases ship 2
 
-Lead: easel-21 (took over from easel-95 on 2026-11-29; `m: cases ship 2`). Accepted: waiting for the person. Done: open.
+Lead: easel-21 (took over from easel-95 on 2026-11-29; `m: cases ship 2`). Accepted: 2026-11-29, "A" (the reply to: accept the top, and pick A or B). Done: open.
 
 ## Resumed (2026-11-29)
 
-The hub paused this mission on 2026-11-26 05:43Z. easel-21 resumed it on 2026-11-29. The top waits
-for the accept of the person and the pick A or B. No build started.
+The hub paused this mission on 2026-11-26 05:43Z. easel-21 resumed it on 2026-11-29. The person
+accepted the top and picked A on 2026-11-29.
 
 ## Mission
 
@@ -59,7 +59,7 @@ screen. (E10.3: X13, X14; SPEC-cases decisions 6 to 8, ship 2.)
 - A new reviewer subagent that did not build the work gives `proven` for each success line.
 - Live: `/api/version` shows the ship. Confirms: the person, on the page `regroup-the-controller`.
 
-## Open choice for the person
+## Choice of the person (A, 2026-11-29)
 
 The stack view shows the source frame. Its values on the screen can be no case (for example, its
 own data). SPEC-cases does not say what `Stack` shows then.
@@ -84,7 +84,8 @@ The look is agreed: the mocks `users list · Stack` (c303ce3ce92e) and `users li
   `src/viewer/request.tsx` (the frame of a new request, and the form text)
 - `src/frames/cases.ts`, `src/frames/cases.server.ts`, `src/frames/contract.ts`,
   `src/frames/store.server.ts` (refuse a move), `src/frames/ops.server.ts` (refuse a mark; agree
-  with fast open first, its T2 adds a call in `savePut`), `src/cli/cases.ts` (`--base` required)
+  with fast open first, its T2 adds a call in `savePut`), `src/cli/cases.ts` (`--base` required),
+  `src/cli/pages.ts` (the case `CaseFrame` of `moveText` only)
 - `tests/cases.test.ts`, `tests/cli-cases.test.ts`, `tests/viewer-cases.test.ts`,
   `tests/browser/viewer-cases.test.tsx`
 - `src/viewer/settings.ts` (new tags only)
@@ -104,7 +105,8 @@ more (the hub, 2026-11-26). Each worker gets this rule.
       a request in the stack view with a case on the screen is on that case frame; one tab does
       not change the view of another.
   - Verify: `scripts/statecharts.sh --check`.
-- [ ] **T1 · Ship 1 fixes on the server.** `base` required on `cases.set` and `easel cases set`;
+- [ ] **T1 · Ship 1 fixes on the server.** T1a (`CaseFrame` for a move; model: opus/medium, tries: 2,
+      checker opus/high ok). T1b (`base` required) waits for tinker-packages 7b. T1c (a mark) is open. `base` required on `cases.set` and `easel cases set`;
       `CaseFrame` for a move and a mark of a case frame.
   - Verify: `offload -- bun --bun vp test tests/cases.test.ts tests/cli-cases.test.ts`, then
     `check:plain`.
