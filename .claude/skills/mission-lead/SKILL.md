@@ -1,12 +1,12 @@
 ---
 name: mission-lead
-description: Leads one easel mission from its outcome to the report. The lead asks Socratic questions to fill the top of the mission file tasks/<mission>.md (Mission, Success, Nono, Verify), talks to the other leads of the shared checkout, gives each task to a worker subagent, reviews each diff, verifies, ships, and knows when to stop for the person. Use when the person gives a mission (a feature or a fix), when a task goes to a subagent or its result comes back, when the work needs a thing that the Nono refuses, or when another mission touches the same file.
+description: Leads one easel mission from its outcome to the report. The lead asks Socratic questions to fill the top of the mission file tasks/<mission>.md (Mission, Success, Nono, Verify), talks to the other leads of the shared checkout, does each task, verifies, ships, and knows when to stop for the person. Use when the person gives a mission (a feature or a fix), when the work needs a thing that the Nono refuses, or when another mission touches the same file.
 ---
 
 # Mission lead
 
 The rules are in [AGENTS.md](../../../AGENTS.md), "Leads and missions"; that section wins. You are
-a lead: you do all that your mission needs, through workers.
+a lead: you do all that your mission needs.
 
 ## The mission file
 
@@ -33,7 +33,6 @@ Lead: <agent name>. Accepted: <date, the words of the person>. Done: <sha, date>
 ## Verify
 
 - <the check: the command or the click path, and what shows a pass>
-- A new reviewer subagent that did not build the work.
 - Live: `/api/version` shows the ship. Confirms: <the person, or the live proof for a fix>.
 
 ## Touching
@@ -76,30 +75,14 @@ Do the steps of "Leads talk" in `AGENTS.md`: one message at the start, agree bef
 file of another mission, tell after a ship that it uses, keep "Touching" current. When the mission
 is done, empty "Touching" and fill "Done".
 
-## Workers
+## The work
 
-A worker has a new context and cannot ask the person. Give it all of this:
-
-```
-You are a worker on the mission <mission> of easel, in a checkout that other agents share.
-Read first: AGENTS.md, tasks/<mission>.md, <spec section, files>.
-Task: <one task of the plan, and the success checks that it serves>.
-Paths: <paths>. Do not edit, format, revert or stash a file outside them.
-Nono: <the Not in and Must not lines that this task can meet>.
-Write the failing test first. Use `offload -- <command>` for a heavy run, `work new` for temp files.
-Run one `offload` at a time. Give a short check `--timeout 5min`, so it goes first.
-Give the Bash call 600 s or more, or run it in the background: an easel run waits in line 30 min or more.
-Do not run scripts/ship.sh, git add, git commit or git push. If the task needs more, stop and say so.
-Verify: <the exact command, and the output that shows a pass>.
-Give back: each file and what changed, the output of the verify command, what you did not confirm.
-```
-
-Keep each worker small: one worker makes one ship, on exact paths. Split a task that needs more than about 60 tool calls. Tell the worker to send long output to a file and read its end. (Retro 2026-11-25: a worker of the largest session used 34.8 M tokens.)
-
-- Only one worker at a time writes a set of paths. Workers that only read can run together.
-- Read the diff, and run the verify command yourself. Only you ship, and only a reviewed diff.
-- The reviewer is a new subagent in each pass. Give it the mission file and the diff, not your
-  conclusions. It gives `proven`, `partly` or `not` for each success check, and each broken Nono.
+- Write the failing test first. Use `offload -- <command>` for a heavy run, `work new` for temp files.
+- Run one `offload` at a time. Give a short check `--timeout 5min`, so it goes first.
+- Give the Bash call 600 s or more, or run it in the background: an easel run waits in line 30 min or more.
+- Send long output to a file and read its end.
+- Edit only the paths in "Touching". Do not format, revert or stash another file.
+- Make one ship for each task, on exact paths. Run the verify command before you ship.
 
 ## Stop rules
 
@@ -113,5 +96,5 @@ Keep each worker small: one worker makes one ship, on exact paths. Split a task 
 - A build that starts before the person accepted the top.
 - A success check that cannot fail, or that only a log can show.
 - A change to a file of another open mission, with no message to its lead.
-- A result of a worker that you did not verify yourself.
+- A ship that you did not verify.
 - "Done" with no live proof, or with no report.

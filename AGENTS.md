@@ -13,25 +13,9 @@ The person starts a few leads, and gives each lead one mission (the user decided
 `mission-lead` at the start. The terms are in `docs/glossary.md`.
 
 - **Name.** The title of a lead is `m: <mission>`, for example `m: cases`.
-- **Lead.** It plans, gives the work to workers (its subagents), reviews each diff of a worker,
-  verifies, and ships. A worker never runs `scripts/ship.sh`, `git add`, `git commit` or `git push`.
-- **Lean lead (token rules, 2026-11-27).** A lead plans, delegates, reviews the review worker's verdict, and ships.
-  It does not edit code, read source to learn it, open screenshots, or read whole logs: a worker does that.
-  Workers use the Agent tool with `general-purpose` (no custom agent files since 2026-11-29, the human; Opus 5.5
-  medium). The brief says the worker's role: build (changes only the files it names), review (reads the diff and
-  the spec, changes nothing, ends with `verdict: ok | fix: <what>`), or look (screenshots, frames, videos, big logs;
-  returns text). At most 3 at a time, one task each, never a fork. Read results with `tail -n 30` or `grep`,
-  never `cat`. Wait by ending the turn, never with `sleep` or a poll loop. A gate hook blocks big reads in the
-  lead. Start a lead with `mission start easel/<mission>`; `mission status` shows each lead with its context and age.
-- **Which model and effort a worker gets** (Claude guide, Duke 2026-11-27). Start every worker at Opus 5.5,
-  effort medium (the default). Go one step up only for a reason, on the Agent call (`effort: "high"`):
-  high when the task is to find out or design, a root cause (race, deadlock, perf, a bug that came back),
-  careful multistep reasoning, a contract, schema, migration, auth or shared file, UI taste, or after a
-  medium worker was blocked or got "fix". xhigh for long coding work (over 30 minutes) that is also hard.
-  Fable high only after Opus high or xhigh failed, or when Duke asks. Sonnet or Haiku only when Duke asks.
-  The review worker runs at high when the build worker reports `risk: yes`. Each brief starts with
-  `model: opus/medium | opus/high | opus/xhigh | fable/high because <reason>`; the lead writes
-  `model: <model>/<effort>, tries: <n>` into the task note.
+- **Lead.** It plans, does the work, verifies, and ships. Read output with `tail -n 30` or `grep`, never `cat`.
+  Wait by ending the turn, never with `sleep` or a poll loop. Start a lead with `mission start easel/<mission>`;
+  `mission status` shows each lead with its context and age.
 - **Mission file.** `tasks/<mission>.md`. Its top has 4 short parts: Mission, Success, Nono (Not
   in, Must not) and Verify. Then come "Touching" (the paths that the mission changes now) and the
   plan. Fill the top from Socratic questions to the person. The person accepts it one time. Do
@@ -256,7 +240,7 @@ sure the right one is loaded:
 | Moment                                                    | Skill                                                                     |
 | --------------------------------------------------------- | ------------------------------------------------------------------------- |
 | A mission starts                                          | `mission-lead` (the project's own): the top of the mission file           |
-| A task goes to a worker                                   | `mission-lead`: "Workers"                                                 |
+| A task starts                                             | `mission-lead`: "The work"                                                |
 | A feature with state (canvas modes, selection, drag)      | a TLA+ model and its chart (`scripts/statecharts.sh`), before UI or code  |
 | Writing or changing a test; fixing a bug                  | `test-driven-development`                                                 |
 | Splitting work into ships                                 | `planning-and-task-breakdown`, `incremental-implementation`               |
