@@ -71,13 +71,21 @@ export const caseGroupOf = operation({
 
 export const caseOnScreen = operation({
   label: "viewer.caseOnScreen",
-  input: z.object({ shown: z.record(z.string(), z.string()), cases: z.array(groupCase) }),
-  run: (_, { input: { shown, cases } }) => {
-    const at = cases.findIndex(
-      (one) =>
-        (one.fixture === null || shown[fixtureSwitch] === one.fixture) &&
-        Object.entries(one.switches).every(([name, value]) => shown[name] === value),
-    );
+  input: z.object({
+    board: z.record(z.string(), z.string()),
+    shown: z.record(z.string(), z.string()),
+    cases: z.array(groupCase),
+  }),
+  depends: { caseOverBoard },
+  run: ({ caseOverBoard }, { input: { board, shown, cases } }) => {
+    const at = cases.findIndex((one) => {
+      const over = Object.entries(caseOverBoard.run({ input: { board, values: one } }));
+
+      return (
+        over.length === Object.keys(shown).length &&
+        over.every(([name, value]) => shown[name] === value)
+      );
+    });
     const found = cases[at];
     return found ? { name: found.name, n: at + 1 } : null;
   },

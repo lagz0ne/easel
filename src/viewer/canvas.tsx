@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { frames } from "@/frames";
 import { sectionHead } from "@/frames/arrange";
+import { caseValues } from "@/frames/cases";
 import { boardDoc } from "@/frames/contract";
 import type { BoardFrame, FrameInfo } from "@/frames/contract";
 import { BackBar } from "@/home/back";
@@ -20,6 +21,8 @@ import "./canvas.css";
 import "./arrange.css";
 import { aimFromLink, openFromLink } from "./act";
 import { CaseEdges, CaseGroupHead, caseStacks, stackedCases } from "./case-group";
+import { frameCase } from "./cases";
+import { CasesSection } from "./cases-section";
 import {
   acting,
   closeCard,
@@ -72,6 +75,7 @@ import type { KitMessage } from "./stage";
 import { FrameStates, SwitchStick } from "./switch-pick";
 import {
   appOffers,
+  caseFirstAxes,
   docTakesTheme,
   framePicks,
   frameValue,
@@ -215,6 +219,24 @@ export const axesFor = operation({
   },
 });
 
+const docAxes = operation({
+  label: "viewer.docAxes",
+  input: z.object({
+    id: z.string(),
+    version: z.number(),
+    offer: axesPost.extend({ version: z.number() }).optional(),
+    picks: switchPicksShape,
+    values: caseValues.nullable(),
+  }),
+  depends: { axesFor, caseFirstAxes },
+  run: ({ axesFor, caseFirstAxes }, { input: { values, ...doc } }) => {
+    const axes = axesFor.run({ input: doc });
+    if (axes !== null || doc.offer?.version === doc.version) return axes;
+
+    return caseFirstAxes.run({ input: { own: doc.picks.frames[doc.id], values } });
+  },
+});
+
 const frameScheme = resource({
   label: "viewer.frameScheme",
   config: { canvas: docCanvas.required, id: docId.required },
@@ -305,13 +327,14 @@ const liveDoc = resource({
     picks: framePicks({ canvas: c.canvas, id: c.id }),
     live: liveSet,
     done: closeDone,
-    axesFor,
+    shown: frameCase({ canvas: c.canvas, id: c.id }),
+    docAxes,
     htmlLocale,
     composeDoc,
     wordsFor,
   }),
   factory: (deps, ctx) => {
-    const { doc, kit, memo, offered, live, done, axesFor, composeDoc, wordsFor } = deps;
+    const { doc, kit, memo, offered, live, done, docAxes, composeDoc, wordsFor } = deps;
     const picks = deps.picks.get();
     const { id } = ctx.config;
     const at = doc.get();
@@ -321,7 +344,10 @@ const liveDoc = resource({
       return kept.next(null, done);
     }
 
-    const axes = axesFor.run({ input: { id, version: at.version, offer: offered[id], picks } });
+    const values = deps.shown.get();
+    const axes = docAxes.run({
+      input: { id, version: at.version, offer: offered[id], picks, values },
+    });
     const key = `${at.version}:${String(at.parts)}:${JSON.stringify(axes)}`;
     const picked = deps.htmlLocale.run({ input: { id, picks } });
     const words = wordsFor.run({
@@ -423,7 +449,7 @@ const Shell = memo(function Shell({
         {frame.status === "ready" ? <ReadyMark /> : null}
         <FrameStates canvas={canvas} id={frame.id} name={frame.name} />
         <DockedControls {...pane} place="top" />
-        <ControlsButton frame={frame} />
+        <ControlsButton canvas={canvas} frame={frame} />
       </div>
       <DockedControls {...pane} place="left" />
       <DockedControls {...pane} place="right" />
@@ -462,13 +488,16 @@ const runControl = operation({
   run: ({ at }, { input }) => at.sendControl(input.id, input.key, input.value),
 });
 
-function ControlsButton({ frame }: { frame: FrameInfo }) {
+function ControlsButton({ canvas, frame }: { canvas: string; frame: FrameInfo }) {
   const has = useData(shownControls, (all) =>
     Boolean(all[frame.id]?.controls.some((c) => c.place === "panel")),
   );
+  const stackedSource = useData(caseStacks({ canvas, page: frame.page })).some(
+    (group) => group.stacked && group.source.id === frame.id,
+  );
   const open = useData(controlsFor, (id) => id === frame.id);
   const toggle = useRun(toggleControls);
-  if (!has) return null;
+  if (!has && !stackedSource) return null;
 
   return (
     <button
@@ -710,10 +739,15 @@ function SideColumn({ frame, side, count, children }: SideProps) {
   );
 }
 
-function ControlsPanel({ list }: { list: readonly FrameInfo[] }) {
+type ControlsPanelProps = { canvas: string; page: string; list: readonly FrameInfo[] };
+
+function ControlsPanel({ canvas, page, list }: ControlsPanelProps) {
   const id = useData(controlsFor);
   const requests = useData(panelOpen);
   const now = useData(shownControls, (all) => (id === null ? undefined : all[id]));
+  const stackedSource = useData(caseStacks({ canvas, page })).some(
+    (group) => group.stacked && group.source.id === id,
+  );
   const toggle = useRun(toggleControls);
   if (id === null || requests) return null;
 
@@ -734,6 +768,7 @@ function ControlsPanel({ list }: { list: readonly FrameInfo[] }) {
         </button>
       </header>
       <div className="e-panel-body">
+        {stackedSource ? <CasesSection canvas={canvas} page={page} id={id} /> : null}
         {now ? (
           <ul className="e-ctl-list">
             {now.controls
@@ -744,7 +779,7 @@ function ControlsPanel({ list }: { list: readonly FrameInfo[] }) {
                 </li>
               ))}
           </ul>
-        ) : (
+        ) : stackedSource ? null : (
           <p className="e-none">The frame is not live. Move it into view to use its controls.</p>
         )}
       </div>
@@ -1054,7 +1089,7 @@ function CanvasPage({ canvas, page, opening, signedIn, aim }: PageProps) {
       <Dock canvas={canvas} page={page} />
       <FindList canvas={canvas} page={page} list={list} />
       <CardAt canvas={canvas} page={page} list={list} />
-      <ControlsPanel list={list} />
+      <ControlsPanel canvas={canvas} page={page} list={list} />
       <WalkLayer canvas={canvas} />
     </main>
   );

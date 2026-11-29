@@ -4,7 +4,13 @@ import { afterEach, expect, test } from "vite-plus/test";
 
 import { caseGroupOf, caseOnScreen, caseOverBoard } from "@/viewer/cases";
 import type { CaseGroup } from "@/viewer/cases";
-import { picksOf, searchWithStacks, stacksOf } from "@/viewer/switches";
+import {
+  caseFirstAxes,
+  caseFramePicks,
+  picksOf,
+  searchWithStacks,
+  stacksOf,
+} from "@/viewer/switches";
 
 const closers: Array<() => unknown> = [];
 
@@ -84,27 +90,36 @@ const groupCases: CaseGroup["cases"] = [
   { id: "dark", name: "dark", fixture: null, switches: { theme: "dark" } },
 ];
 
-test("SPEC-cases decision 7: the case on the screen is the first case whose fixture and switches each equal the values on the screen", async () => {
+test("SPEC-cases decision 7: the case on the screen is the case whose values over the board equal each value on the screen, not a case whose values are only a part of them", async () => {
   const scope = await app();
-  const onScreen = (shown: Record<string, string>) =>
-    scope.run(caseOnScreen, { input: { shown, cases: groupCases } });
+  const onScreen = (board: Record<string, string>, shown: Record<string, string>) =>
+    scope.run(caseOnScreen, { input: { board, shown, cases: groupCases } });
 
-  expect(onScreen({ fixture: "many" })).toEqual({ name: "many", n: 1 });
-  expect(onScreen({ fixture: "empty", theme: "dark" })).toEqual({ name: "dark-empty", n: 2 });
-  expect(onScreen({ fixture: "many", theme: "dark" })).toEqual({ name: "many", n: 1 });
+  expect(onScreen({}, { fixture: "many" })).toEqual({ name: "many", n: 1 });
+  expect(onScreen({}, { fixture: "empty", theme: "dark" })).toEqual({ name: "dark-empty", n: 2 });
+  expect(onScreen({}, { fixture: "many", theme: "dark" })).toBeNull();
+  expect(onScreen({ fixture: "many" }, { fixture: "many" })).toEqual({ name: "many", n: 1 });
+  expect(onScreen({ fixture: "many" }, { fixture: "many", theme: "dark" })).toEqual({
+    name: "dark",
+    n: 3,
+  });
 });
 
-test("SPEC-cases decision 7: a case with no fixture is on the screen with any fixture; values that no case has give no case on the screen", async () => {
+test("SPEC-cases decision 7: a case with no fixture is on the screen with the fixture of the board; values that no case has give no case on the screen", async () => {
   const scope = await app();
-  const onScreen = (shown: Record<string, string>) =>
-    scope.run(caseOnScreen, { input: { shown, cases: groupCases } });
+  const onScreen = (board: Record<string, string>, shown: Record<string, string>) =>
+    scope.run(caseOnScreen, { input: { board, shown, cases: groupCases } });
 
-  expect(onScreen({ fixture: "initial", theme: "dark" })).toEqual({ name: "dark", n: 3 });
-  expect(onScreen({})).toBeNull();
-  expect(onScreen({ fixture: "empty", theme: "light" })).toBeNull();
+  expect(onScreen({ fixture: "initial" }, { fixture: "initial", theme: "dark" })).toEqual({
+    name: "dark",
+    n: 3,
+  });
+  expect(onScreen({}, { fixture: "initial", theme: "dark" })).toBeNull();
+  expect(onScreen({}, {})).toBeNull();
+  expect(onScreen({}, { fixture: "empty", theme: "light" })).toBeNull();
 });
 
-test("SPEC-cases decision 7: the address key cases.<id>=stack gives the stack view of that group; other values and keys give no stack", async () => {
+test("SPEC-cases decision 6: the address key cases.<id>=stack gives the stack view of that group; other values and keys give no stack", async () => {
   const scope = await app();
   const search = "?cases.src=stack&cases.two=spread&cases.=stack&theme=dark&cases.three=stack";
 
@@ -112,7 +127,7 @@ test("SPEC-cases decision 7: the address key cases.<id>=stack gives the stack vi
   expect(scope.run(picksOf, { input: search }).board).toEqual({ theme: "dark" });
 });
 
-test("SPEC-cases decision 7: the address of a tab keeps its other keys and holds cases.<id>=stack only for each stacked group", async () => {
+test("SPEC-cases decision 6: the address of a tab keeps its other keys and holds cases.<id>=stack only for each stacked group", async () => {
   const scope = await app();
   const search = "?theme=dark&cases.old=stack&f.a.theme=light";
 
@@ -122,4 +137,63 @@ test("SPEC-cases decision 7: the address of a tab keeps its other keys and holds
   expect(scope.run(searchWithStacks, { input: { search: "?cases.src=stack", stacks: [] } })).toBe(
     "",
   );
+});
+
+test("SPEC-cases decision 7: a click on a case gives the source frame the fixture and the switches of that case in place of its own picks, and keeps the board and the other frames", async () => {
+  const scope = await app();
+  const picks = {
+    board: { theme: "dark" },
+    frames: { src: { locale: "vi", theme: "light" }, other: { fixture: "empty" } },
+  };
+  const values = { fixture: "many", switches: { theme: "dark" } };
+
+  expect(scope.run(caseFramePicks, { input: { picks, id: "src", values } })).toEqual({
+    board: { theme: "dark" },
+    frames: { src: { fixture: "many", theme: "dark" }, other: { fixture: "empty" } },
+  });
+});
+
+test("SPEC-cases decision 7: a case with no fixture and no switch leaves the source frame with no pick of its own", async () => {
+  const scope = await app();
+  const picks = { board: {}, frames: { src: { fixture: "many" } } };
+  const values = { fixture: null, switches: {} };
+
+  expect(scope.run(caseFramePicks, { input: { picks, id: "src", values } })).toEqual({
+    board: {},
+    frames: {},
+  });
+});
+
+test("SPEC-cases decision 4: before its own offer, a case frame draws with the fixture and the switches of its case, or with the values that the tab picked on it", async () => {
+  const scope = await app();
+  const values = { fixture: "many", switches: { theme: "dark" } };
+  const first = (
+    own: Record<string, string> | undefined,
+    shown: { fixture: string | null; switches: Record<string, string> },
+  ) => scope.run(caseFirstAxes, { input: { own, values: shown } });
+
+  expect(first(undefined, values)).toEqual({ fixture: "many", config: { theme: "dark" } });
+  expect(first({ fixture: "empty" }, values)).toEqual({
+    fixture: "empty",
+    config: { theme: "dark" },
+  });
+  expect(first({ theme: "light", locale: "vi" }, values)).toEqual({
+    fixture: "many",
+    config: { theme: "light" },
+  });
+  expect(first(undefined, { fixture: null, switches: { locale: "vi", theme: "dark" } })).toEqual({
+    locale: "vi",
+    config: { theme: "dark" },
+  });
+});
+
+test("SPEC-cases decision 4: before its own offer, a frame that is not a case, or a case with no fixture, gets no axes of a case", async () => {
+  const scope = await app();
+
+  expect(
+    scope.run(caseFirstAxes, { input: { own: { fixture: "empty" }, values: null } }),
+  ).toBeNull();
+  expect(
+    scope.run(caseFirstAxes, { input: { values: { fixture: null, switches: {} } } }),
+  ).toBeNull();
 });

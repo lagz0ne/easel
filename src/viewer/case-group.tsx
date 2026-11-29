@@ -1,10 +1,13 @@
-import { resource, tag } from "@tinkered/core";
+import { operation, resource, tag } from "@tinkered/core";
 import { useData, useRun } from "@tinkered/react";
+import { z } from "zod";
+
+import { caseValues } from "@/frames/cases";
 
 import { caseGroups, caseOnScreen } from "./cases";
 import type { CaseGroup } from "./cases";
 import { caseEdgeStep } from "./settings";
-import { picksNow, pickView, stacksInAddress, stacksNow, stackView } from "./switches";
+import { pickCase, picksNow, pickView, stacksInAddress, stacksNow, stackView } from "./switches";
 
 const stackCanvas = tag<string>({ label: "viewer.stackCanvas" });
 
@@ -29,7 +32,9 @@ export const caseStacks = resource({
       const edges = edgeSteps.map((n) => ({ x: x + n * step, y: y + n * step, w, h }));
 
       const shown = { ...now.board, ...now.frames[id] };
-      const onScreen = caseOnScreen.run({ input: { shown, cases: group.cases } });
+      const onScreen = caseOnScreen.run({
+        input: { board: now.board, shown, cases: group.cases },
+      });
       const count = group.cases.length;
       const stackLabel = onScreen
         ? `${onScreen.name} · ${onScreen.n} of ${count}`
@@ -40,6 +45,7 @@ export const caseStacks = resource({
         ...group,
         stacked: isStacked,
         edges,
+        onScreen,
         label: isStacked ? stackLabel : `${count} cases`,
       };
     });
@@ -86,6 +92,21 @@ export function CaseEdges({ canvas, page }: { canvas: string; page: string }) {
   );
 }
 
+export const pickGroupView = operation({
+  label: "viewer.pickGroupView",
+  input: z.object({
+    id: z.string(),
+    view: z.enum(["spread", stackView]),
+    first: caseValues.nullable(),
+  }),
+  depends: { stacks: stacksNow({}), pickView, pickCase },
+  run: ({ stacks, pickView, pickCase }, { input: { id, view, first } }) => {
+    const toStack = view === stackView && !stacks.get().includes(id);
+    if (toStack && first !== null) pickCase.run({ input: { id, values: first } });
+    pickView.run({ input: { id, view } });
+  },
+});
+
 type Shown = CaseGroup & { stacked: boolean; label: string; section: { name: string; w: number } };
 
 const viewButton = {
@@ -110,7 +131,9 @@ const freeLook = {
 };
 
 export function CaseGroupHead({ group }: { group: Shown }) {
-  const pick = useRun(pickView);
+  const pick = useRun(pickGroupView);
+  const [first] = group.cases;
+  const firstValues = first ? { fixture: first.fixture, switches: first.switches } : null;
 
   const views = [
     { view: "spread", name: "Spread", pressed: !group.stacked },
@@ -157,7 +180,9 @@ export function CaseGroupHead({ group }: { group: Shown }) {
             type="button"
             aria-pressed={one.pressed}
             style={one.pressed ? pressedLook : freeLook}
-            onClick={() => pick.run({ input: { id: group.source.id, view: one.view } })}
+            onClick={() =>
+              pick.run({ input: { id: group.source.id, view: one.view, first: firstValues } })
+            }
           >
             {one.name}
           </button>

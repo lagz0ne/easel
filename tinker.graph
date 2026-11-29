@@ -1180,8 +1180,10 @@ viewer.backToList exits{value} faults{} reads{} writes{viewer.panelOpen.set} cal
 viewer.callNamed exits{accepted,answered,closed,edited,full,gone,noted,reopened,slow,wrongState} faults{} reads{} writes{} calls{viewer.callOnce,viewer.keptName,viewer.namePass} uses{}
 viewer.callOnce exits{accepted,answered,closed,edited,full,gone,noted,reopened,slow,wrongState} faults{?} reads{} writes{} calls{?} uses{}
 viewer.cancelBox exits{value} faults{} reads{} writes{viewer.acting.set} calls{} uses{}
+viewer.caseFirstAxes exits{value} faults{} reads{} writes{} calls{} uses{}
+viewer.caseFramePicks exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.caseGroupOf exits{value} faults{} reads{} writes{} calls{} uses{}
-viewer.caseOnScreen exits{value} faults{} reads{} writes{} calls{} uses{}
+viewer.caseOnScreen exits{value} faults{} reads{} writes{} calls{viewer.caseOverBoard} uses{}
 viewer.caseOverBoard exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.claimLines exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.closeCard exits{value} faults{} reads{} writes{viewer.panelOpen.set} calls{viewer.closeRequest} uses{}
@@ -1190,6 +1192,7 @@ viewer.closeRequest exits{value} faults{} reads{} writes{viewer.acting.set,viewe
 viewer.composeDoc exits{value} faults{} reads{} writes{} calls{kit.compose,kit.composeApp,words.frameWords} uses{}
 viewer.copyLink exits{value} faults{} reads{} writes{viewer.openMenu.set} calls{viewer.copyText} uses{}
 viewer.copyText exits{value} faults{} reads{} writes{} calls{} uses{}
+viewer.docAxes exits{value} faults{} reads{} writes{} calls{viewer.axesFor,viewer.caseFirstAxes} uses{}
 viewer.docOffers exits{value} faults{} reads{} writes{} calls{viewer.docTakesTheme,viewer.frameOffers,viewer.tagNames,viewer.teamTranslated} uses{}
 viewer.docTakesTheme exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.dragPick exits{value} faults{} reads{viewer.pickDrag.get} writes{viewer.pickDrag.set} calls{viewer.pickPart} uses{}
@@ -1231,7 +1234,9 @@ viewer.pageToShow exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.pasteShot exits{value} faults{} reads{viewer.draft.get} writes{viewer.draft.set} calls{viewer.readBase64} uses{}
 viewer.pickBackend exits{restarted,same,stays} faults{} reads{?,viewer.walking.get} writes{viewer.walking.set} calls{viewer.pickBoard,viewer.walkFree} uses{viewer.backendNow}
 viewer.pickBoard exits{value} faults{} reads{?} writes{viewer.switchPicks.set} calls{} uses{viewer.picksNow}
+viewer.pickCase exits{value} faults{} reads{?} writes{viewer.switchPicks.set} calls{viewer.caseFramePicks} uses{viewer.picksNow}
 viewer.pickFrame exits{value} faults{} reads{?} writes{viewer.switchPicks.set} calls{} uses{viewer.picksNow}
+viewer.pickGroupView exits{value} faults{} reads{?} writes{} calls{viewer.pickCase,viewer.pickView} uses{viewer.stacksNow}
 viewer.pickList exits{value} faults{} reads{} writes{viewer.openMenu.set,viewer.panelList.set} calls{} uses{}
 viewer.pickPage exits{value} faults{?} reads{} writes{viewer.openMenu.set} calls{?,viewer.turnTo} uses{viewer.stage}
 viewer.pickPart exits{value} faults{} reads{viewer.draft.get} writes{viewer.draft.set} calls{} uses{}
@@ -1338,8 +1343,8 @@ view src/viewer/canvas.tsx#ActionField reads{} runs{viewer.runControl}
 view src/viewer/canvas.tsx#Canvas reads{?} runs{}
 view src/viewer/canvas.tsx#CanvasPage reads{?,viewer.draft.get,viewer.requestMode.get} runs{viewer.pickPlace}
 view src/viewer/canvas.tsx#CardAt reads{?,viewer.openedRequest.get,viewer.panelOpen.get} runs{}
-view src/viewer/canvas.tsx#ControlsButton reads{viewer.controlsFor.get,viewer.shownControls.get} runs{viewer.toggleControls}
-view src/viewer/canvas.tsx#ControlsPanel reads{viewer.controlsFor.get,viewer.panelOpen.get,viewer.shownControls.get} runs{viewer.toggleControls}
+view src/viewer/canvas.tsx#ControlsButton reads{?,viewer.controlsFor.get,viewer.shownControls.get} runs{viewer.toggleControls}
+view src/viewer/canvas.tsx#ControlsPanel reads{?,viewer.controlsFor.get,viewer.panelOpen.get,viewer.shownControls.get} runs{viewer.toggleControls}
 view src/viewer/canvas.tsx#DockedControls reads{viewer.shownControls.get,viewer.shownPanes.get} runs{}
 view src/viewer/canvas.tsx#DropWatch reads{?,viewer.imageDrop.get} runs{}
 view src/viewer/canvas.tsx#Empty reads{?} runs{}
@@ -1357,7 +1362,8 @@ view src/viewer/canvas.tsx#SwitchField reads{} runs{viewer.runControl}
 view src/viewer/canvas.tsx#TypedField reads{} runs{viewer.runControl}
 view src/viewer/canvas.tsx#ZoomPick reads{viewer.openMenu.get,viewer.zoomShown.get} runs{viewer.setMenu,viewer.zoomStep}
 view src/viewer/case-group.tsx#CaseEdges reads{?} runs{}
-view src/viewer/case-group.tsx#CaseGroupHead reads{} runs{viewer.pickView}
+view src/viewer/case-group.tsx#CaseGroupHead reads{} runs{viewer.pickGroupView}
+view src/viewer/cases-section.tsx#CasesSection reads{?} runs{viewer.pickCase}
 view src/viewer/compare.tsx#Compare reads{viewer.sidePicks.get} runs{viewer.pickSide}
 view src/viewer/compare.tsx#PanePicture reads{?} runs{}
 view src/viewer/find-list.tsx#FindBox reads{?,viewer.findPick.get,viewer.findText.get} runs{viewer.closeFind,viewer.movePick,viewer.takeFind,viewer.typeFind}

@@ -2,6 +2,7 @@ import { data, operation, resource, tag } from "@tinkered/core";
 import { z } from "zod";
 
 import { frames as framesApi } from "@/frames";
+import { caseValues } from "@/frames/cases";
 import { boardDoc } from "@/frames/contract";
 import { boardKit } from "@/kit/cells";
 import { fixtureSwitch, initialFixture } from "@/kit/fixtures";
@@ -153,6 +154,51 @@ export const pickFrame = operation({
     const next = value === null ? own : { ...own, [name]: value };
     const frames = Object.fromEntries(Object.entries(now.frames).filter(([key]) => key !== id));
     picked.set({ ...now, frames: Object.keys(next).length ? { ...frames, [id]: next } : frames });
+  },
+});
+
+export const caseFirstAxes = operation({
+  label: "viewer.caseFirstAxes",
+  input: z.object({
+    own: z.record(z.string(), z.string()).optional(),
+    values: caseValues.nullable(),
+  }),
+  run: (_, { input: { own = {}, values } }) => {
+    if (values === null) return null;
+
+    const picked = Object.entries(own).filter(([name]) => name in values.switches);
+    const set = { ...values.switches, ...Object.fromEntries(picked) };
+    const { [localeSwitch]: locale, ...config } = set;
+    const fixture = own[fixtureSwitch] ?? values.fixture;
+    if (fixture === null && Object.keys(set).length === 0) return null;
+
+    return {
+      ...(locale === undefined ? {} : { locale }),
+      ...(fixture === null ? {} : { fixture }),
+      config,
+    };
+  },
+});
+
+export const caseFramePicks = operation({
+  label: "viewer.caseFramePicks",
+  input: z.object({ picks: switchPicksShape, id: z.string(), values: caseValues }),
+  run: (_, { input: { picks, id, values } }): SwitchPicks => {
+    const own: Record<string, string> =
+      values.fixture === null
+        ? { ...values.switches }
+        : { ...values.switches, [fixtureSwitch]: values.fixture };
+    const others = Object.fromEntries(Object.entries(picks.frames).filter(([key]) => key !== id));
+    return { ...picks, frames: Object.keys(own).length ? { ...others, [id]: own } : others };
+  },
+});
+
+export const pickCase = operation({
+  label: "viewer.pickCase",
+  input: z.object({ id: z.string(), values: caseValues }),
+  depends: { picked: switchPicks.controller, now: picksNow({}), caseFramePicks },
+  run: ({ picked, now, caseFramePicks }, { input: { id, values } }) => {
+    picked.set(caseFramePicks.run({ input: { picks: now.get(), id, values } }));
   },
 });
 
