@@ -46,12 +46,12 @@ export const casesSection = resource({
 });
 
 const rowLook = {
-  display: "grid",
-  gridTemplateColumns: "1fr auto",
-  gap: 2,
+  display: "flex",
+  alignItems: "center",
+  gap: "var(--e-2)",
   width: "100%",
   boxSizing: "border-box",
-  padding: "var(--e-size-1)",
+  padding: "var(--e-1) var(--e-2)",
   borderRadius: "var(--e-radius)",
   font: "inherit",
   textAlign: "left",
@@ -71,17 +71,30 @@ const freeRow = {
   background: "transparent",
 };
 
-const countBadge = {
-  gridRow: "1 / span 2",
-  gridColumn: 2,
-  alignSelf: "center",
-  minWidth: "1.5em",
-  padding: "0 var(--e-size-0)",
-  borderRadius: "var(--e-radius-full)",
-  background: "var(--e-primary)",
-  color: "var(--e-on-primary)",
+const nameLook = {
+  display: "flex",
+  alignItems: "center",
+  gap: "var(--e-1)",
+  minWidth: 0,
+  fontWeight: "var(--e-w-medium)",
+} as const;
+
+const valuesLook = {
+  marginLeft: "auto",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  color: "var(--e-muted)",
   fontSize: "var(--e-size-1)",
-  textAlign: "center",
+} as const;
+
+const headLook = {
+  margin: 0,
+  fontSize: "var(--e-size-1)",
+  fontWeight: "var(--e-w-medium)",
+  color: "var(--e-muted)",
+  textTransform: "uppercase",
+  letterSpacing: "0.04em",
 } as const;
 
 export function CasesSection({ canvas, page, id }: { canvas: string; page: string; id: string }) {
@@ -95,18 +108,21 @@ export function CasesSection({ canvas, page, id }: { canvas: string; page: strin
       style={{
         display: "grid",
         gap: 2,
-        paddingBottom: "var(--e-size-2)",
-        marginBottom: "var(--e-size-2)",
+        padding: "var(--e-3) var(--e-4)",
         borderBottom: "1px solid var(--e-line)",
       }}
     >
-      <header style={{ display: "flex", alignItems: "baseline", gap: "var(--e-size-1)" }}>
-        <h3 style={{ margin: 0, fontSize: "var(--e-size-2)", fontWeight: "var(--e-w-strong)" }}>
-          Cases · {section.rows.length}
-        </h3>
-        <span style={{ color: "var(--e-muted)", fontSize: "var(--e-size-1)" }}>
-          {section.total}
-        </span>
+      <header
+        style={{
+          display: "flex",
+          alignItems: "baseline",
+          justifyContent: "space-between",
+          gap: "var(--e-2)",
+          marginBottom: "var(--e-1)",
+        }}
+      >
+        <h3 style={headLook}>Cases · {section.rows.length}</h3>
+        <span style={headLook}>{section.total}</span>
       </header>
       {section.rows.map((one) => (
         <button
@@ -119,9 +135,11 @@ export function CasesSection({ canvas, page, id }: { canvas: string; page: strin
             pick.run({ input: { id, values: { fixture: one.fixture, switches: one.switches } } })
           }
         >
-          <span style={{ fontWeight: "var(--e-w-medium)" }}>{one.name}</span>
-          {one.count > 0 ? <span style={countBadge}>{one.count}</span> : null}
-          <span style={{ color: "var(--e-muted)", fontSize: "var(--e-size-1)" }}>{one.values}</span>
+          <span style={nameLook}>
+            <span>{one.name}</span>
+            {one.count > 0 ? <span className="e-count">{one.count}</span> : null}
+          </span>
+          <span style={valuesLook}>{one.values}</span>
         </button>
       ))}
     </section>

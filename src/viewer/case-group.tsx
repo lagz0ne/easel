@@ -111,7 +111,7 @@ type Shown = CaseGroup & { stacked: boolean; label: string; section: { name: str
 
 const viewButton = {
   font: "inherit",
-  padding: "calc(var(--e-size-1) * 0.5) var(--e-size-1)",
+  padding: "2px var(--e-2)",
   borderRadius: "var(--e-radius)",
   cursor: "pointer",
 };
@@ -148,13 +148,13 @@ export function CaseGroupHead({ group }: { group: Shown }) {
         position: "absolute",
         left: 0,
         bottom: 0,
-        width: `calc(${group.section.w}px / var(--e-unzoom, 1))`,
+        maxWidth: `calc(${group.section.w}px / var(--e-unzoom, 1))`,
         boxSizing: "border-box",
         display: "flex",
         alignItems: "center",
-        gap: "var(--e-size-1)",
-        marginBottom: "calc(var(--e-size-1) * 1.5)",
-        padding: "var(--e-size-1)",
+        gap: "var(--e-2)",
+        marginBottom: "calc(var(--e-size-1) * 2.5 * var(--e-unzoom, 1))",
+        padding: "var(--e-1) var(--e-2)",
         border: "1px solid var(--e-line)",
         borderRadius: "var(--e-radius)",
         background: "var(--e-card)",
@@ -168,11 +168,10 @@ export function CaseGroupHead({ group }: { group: Shown }) {
       <span style={{ color: "var(--e-text)", fontWeight: "var(--e-w-strong)" }}>
         {group.section.name}
       </span>
-      <span style={{ color: "var(--e-muted)" }}>{group.label}</span>
       <span
         role="toolbar"
         aria-label={`View of ${group.section.name}`}
-        style={{ display: "flex", gap: 2, marginLeft: "auto" }}
+        style={{ display: "flex", gap: 2 }}
       >
         {views.map((one) => (
           <button
@@ -187,6 +186,9 @@ export function CaseGroupHead({ group }: { group: Shown }) {
             {one.name}
           </button>
         ))}
+      </span>
+      <span style={{ color: "var(--e-muted)", overflow: "hidden", textOverflow: "ellipsis" }}>
+        {group.label}
       </span>
     </div>
   );

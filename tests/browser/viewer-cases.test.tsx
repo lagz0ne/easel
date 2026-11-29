@@ -9,7 +9,7 @@ import { page, userEvent } from "vite-plus/test/browser/context";
 import { z } from "zod";
 
 import { frames } from "@/frames";
-import { sections } from "@/frames/arrange";
+import { sectionHead, sections } from "@/frames/arrange";
 import { frames as frameCells, framesBoard } from "@/frames/contract";
 import { kit as kitCells } from "@/kit/cells";
 import { queue } from "@/queue";
@@ -596,6 +596,101 @@ test("SPEC-cases decision 7: in the stack view, Controls of the source frame has
   expect(body?.firstElementChild?.getAttribute("aria-label")).toBe("Cases");
   expect(casesIn(at.host).query()?.textContent).toContain("Cases · 4");
   expect(casesIn(at.host).query()?.textContent).toContain("3 open requests");
+});
+
+const rectOf = (el: Element | null) => el?.getBoundingClientRect() ?? new DOMRect();
+
+const middleOf = (r: DOMRect) => r.top + r.height / 2;
+
+test("SPEC-cases decision 7: each row of Cases shows the count of the open requests of its case as a mark beside the name, as the mock shows; a row with no open request shows no mark", async () => {
+  const server = await fourCases(`?cases.${sourceId}=stack`);
+  await server.run(askOn, { input: { n: 1, frameId: "many", status: "open" } });
+  await server.run(askOn, { input: { n: 2, frameId: "many", status: "open" } });
+  const at = await tab(server);
+  await rested(at, 1);
+  await openCases(at.host);
+
+  const many = rowOf(at.host, "many, 2 open requests");
+  await expect.element(many.getByText("2", { exact: true })).toBeVisible();
+  const name = rectOf(many.getByText("many", { exact: true }).element());
+  const count = rectOf(many.getByText("2", { exact: true }).element());
+  const values = rectOf(many.getByText("fixture many", { exact: true }).element());
+  expect(count.left).toBeGreaterThanOrEqual(name.right);
+  expect(count.right).toBeLessThanOrEqual(values.left);
+  expect(Math.abs(middleOf(count) - middleOf(name))).toBeLessThan(4);
+  expect(Math.abs(middleOf(values) - middleOf(name))).toBeLessThan(4);
+  const empty = rowOf(at.host, "empty, 0 open requests");
+  expect(empty.getByText("0", { exact: true }).elements()).toHaveLength(0);
+});
+
+const reachable = (name: string) => {
+  const button = viewButton(name).element();
+  const r = button.getBoundingClientRect();
+  const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+  const onScreen = x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight;
+  return onScreen && button.contains(document.elementFromPoint(x, y));
+};
+
+test("SPEC-cases decision 6: with Controls open, Spread and Stack on the head of the group stay on the screen, nothing covers them, and a click on Spread works", async () => {
+  const server = await fourCases(`?cases.${sourceId}=stack`);
+  const at = await tab(server);
+  await rested(at, 1);
+  await openCases(at.host);
+
+  await expect.poll(() => [reachable("Spread"), reachable("Stack")]).toEqual([true, true]);
+  await viewButton("Spread").click();
+  await expect.poll(() => shellsIn(at.host)).toBe(5);
+});
+
+const overlaps = (a: DOMRect, b: DOMRect) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+const headOverLabels = (host: HTMLElement) => {
+  const head = rectOf(host.querySelector(`[data-case-head="${sourceId}"]`));
+  const labels = [...host.querySelectorAll("[data-label]")].map(rectOf);
+  return { labels: labels.length, over: labels.filter((one) => overlaps(head, one)).length };
+};
+
+const putSectionOfServer = operation({
+  label: "test.putServerCaseSection",
+  depends: { cells: sections.controller },
+  run: async ({ cells }) =>
+    cells.set({
+      canvas,
+      page: "page-1",
+      key: "src-cases",
+      name: groupName,
+      x: -40,
+      y: -sectionHead,
+      w: 2040,
+      h: 400,
+    }),
+});
+
+test("SPEC-cases decision 6: in a section that the server places, the head of a case group does not cover the labels of its frames, in the spread view and in the stack view", async () => {
+  const server = await fourCases("");
+  await server.run(putSectionOfServer);
+  const at = await tab(server);
+  await rested(at, 5);
+  await expect.poll(() => headOverLabels(at.host)).toEqual({ labels: 5, over: 0 });
+
+  await viewButton("Stack").click();
+  await expect.poll(() => shellsIn(at.host)).toBe(1);
+  await expect.poll(() => headOverLabels(at.host)).toEqual({ labels: 1, over: 0 });
+});
+
+test("SPEC-cases decision 7: the header of the section Cases starts at the same left inset as the header Controls of the panel", async () => {
+  const server = await fourCases(`?cases.${sourceId}=stack`);
+  const at = await tab(server);
+  await rested(at, 1);
+  await openCases(at.host);
+
+  const panel = at.host.querySelector('[aria-label="Controls"]');
+  const controls = rectOf(panel?.querySelector(".e-panel-head h2") ?? null);
+  const cases = rectOf(casesIn(at.host).query()?.querySelector("h3") ?? null);
+  expect(controls.width).toBeGreaterThan(0);
+  expect(cases.width).toBeGreaterThan(0);
+  expect(Math.round(cases.left)).toBe(Math.round(controls.left));
 });
 
 test("SPEC-cases decision 7: in the spread view, Controls of the source frame has no section Cases", async () => {
