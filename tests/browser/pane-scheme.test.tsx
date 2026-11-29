@@ -165,6 +165,25 @@ function colorOf(doc: () => HTMLIFrameElement | null) {
   });
 }
 
+const answers = new Map<number, string>();
+
+addEventListener("message", (event: MessageEvent) => {
+  const read = probeAnswer.safeParse(event.data);
+  if (read.success) answers.set(read.data.probe, read.data.color);
+});
+
+function colorsOf(doc: () => HTMLIFrameElement | null) {
+  const mine: number[] = [];
+  const latest = () =>
+    mine.map((asked) => answers.get(asked)).findLast((color) => color !== undefined);
+  return () => {
+    const color = latest();
+    mine.push(++probes);
+    doc()?.contentWindow?.postMessage({ probe: probes }, "*");
+    return color;
+  };
+}
+
 const statesButton = () => page.getByRole("button", { name: "States" });
 const statesMenu = () => page.getByRole("menu", { name: "States" });
 
@@ -218,4 +237,28 @@ test("SPEC-pieces decision 5 for a pane on a dark viewer page: a board pick of d
 
   await chooseState("theme", "light");
   await expect.poll(() => colorOf(paneDoc)).toBe(light);
+});
+
+const hello = z.object({ easel: z.literal("hello") });
+
+function twiceEachHello() {
+  const again = (event: MessageEvent) => {
+    if (!event.isTrusted || !hello.safeParse(event.data).success) return;
+    dispatchEvent(new MessageEvent("message", { data: event.data, source: event.source }));
+  };
+  addEventListener("message", again, { capture: true });
+  onTestFinished(() => removeEventListener("message", again, { capture: true }));
+}
+
+test("forced order, SPEC-pieces decision 5: each hello of a frame and its pane comes twice in one tick; the pane shows at its size from the newest port, and a pick of dark reaches the frame and the pane", async () => {
+  twiceEachHello();
+  await darkPage("");
+  const at = await tab(await boot());
+  await rested(at);
+  await expect.poll(() => paneDoc()?.style.width).toBe("90px");
+  await expect.poll(colorsOf(paneDoc)).toBe(light);
+
+  await chooseState("theme", "dark");
+  await expect.poll(colorsOf(frameDoc)).toBe(dark);
+  await expect.poll(colorsOf(paneDoc)).toBe(dark);
 });

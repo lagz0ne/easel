@@ -299,6 +299,25 @@ const colorOf = async (id: string) => (await answerOf(id))?.color ?? "";
 const drawnOf = async (id: string) => (await answerOf(id))?.me ?? -1;
 const winOf = (id: string) => docOf(id)?.contentWindow ?? null;
 
+const answers = new Map<number, Probe>();
+
+addEventListener("message", (event: MessageEvent) => {
+  const read = probeAnswer.safeParse(event.data);
+  if (read.success) answers.set(read.data.probe, read.data);
+});
+
+function asker(id: string) {
+  const mine: number[] = [];
+  const latest = () =>
+    mine.map((asked) => answers.get(asked)).findLast((answer) => answer !== undefined);
+  return () => {
+    const answer = latest();
+    mine.push(++probes);
+    docOf(id)?.contentWindow?.postMessage({ probe: probes }, "*");
+    return answer;
+  };
+}
+
 const hello = z.object({ easel: z.literal("hello") });
 
 function hellos() {
@@ -313,6 +332,21 @@ function hellos() {
   onTestFinished(() => removeEventListener("message", listen, { capture: true }));
 
   return ear;
+}
+
+function twiceEachHello() {
+  const again = (event: MessageEvent) => {
+    if (!event.isTrusted || !hello.safeParse(event.data).success) return;
+    dispatchEvent(new MessageEvent("message", { data: event.data, source: event.source }));
+  };
+  addEventListener("message", again, { capture: true });
+  onTestFinished(() => removeEventListener("message", again, { capture: true }));
+}
+
+function lateHellos(from: Window | null, n: number) {
+  for (let i = 0; i < n; i++) {
+    dispatchEvent(new MessageEvent("message", { data: { easel: "hello" }, source: from }));
+  }
 }
 
 const kitOf = (at: Awaited<ReturnType<typeof tab>>) =>
@@ -1077,6 +1111,134 @@ test("the page answers no hello from a window that is not one of its live iframe
   });
   stray.contentWindow?.postMessage({ ask: 1 }, "*");
   expect(await told).toBe(0);
+});
+
+const controlsPanel = async () => {
+  await page.getByRole("button", { name: "Controls of Frame a" }).click();
+  const panel = page.getByRole("complementary", { name: "Controls" });
+  const add = panel.getByRole("button", { name: "Add one" });
+  return { add, count: panel.getByRole("spinbutton", { name: "Count" }) };
+};
+
+test("forced order, X1: each hello of an app frame comes twice in one tick at boot; the panel shows the controls from the newest port, and a change reaches the document once", async () => {
+  twiceEachHello();
+  const seen = controlsSeen();
+  const at = await tab(await boot([{ id: "a", x: 0, y: 0, controls: true }]));
+  await rested(at, 1);
+  const { add, count } = await controlsPanel();
+  await expect.element(count).toHaveValue(0);
+
+  await add.click();
+  await expect.element(count).toHaveValue(1);
+  await expect.poll(() => seen).toEqual([{ key: "add" }]);
+  expect(add.elements()).toHaveLength(1);
+});
+
+test("forced order, X1: two late hellos from a live app frame after a change; the panel keeps one set of controls and its values, and the next change reaches the same document", async () => {
+  const seen = controlsSeen();
+  const at = await tab(await boot([{ id: "a", x: 0, y: 0, controls: true }]));
+  await rested(at, 1);
+  const { add, count } = await controlsPanel();
+  await add.click();
+  await expect.element(count).toHaveValue(1);
+  const iframe = docOf("a");
+
+  lateHellos(winOf("a"), 2);
+  await add.click();
+  await expect.element(count).toHaveValue(2);
+  await expect.poll(() => seen).toEqual([{ key: "add" }, { key: "add" }]);
+  expect(add.elements()).toHaveLength(1);
+  expect(docOf("a")).toBe(iframe);
+});
+
+const paneAt = (place: string) =>
+  region().querySelector<HTMLIFrameElement>(`iframe.e-pane[data-id="a"][data-place="${place}"]`);
+
+async function linkedPanes() {
+  const seen = panesSeen();
+  const at = await tab(await boot([{ id: "a", x: 0, y: 0, panes: true }]));
+  await rested(at, 1);
+
+  await expect.poll(() => paneAt("top")?.style.width).toBe("90px");
+  await expect
+    .poll(() => [...new Set(seen.map((one) => one.place))].sort())
+    .toEqual(["right", "top"]);
+  return { seen, me: seen[0]?.me, before: seen.length };
+}
+
+test("forced order, X3: two late hellos from a pane in one tick; the pane takes its newest port and gets a new link of the same document for each, at the same size", async () => {
+  const { seen, me, before } = await linkedPanes();
+  const pane = paneAt("top");
+
+  lateHellos(pane?.contentWindow ?? null, 2);
+  const newTop = () => seen.slice(before).filter((one) => one.place === "top");
+  await expect.poll(() => newTop().length).toBeGreaterThanOrEqual(2);
+  expect(newTop().every((one) => one.me === me)).toBe(true);
+  expect(paneAt("top")).toBe(pane);
+  expect(paneAt("top")?.style.width).toBe("90px");
+});
+
+test("forced order, X3: two late hellos from a frame with panes in one tick; the frame takes its newest port, each pane gets a new link of the same document, and the pane iframes stay", async () => {
+  const { seen, me, before } = await linkedPanes();
+  const [frame, panes] = [docOf("a"), [...region().querySelectorAll("iframe.e-pane")]];
+
+  lateHellos(winOf("a"), 2);
+  const placesAfter = () => [...new Set(seen.slice(before).map((one) => one.place))].sort();
+  await expect.poll(placesAfter).toEqual(["right", "top"]);
+  expect(seen.slice(before).every((one) => one.me === me)).toBe(true);
+  expect(docOf("a")).toBe(frame);
+  expect([...region().querySelectorAll("iframe.e-pane")]).toEqual(panes);
+});
+
+test("forced order, L5: two late hellos from a live app frame in one tick, then a change of the texts; the new texts reach the same document on its newest port", async () => {
+  const server = await boot([{ id: "t", x: 0, y: 0, texts: true }]);
+  await server.run(setTexts, { input: { kit: 1, texts: firstTexts } });
+  const at = await tab(server);
+  await rested(at, 1);
+  const before = asker("t");
+  await expect.poll(before).toMatchObject({ color: shownTexts("en", firstTexts) });
+  const [iframe, drawn] = [docOf("t"), before()?.me];
+  expect(drawn).toBeTypeOf("number");
+
+  lateHellos(winOf("t"), 2);
+  await server.run(setTexts, { input: { kit: 2, texts: changedTexts } });
+  const after = asker("t");
+  await expect.poll(after).toMatchObject({ color: shownTexts("en", changedTexts) });
+  expect(docOf("t")).toBe(iframe);
+  expect(after()?.me).toBe(drawn);
+});
+
+test("forced order, kit-app-frame: the old document posts closed twice in one tick; its iframe goes once, the new document keeps its port, and the next version closes in the same way", async () => {
+  const seen = closes();
+  const server = await boot([{ id: "a", x: 0, y: 0, closer: true }]);
+  const at = await tab(server);
+  await rested(at, 1);
+  await expect.poll(asker("a")).toMatchObject({ color: "port" });
+  const old = docOf("a");
+  const oldWin = old?.contentWindow ?? null;
+
+  await server.run(put, { input: { id: "a", x: 0, y: 0, closer: true, version: 2 } });
+  await expect.poll(() => docOf("a")?.dataset.version).toBe("2");
+  expect(closingDocs()).toEqual([old]);
+  for (let i = 0; i < 2; i++) {
+    dispatchEvent(new MessageEvent("message", { data: { easel: "closed" }, source: oldWin }));
+  }
+  await expect.poll(() => old?.isConnected).toBe(false);
+  expect(closingDocs()).toEqual([]);
+  expect(docs().map((d) => d.dataset.version)).toEqual(["2"]);
+  await expect.poll(asker("a")).toMatchObject({ color: "port" });
+
+  const second = docOf("a");
+  await server.run(put, { input: { id: "a", x: 0, y: 0, closer: true, version: 3 } });
+  await expect.poll(() => docOf("a")?.dataset.version).toBe("3");
+  await expect.poll(() => second?.isConnected).toBe(false);
+  await expect
+    .poll(() => seen)
+    .toEqual([
+      { id: "a", via: "port" },
+      { id: "a", via: "port" },
+    ]);
+  expect(docs().map((d) => d.dataset.version)).toEqual(["3"]);
 });
 
 test("K7: with 20 frames in view, each live document shows a new color.primary within 1 s, in the same document, with no new iframe", async () => {
