@@ -320,7 +320,7 @@ frame.delete.do exits{CaseFrame,deleted,gone} faults{?} reads{} writes{} calls{?
 frame.explore.do exits{exploring,gone,unchanged} faults{} reads{} writes{} calls{frames.markFrame} uses{}
 frame.get.do exits{found,gone} faults{} reads{} writes{} calls{frames.readDoc,images.address} uses{}
 frame.list.do exits{found,gone} faults{} reads{frames.canvases.of,frames.frames.where} writes{} calls{frames.readSeats,frames.readStatuses} uses{}
-frame.move.do exits{changed,gone,moved,placed,unchanged} faults{} reads{} writes{} calls{frames.moveFrame} uses{}
+frame.move.do exits{CaseFrame,changed,gone,moved,placed,unchanged} faults{} reads{} writes{} calls{frames.moveFrame} uses{}
 frame.put.do exits{CaseFrame,badImage,changed,created,gone,offKit,placed,stale,tooBig,unchanged,unsettled,updated} faults{} reads{} writes{} calls{frames.madeOf,frames.savePut,frames.writeOf} uses{}
 frame.ready.do exits{gone,ready,unchanged,unsettled} faults{} reads{} writes{} calls{frames.markReady,frames.readDoc,frames.settleCheck} uses{}
 frame.shot.do exits{gone,off,ready} faults{} reads{frames.frames.where} writes{} calls{pictures.address,pictures.kitNow} uses{pictures.state}
@@ -379,10 +379,10 @@ frames.markReady exits{gone,ready,unchanged} faults{} reads{} writes{} calls{fra
 frames.mayName exits{refused,value} faults{} reads{} writes{} calls{access.digestOf,access.user,frames.passCanvas} uses{}
 frames.mayRead exits{refused,value} faults{} reads{} writes{} calls{access.user,frames.passCanvas} uses{}
 frames.mountOldJs exits{value} faults{} reads{} writes{} calls{} uses{?}
-frames.moveFrame exits{changed,gone,moved,placed,unchanged} faults{} reads{} writes{} calls{frames.layoutOf,frames.leaveOldPage,frames.moveRow,frames.showArranged,frames.showPages} uses{?}
-frames.moveRow exits{changed,gone,moved,placed,unchanged} faults{} reads{} writes{} calls{frames.applyMove,frames.arrangeAfter,frames.caseGroupFollowsSource,frames.moveSeat,frames.moveStart,frames.pageState,frames.rowNow} uses{}
+frames.moveFrame exits{CaseFrame,changed,gone,moved,placed,unchanged} faults{} reads{} writes{} calls{frames.layoutOf,frames.leaveOldPage,frames.moveRow,frames.showArranged,frames.showPages} uses{?}
+frames.moveRow exits{CaseFrame,changed,gone,moved,placed,unchanged} faults{} reads{} writes{} calls{frames.applyMove,frames.arrangeAfter,frames.caseGroupFollowsSource,frames.moveSeat,frames.moveStart,frames.pageState,frames.rowNow} uses{}
 frames.moveSeat exits{exact,gone,none,placed,seat} faults{} reads{} writes{} calls{frames.seatOfPlace} uses{}
-frames.moveStart exits{changed,found,gone} faults{} reads{} writes{} calls{frames.hasPage,frames.revOf,frames.rowNow} uses{}
+frames.moveStart exits{CaseFrame,changed,found,gone} faults{} reads{} writes{} calls{frames.hasPage,frames.revOf,frames.rowNow} uses{}
 frames.nameIsTaken exits{value} faults{} reads{} writes{} calls{} uses{}
 frames.newFrameId exits{value} faults{} reads{} writes{} calls{} uses{}
 frames.newPlace exits{value} faults{} reads{} writes{} calls{frames.firstPageOf,frames.hasPage} uses{}

@@ -1240,6 +1240,7 @@ const moveStart = operation({
 
     const was = rowNow.run({ input: { canvas, id, db } });
     if (was === null) return { kind: "gone" as const };
+    if (was.source !== null) return { kind: "CaseFrame" as const, source: was.source };
 
     const page = asked.page ?? was.page;
     if (!hasPage.run({ input: { canvas, page, db } })) return { kind: "gone" as const };
@@ -1369,6 +1370,7 @@ export const moveFrame = operation({
       case "changed":
       case "gone":
       case "placed":
+      case "CaseFrame":
         return answer;
       case "unchanged":
       case "moved":

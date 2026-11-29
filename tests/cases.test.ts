@@ -299,6 +299,25 @@ test("X12 cases: only easel writes a case frame: a put, a delete, cases.set and 
   expect(await e.listCases(id)).toEqual(refusal);
 });
 
+test("X12 cases: a move of a case frame says CaseFrame, names the source, and moves no frame", async () => {
+  const e = await easel();
+  const answer = await setOk(e, dataCases);
+  const id = answer.frames[0]?.id ?? "";
+  const before = await e.listFrames();
+
+  expect(
+    await e.agent.run(frames.api["frame.move"], {
+      input: { canvas: "flow", id, x: 3000, y: 2000 },
+    }),
+  ).toEqual({ kind: "CaseFrame", source: e.source.id });
+  expect(
+    await e.agent.run(frames.api["frame.move"], {
+      input: { canvas: "flow", id, size: { w: 300, h: 200 } },
+    }),
+  ).toEqual({ kind: "CaseFrame", source: e.source.id });
+  expect(await e.listFrames()).toEqual(before);
+});
+
 test("X12 cases: a delete of the source frame takes its case frames and its list", async () => {
   const e = await easel();
   const answer = await setOk(e, dataCases);

@@ -502,6 +502,7 @@ export const framesContracts = {
       gone,
       placed,
       changed,
+      caseFrameRefusal,
     ]),
   },
   "section.set": {

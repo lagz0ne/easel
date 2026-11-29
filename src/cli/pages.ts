@@ -129,6 +129,11 @@ const moveText = operation({
         };
       case "placed":
         return { text: placedText.run({ input: { canvas, id: answer.id } }), error: true };
+      case "CaseFrame":
+        return {
+          text: `CaseFrame: nothing moved; this frame shows a case of the frame ${answer.source}. Move that frame (\`easel move ${canvas} ${answer.source}\`); its cases follow it`,
+          error: true,
+        };
     }
   },
 });
