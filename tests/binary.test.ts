@@ -6,7 +6,7 @@ import { ws } from "@tinkered/bun/client";
 import { exits } from "@tinkered/cli/test";
 import { createScope } from "@tinkered/core";
 import type { Subprocess } from "bun";
-import { afterAll, afterEach, expect, test } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, expect, test } from "vite-plus/test";
 
 import { greet } from "@/greet";
 
@@ -19,14 +19,18 @@ afterEach(() => {
 
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
-async function build() {
+const buildBudget = 30_000;
+
+async function buildClient() {
   const client = Bun.spawn(["bun", "run", "build:client"], {
     cwd: new URL("..", import.meta.url).pathname,
     stdout: "ignore",
     stderr: "inherit",
   });
   expect(await client.exited).toBe(0);
+}
 
+async function buildServer() {
   const pkg = await Bun.file(new URL("../package.json", import.meta.url)).json();
   const script = String(pkg.scripts["build:server"])
     .replace(/--outfile \S+/, `--outfile ${join(out, "server")}`)
@@ -38,6 +42,9 @@ async function build() {
   });
   expect(await made.exited).toBe(0);
 }
+
+beforeAll(buildClient, buildBudget);
+beforeAll(buildServer, buildBudget);
 
 async function start(collector: string) {
   const child = Bun.spawn([join(out, "server"), "serve"], {
@@ -66,7 +73,6 @@ async function start(collector: string) {
 }
 
 test("the binary serves the page, its files and rpc, and sends traces from its worker", async () => {
-  await build();
   const posts: string[] = [];
   const collector = Bun.serve({
     port: 0,
@@ -95,4 +101,4 @@ test("the binary serves the page, its files and rpc, and sends traces from its w
   expect(await child.exited).toBe(143);
   await collector.stop();
   expect(posts).toContain("/traces");
-}, 60_000);
+}, 30_000);

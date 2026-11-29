@@ -81,7 +81,7 @@ test("migrations: a folder with no drizzle config generates nothing, and a confi
     kind: "failed",
     config: "drizzle.config.ts",
   });
-}, 60_000);
+}, 30_000);
 
 test("embed writes one file import for each built client file, and an empty table before a build", async () => {
   const client = join(folder, "client");
