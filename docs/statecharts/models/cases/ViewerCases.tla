@@ -20,10 +20,16 @@
 \* the new request: on the source frame in the stack view, the case frame of the case on the
 \* screen, at the same point. With values that are no case, the form shows the text "not a case".
 \* While the textbox is open, the view and the values of the tab stay; the person sends or
-\* cancels it first.
+\* cancels it first. A click on a frame of the group while the textbox is open moves the pin: the
+\* textbox keeps its text and goes to the frame of a request at the new point.
+\*
+\* PinMove is the frame of a moved pin. "frameOfARequest" is the design. "clickedFrame" is the
+\* wrong design: the pin goes on the clicked frame, so in the stack view a move on the source
+\* frame leaves the case frame on the screen. With "clickedFrame",
+\* ARequestGoesOnTheCaseOnTheScreen breaks (viewer-cases-pin-on-the-clicked-frame).
 EXTENDS Naturals
 
-CONSTANT StackPacks
+CONSTANTS StackPacks, PinMove
 
 Tabs == {"a", "b"}
 Writer == "a"
@@ -134,6 +140,15 @@ AClick(t, f, p) ==
   /\ draft' = [frame |-> FrameOfARequest(f), at |-> p, text |-> TextOf(f)]
   /\ UNCHANGED <<view, shows, address, place, marked>>
 
+FrameOfAMove(f) == IF PinMove = "clickedFrame" THEN f ELSE FrameOfARequest(f)
+
+TextOfAMove(f) == IF PinMove = "clickedFrame" THEN draft.text ELSE TextOf(f)
+
+AMoveOfThePin(t, f, p) ==
+  /\ t = Writer /\ draft # NoDraft /\ f \in InTheGroup(Writer)
+  /\ draft' = [frame |-> FrameOfAMove(f), at |-> p, text |-> TextOfAMove(f)]
+  /\ UNCHANGED <<view, shows, address, place, marked>>
+
 TheTextboxEnds(t) ==
   /\ t = Writer /\ draft # NoDraft
   /\ draft' = NoDraft
@@ -146,6 +161,7 @@ StepOf(t) ==
   \/ \E s \in ValueSets : AChangeOfAValue(t, s)
   \/ \E u \in Tabs : AnOpenOfTheAddress(t, u)
   \/ \E f \in Frames, p \in Points : AClick(t, f, p)
+  \/ \E f \in Frames, p \in Points : AMoveOfThePin(t, f, p)
   \/ TheTextboxEnds(t)
 
 Next == \E t \in Tabs : StepOf(t)
@@ -196,9 +212,11 @@ TheMarkedRowIsTheCaseOnTheScreen ==
 ARequestGoesOnTheCaseOnTheScreen ==
   (draft # NoDraft /\ OnScreen(Writer) # None) => draft.frame = CaseFrameOf[OnScreen(Writer)]
 
-\* "The request stays at the point of the click."
+\* "The request stays at the point of the last click": a click opens the textbox there, and a move
+\* of the pin takes it to the new point.
 ARequestStaysAtThePointOfTheClick ==
-  [][\A f \in Frames, p \in Points : AClick(Writer, f, p) => draft'.at = p]_vars
+  [][\A f \in Frames, p \in Points :
+       (AClick(Writer, f, p) \/ AMoveOfThePin(Writer, f, p)) => draft'.at = p]_vars
 
 \* "With values that are no case, the request goes on the source frame, and the form says so."
 ARequestOnNoCaseGoesOnTheSourceFrame ==

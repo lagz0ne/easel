@@ -6,12 +6,16 @@ show the page. In tab `a` the person writes requests; tab `b` is another tab or 
 A person changes the view with `Spread | Stack`, picks a row of the section `Cases`, changes a
 value in Data or a switch, or opens the address of the other tab. A click on `Stack` gives the
 source frame the values of the first case (choice A of the person, 2026-11-29). In the request
-mode of tab `a`, a click on a frame opens a textbox for a new request. The model is
+mode of tab `a`, a click on a frame opens a textbox for a new request. A click on a frame of the
+group while the textbox is open moves the pin, and the textbox keeps its text. The model is
 [models/cases/ViewerCases.tla](models/cases/ViewerCases.tla) with
 [ViewerCases.cfg](models/cases/ViewerCases.cfg). TLC checks every rule below on all 180 of its
 states, and each one holds. The chart does not show the point of a click: each point acts the
 same. [viewer-cases-packed](viewer-cases-packed.md) shows a stack view that packs the group: then
 the boxes move, and TLC finds it.
+[viewer-cases-pin-on-the-clicked-frame](viewer-cases-pin-on-the-clicked-frame.md) shows a move of
+the pin that puts the textbox on the clicked frame: then a request leaves the case on the screen,
+and TLC finds it.
 
 ```mermaid
 ---
@@ -69,21 +73,39 @@ stateDiagram-v2
       s0 --> s2: an open of the address of the other tab [when stack, the case empty]
       s0 --> s3: an open of the address of the other tab [when spread, the case many]
       s4 --> s0: send or cancel
+      s4 --> s5: a click on a frame with the textbox open: the pin moves
+      s4 --> s6: a click on a frame with the textbox open: the pin moves
       s5 --> s0: send or cancel
+      s5 --> s4: a click on a frame with the textbox open: the pin moves
+      s5 --> s6: a click on a frame with the textbox open: the pin moves
       s6 --> s0: send or cancel
+      s6 --> s4: a click on a frame with the textbox open: the pin moves
+      s6 --> s5: a click on a frame with the textbox open: the pin moves
       s1 --> s2: an open of the address of the other tab [when stack, the case empty]
       s2 --> s1: an open of the address of the other tab [when spread, the case empty]
       s1 --> s3: an open of the address of the other tab [when spread, the case many]
       s2 --> s3: an open of the address of the other tab [when spread, the case many]
       s7 --> s1: send or cancel
+      s7 --> s8: a click on a frame with the textbox open: the pin moves
+      s7 --> s9: a click on a frame with the textbox open: the pin moves
       s8 --> s1: send or cancel
+      s8 --> s7: a click on a frame with the textbox open: the pin moves
+      s8 --> s9: a click on a frame with the textbox open: the pin moves
       s9 --> s1: send or cancel
+      s9 --> s7: a click on a frame with the textbox open: the pin moves
+      s9 --> s8: a click on a frame with the textbox open: the pin moves
       s10 --> s2: send or cancel
       s3 --> s1: an open of the address of the other tab [when spread, the case empty]
       s3 --> s2: an open of the address of the other tab [when stack, the case empty]
       s11 --> s3: send or cancel
+      s11 --> s12: a click on a frame with the textbox open: the pin moves
+      s11 --> s13: a click on a frame with the textbox open: the pin moves
       s12 --> s3: send or cancel
+      s12 --> s11: a click on a frame with the textbox open: the pin moves
+      s12 --> s13: a click on a frame with the textbox open: the pin moves
       s13 --> s3: send or cancel
+      s13 --> s11: a click on a frame with the textbox open: the pin moves
+      s13 --> s12: a click on a frame with the textbox open: the pin moves
       s14 --> s0: an open of the address of the other tab [when spread, values that are no case]
       s14 --> s2: a change in Data or a switch or a click on a row of Cases
       s14 --> s3: Spread
@@ -186,7 +208,7 @@ stateDiagram-v2
 | `NoCaseOnlyAfterAChange`               | The stack view shows values that are no case only after a change in Data or a switch, or an open of an address with such values.  | decision 7; choice A                 |
 | `TheMarkedRowIsTheCaseOnTheScreen`     | In the stack view, the marked row of `Cases` is the case on the screen. Values that are no case mark no row.                      | decision 7; Success line 3           |
 | `ARequestGoesOnTheCaseOnTheScreen`     | In the stack view with a case on the screen, the textbox of a new request is on the case frame of that case.                      | decision 8; X13; Success line 4      |
-| `ARequestStaysAtThePointOfTheClick`    | The textbox of a new request is at the point of the click.                                                                        | decision 8; Success line 4           |
+| `ARequestStaysAtThePointOfTheClick`    | The textbox of a new request is at the point of the last click: a move of the pin takes it to the new point.                      | decision 8; Success line 4           |
 | `ARequestOnNoCaseGoesOnTheSourceFrame` | In the stack view with values that are no case, the textbox is on the source frame, and the form shows the text of decision 8.    | decision 8; Success line 4           |
 | `TheNoCaseTextOnlyInTheStackView`      | The form shows the text `These values are not a case.` only on the source frame, in the stack view, with values that are no case. | decision 8; Success line 4           |
 | `OneTabNeverChangesAnother`            | Each step of one tab keeps the view, the values, the address, the places, the marked row and the textbox of each other tab.       | decision 6; X14; Success line 2      |
@@ -212,6 +234,6 @@ stateDiagram-v2
 - Only a change in Data or a switch gives values that are no case in the stack view. Then a
   textbox on the source frame shows the text `not a case`.
 - In the stack view, a click on the source frame opens the textbox on the case frame of the case
-  on the screen.
+  on the screen. A move of the pin on the source frame keeps the textbox on that case frame.
 - A step of tab `a` never changes tab `b`. Tab `b` gets the view of tab `a` only when it opens
   the address of tab `a`.

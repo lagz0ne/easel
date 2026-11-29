@@ -5,7 +5,7 @@ import { afterEach, expect, test } from "vite-plus/test";
 
 import { caseGroupOf, caseOnScreen, caseOverBoard } from "@/viewer/cases";
 import type { CaseGroup } from "@/viewer/cases";
-import { drafts, pickPlace, requestMode, textboxOpen } from "@/viewer/draft";
+import { drafts, pickPlace, requestMode, textboxOpen, typeText } from "@/viewer/draft";
 import {
   caseFirstAxes,
   caseFramePicks,
@@ -282,7 +282,7 @@ test("SPEC-cases decision 8: in the stack view with values that are no case, the
   expect(draft?.stack).toEqual({ source: "src", isCase: false });
 });
 
-test("SPEC-cases decision 8: a request out of the stack view keeps its frame and has no stack; a move of the pin in the stack view gives the draft the new case", async () => {
+test("SPEC-cases decision 8: a request out of the stack view keeps its frame and has no stack", async () => {
   const scope = await asking();
   expect(scope.run(textboxOpen)).toBe(false);
   scope.run(pickPlace, { input: { canvas: "home", place: sourcePlace } });
@@ -290,11 +290,41 @@ test("SPEC-cases decision 8: a request out of the stack view keeps its frame and
   expect(scope.controller(drafts).get()?.place).toEqual(sourcePlace);
   expect(scope.controller(drafts).get()?.stack).toBeNull();
   expect(scope.run(textboxOpen)).toBe(true);
+});
 
-  const onScreen = { id: "dark", name: "Frame dark", version: 7 };
-  scope.run(pickPlace, {
-    input: { canvas: "home", place: sourcePlace, stack: { source: "src", onScreen } },
+const movedPlace = { ...sourcePlace, x: 90, y: 120 };
+
+test("SPEC-cases decision 8, AMoveOfThePin: a click on the source frame with the textbox open moves the pin to the new point, and the draft stays on the case frame on the screen with its text and key", async () => {
+  const scope = await asking();
+  const stack = { source: "src", onScreen: { id: "many", name: "Frame many", version: 2 } };
+  scope.run(pickPlace, { input: { canvas: "home", place: sourcePlace, stack } });
+  scope.run(typeText, { input: "make it red" });
+  const key = scope.controller(drafts).get()?.key;
+
+  scope.run(pickPlace, { input: { canvas: "home", place: movedPlace, stack } });
+
+  const draft = scope.controller(drafts).get();
+  expect(draft?.place).toEqual({
+    ...movedPlace,
+    frameId: "many",
+    frameName: "Frame many",
+    version: 2,
   });
-  expect(scope.controller(drafts).get()?.place.frameId).toBe("dark");
-  expect(scope.controller(drafts).get()?.stack).toEqual({ source: "src", isCase: true });
+  expect(draft?.stack).toEqual({ source: "src", isCase: true });
+  expect(draft?.text).toBe("make it red");
+  expect(draft?.key).toBe(key);
+});
+
+test("SPEC-cases decision 8, AMoveOfThePin: with values that are no case, a move of the pin keeps the draft on the source frame, and the draft still says it is no case", async () => {
+  const scope = await asking();
+  const stack = { source: "src", onScreen: null };
+  scope.run(pickPlace, { input: { canvas: "home", place: sourcePlace, stack } });
+  scope.run(typeText, { input: "make it red" });
+
+  scope.run(pickPlace, { input: { canvas: "home", place: movedPlace, stack } });
+
+  const draft = scope.controller(drafts).get();
+  expect(draft?.place).toEqual(movedPlace);
+  expect(draft?.stack).toEqual({ source: "src", isCase: false });
+  expect(draft?.text).toBe("make it red");
 });

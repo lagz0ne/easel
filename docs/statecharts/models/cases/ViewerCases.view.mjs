@@ -23,6 +23,7 @@ const steps = {
   AChangeOfAValue: () => "a change in Data or a switch",
   AnOpenOfTheAddress: () => "an open of the address of the other tab",
   AClick: () => "a click on a frame in the request mode",
+  AMoveOfThePin: () => "a click on a frame with the textbox open: the pin moves",
   TheTextboxEnds: () => "send or cancel",
 };
 

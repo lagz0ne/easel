@@ -73,21 +73,39 @@ stateDiagram-v2
       s0 --> s2: an open of the address of the other tab [when stack, the case empty]
       s0 --> s3: an open of the address of the other tab [when spread, the case many]
       s4 --> s0: send or cancel
+      s4 --> s5: a click on a frame with the textbox open: the pin moves
+      s4 --> s6: a click on a frame with the textbox open: the pin moves
       s5 --> s0: send or cancel
+      s5 --> s4: a click on a frame with the textbox open: the pin moves
+      s5 --> s6: a click on a frame with the textbox open: the pin moves
       s6 --> s0: send or cancel
+      s6 --> s4: a click on a frame with the textbox open: the pin moves
+      s6 --> s5: a click on a frame with the textbox open: the pin moves
       s1 --> s2: an open of the address of the other tab [when stack, the case empty]
       s2 --> s1: an open of the address of the other tab [when spread, the case empty]
       s1 --> s3: an open of the address of the other tab [when spread, the case many]
       s2 --> s3: an open of the address of the other tab [when spread, the case many]
       s7 --> s1: send or cancel
+      s7 --> s8: a click on a frame with the textbox open: the pin moves
+      s7 --> s9: a click on a frame with the textbox open: the pin moves
       s8 --> s1: send or cancel
+      s8 --> s7: a click on a frame with the textbox open: the pin moves
+      s8 --> s9: a click on a frame with the textbox open: the pin moves
       s9 --> s1: send or cancel
+      s9 --> s7: a click on a frame with the textbox open: the pin moves
+      s9 --> s8: a click on a frame with the textbox open: the pin moves
       s10 --> s2: send or cancel
       s3 --> s1: an open of the address of the other tab [when spread, the case empty]
       s3 --> s2: an open of the address of the other tab [when stack, the case empty]
       s11 --> s3: send or cancel
+      s11 --> s12: a click on a frame with the textbox open: the pin moves
+      s11 --> s13: a click on a frame with the textbox open: the pin moves
       s12 --> s3: send or cancel
+      s12 --> s11: a click on a frame with the textbox open: the pin moves
+      s12 --> s13: a click on a frame with the textbox open: the pin moves
       s13 --> s3: send or cancel
+      s13 --> s11: a click on a frame with the textbox open: the pin moves
+      s13 --> s12: a click on a frame with the textbox open: the pin moves
       s14 --> s0: an open of the address of the other tab [when spread, values that are no case]
       s14 --> s2: a change in Data or a switch or a click on a row of Cases
       s14 --> s3: Spread
