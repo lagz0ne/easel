@@ -6,6 +6,7 @@ import { opsOwnerApi, opsSuccessKinds, opsUserApi } from "@/ops/contract";
 
 import { entryOf, envToken, saveEntry, server } from "./hosts";
 import { say } from "./output";
+import { callDeadline } from "./settings";
 
 export const exits = {
   ok: 0,
@@ -42,12 +43,11 @@ const address = z.enum([
 
 const lists = { ...successKinds, ...opsSuccessKinds };
 
-export const callDeadline = 60_000;
-
 export const deadline = operation({
   label: "cli.deadline",
   input: address,
-  run: (_, { input, clock, signal }) => {
+  depends: { callDeadline },
+  run: ({ callDeadline }, { input, clock, signal }) => {
     const stop = new AbortController();
     const late = loginApi.fault.make(input, "link", { late: callDeadline }, undefined);
     clock.sleep(callDeadline, AbortSignal.any([signal, stop.signal])).then(

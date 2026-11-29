@@ -9,7 +9,7 @@ import { textKey, textsPatch } from "@/kit/texts";
 import { words } from "@/words";
 import { type TextUse, textsUsesOutput } from "@/words/contract";
 
-import { callDeadline, exits, faultExit } from "./exit";
+import { exits, faultExit } from "./exit";
 import {
   jsonOf,
   lookDeadline,
@@ -20,6 +20,7 @@ import {
   readPatch,
 } from "./look";
 import { say } from "./output";
+import { callDeadline } from "./settings";
 
 export const textsCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("ls") }),
@@ -264,8 +265,15 @@ const usesFault = operation({
 export const textsUsesCli = operation({
   label: "cli.textsUses",
   input: textsCommand.options[3],
-  depends: { say, usesTell, usage: lookUsage, fault: usesFault, call: words.api["texts.uses"] },
-  run: async ({ say, usesTell, usage, fault, call }, { input, clock, signal }) => {
+  depends: {
+    say,
+    usesTell,
+    usage: lookUsage,
+    fault: usesFault,
+    call: words.api["texts.uses"],
+    callDeadline,
+  },
+  run: async ({ say, usesTell, usage, fault, call, callDeadline }, { input, clock, signal }) => {
     const canvas = canvasKey.optional().safeParse(input.canvas);
     if (!canvas.success) return usage.run({ input: "--canvas takes a canvas key" });
 

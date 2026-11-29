@@ -6,10 +6,11 @@ import { frames } from "@/frames";
 import { caseList, caseField } from "@/frames/cases";
 import { canvasKey, frameId, framesContracts, framesSuccessKinds } from "@/frames/contract";
 
-import { callDeadline, exits } from "./exit";
+import { exits } from "./exit";
 import { framesFault, layoutFindings, usage } from "./frames";
 import { jsonOf, readPatch } from "./look";
 import { say } from "./output";
+import { callDeadline } from "./settings";
 
 export const casesCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("ls"), canvas: z.string(), frame: z.string() }),
@@ -31,7 +32,8 @@ const casesBase = z.string().regex(/^\d+$/).transform(Number);
 const casesDeadline = operation({
   label: "cli.casesDeadline",
   input: address,
-  run: (_, { input, clock, signal }) => {
+  depends: { callDeadline },
+  run: ({ callDeadline }, { input, clock, signal }) => {
     const stop = new AbortController();
     const late = loginApi.fault.make(input, "link", { late: callDeadline }, undefined);
     clock.sleep(callDeadline, AbortSignal.any([signal, stop.signal])).then(

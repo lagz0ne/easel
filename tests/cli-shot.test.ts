@@ -16,8 +16,9 @@ import { loginOps } from "@/access/login.server";
 import { accessServer } from "@/access/store.server";
 import { ownerOps, userOps } from "@/access/users.server";
 import { cli } from "@/cli";
-import { framesRun, pictureFetch, shotTries } from "@/cli/frames";
+import { framesRun, pictureFetch } from "@/cli/frames";
 import type { FramesCommand } from "@/cli/frames";
+import { cliDefaults } from "@/cli/settings";
 import { frames } from "@/frames";
 import { framesLoads, framesOps, mayRead } from "@/frames/ops.server";
 import { drawPage, pictureRoute, picturesServer } from "@/frames/pictures.server";
@@ -244,8 +245,8 @@ test("a server busy 3 times exits 69, waiting Retry-After between tries", async 
 
   expect(await walking(srv, a.run(shot(a.id, a.file)))).toBe(69);
 
-  expect(srv.asked).toHaveLength(shotTries);
-  expect(srv.drawn).toHaveLength(shotTries);
+  expect(srv.asked).toHaveLength(cliDefaults.shotTries);
+  expect(srv.drawn).toHaveLength(cliDefaults.shotTries);
   expect(a.lines()).toEqual([{ kind: "failed", status: 503 }]);
 });
 
@@ -295,7 +296,7 @@ test("a server out of reach 3 times exits 69", async () => {
     },
   });
   expect(await walking(srv, a.run(shot(a.id, a.file)))).toBe(69);
-  expect(tries).toHaveLength(shotTries);
+  expect(tries).toHaveLength(cliDefaults.shotTries);
 });
 
 test("a picture gone by the fetch (404) exits 1; any other status exits 70; neither is tried again", async () => {

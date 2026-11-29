@@ -5,8 +5,9 @@ import { loginApi } from "@/access/contract";
 import { queue } from "@/queue";
 import { startsContracts, startsSuccessKinds } from "@/queue/starts";
 
-import { callDeadline, exits, faultExit } from "./exit";
+import { exits, faultExit } from "./exit";
 import { say } from "./output";
+import { callDeadline } from "./settings";
 
 export const startsCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("agree"), canvas: z.string(), n: z.string() }),
@@ -73,7 +74,8 @@ const startsExitOf = operation({
 const startsDeadline = operation({
   label: "cli.startsDeadline",
   input: address,
-  run: (_, { input, clock, signal }) => {
+  depends: { callDeadline },
+  run: ({ callDeadline }, { input, clock, signal }) => {
     const stop = new AbortController();
     const late = loginApi.fault.make(input, "link", { late: callDeadline }, undefined);
     clock.sleep(callDeadline, AbortSignal.any([signal, stop.signal])).then(

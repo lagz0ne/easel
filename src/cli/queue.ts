@@ -21,8 +21,9 @@ import {
 } from "@/queue/contract";
 import type { QueueAddress, RequestAddress } from "@/queue/contract";
 
-import { callDeadline, exits, faultExit } from "./exit";
+import { exits, faultExit } from "./exit";
 import { say } from "./output";
+import { callDeadline } from "./settings";
 
 export const queueCommand = z.discriminatedUnion("kind", [
   z.object({
@@ -160,7 +161,8 @@ export const queueExitOf = operation({
 export const queueDeadline = operation({
   label: "cli.queueDeadline",
   input: address,
-  run: (_, { input, clock, signal }) => {
+  depends: { callDeadline },
+  run: ({ callDeadline }, { input, clock, signal }) => {
     const stop = new AbortController();
     const late = loginApi.fault.make(input, "link", { late: callDeadline }, undefined);
     clock.sleep(callDeadline, AbortSignal.any([signal, stop.signal])).then(

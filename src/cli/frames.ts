@@ -36,9 +36,10 @@ import type { FramesAddress } from "@/frames/contract";
 import { sharePassword } from "@/frames/share";
 import { entryFile, type FrameFiles, findingShape, frameFiles, maxAppBytes } from "@/kit/schema";
 
-import { callDeadline, exits, faultExit } from "./exit";
+import { exits, faultExit } from "./exit";
 import { server } from "./hosts";
 import { json, say, stderr } from "./output";
+import { callDeadline, shotTries } from "./settings";
 
 export const stdinText = tag<(() => Promise<string>) | null>({
   label: "cli.stdinText",
@@ -203,7 +204,8 @@ const address = z.enum([
 export const framesDeadline = operation({
   label: "cli.framesDeadline",
   input: address,
-  run: (_, { input, clock, signal }) => {
+  depends: { callDeadline },
+  run: ({ callDeadline }, { input, clock, signal }) => {
     const stop = new AbortController();
     const late = loginApi.fault.make(input, "link", { late: callDeadline }, undefined);
     clock.sleep(callDeadline, AbortSignal.any([signal, stop.signal])).then(
@@ -863,13 +865,11 @@ export const pictureFetch = tag<(request: Request) => Promise<Response>>({
   default: () => Promise.reject(new Error("easel shot: no fetch given")),
 });
 
-export const shotTries = 3;
-
 const fetchPicture = operation({
   label: "cli.fetchPicture",
   input: z.string(),
-  depends: { send: pictureFetch },
-  run: async ({ send }, { input: url, clock, signal }) => {
+  depends: { send: pictureFetch, callDeadline, shotTries },
+  run: async ({ send, callDeadline, shotTries }, { input: url, clock, signal }) => {
     let status = 0;
     for (let tried = 1; tried <= shotTries; tried++) {
       const stop = new AbortController();
@@ -1285,7 +1285,8 @@ const badShotFlag = {
 const shotFailure = operation({
   label: "cli.shotFailure",
   input: z.object({ status: z.number(), id: z.string() }),
-  run: (_, { input: { status, id } }) => {
+  depends: { shotTries },
+  run: ({ shotTries }, { input: { status, id } }) => {
     if (status === 0 || status === 503) {
       return {
         exit: exits.unreachable,

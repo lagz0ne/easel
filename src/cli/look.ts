@@ -16,9 +16,10 @@ import {
 import type { KitAddress } from "@/kit/contract";
 import { lookPatch } from "@/kit/shape";
 
-import { callDeadline, exits, faultExit } from "./exit";
+import { exits, faultExit } from "./exit";
 import { stdinText } from "./frames";
 import { json, say, stderr } from "./output";
+import { callDeadline } from "./settings";
 
 export const lookCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("get"), out: z.string().optional(), at: z.string().optional() }),
@@ -49,7 +50,8 @@ const address = z.enum([
 export const lookDeadline = operation({
   label: "cli.lookDeadline",
   input: address,
-  run: (_, { input, clock, signal }) => {
+  depends: { callDeadline },
+  run: ({ callDeadline }, { input, clock, signal }) => {
     const stop = new AbortController();
     const late = loginApi.fault.make(input, "link", { late: callDeadline }, undefined);
     clock.sleep(callDeadline, AbortSignal.any([signal, stop.signal])).then(

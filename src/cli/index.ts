@@ -27,6 +27,7 @@ import { json, stderr, stdout } from "./output";
 import { pagesCommand, pagesRun } from "./pages";
 import { partsCommand, partsRun } from "./parts";
 import { queueCommand, queueRun } from "./queue";
+import { callDeadline, shotTries } from "./settings";
 import { startsCommand, startsRun } from "./starts";
 import { textsCommand, textsRun } from "./texts";
 import {
@@ -264,6 +265,8 @@ export const cli = capsule({
     hosts: hostsPath.required,
     server: server.required,
     token: envToken,
+    callDeadline,
+    shotTries,
   },
   exports: { run, bearer },
 });

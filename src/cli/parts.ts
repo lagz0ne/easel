@@ -7,8 +7,9 @@ import { loginApi } from "@/access/contract";
 import { parts } from "@/parts";
 import { partsContracts, type PartsAddress } from "@/parts/contract";
 
-import { callDeadline, exits, faultExit } from "./exit";
+import { exits, faultExit } from "./exit";
 import { say } from "./output";
+import { callDeadline } from "./settings";
 
 export const partsCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("ls") }),
@@ -30,7 +31,8 @@ const showOutput = partsContracts["parts.show"].output;
 const partsDeadline = operation({
   label: "cli.partsDeadline",
   input: z.custom<PartsAddress>(),
-  run: (_, { input, clock, signal }) => {
+  depends: { callDeadline },
+  run: ({ callDeadline }, { input, clock, signal }) => {
     const stop = new AbortController();
     const late = loginApi.fault.make(input, "link", { late: callDeadline }, undefined);
     clock.sleep(callDeadline, AbortSignal.any([signal, stop.signal])).then(

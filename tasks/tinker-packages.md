@@ -1,6 +1,6 @@
 # Mission: each package of easel runs on Tinker
 
-Lead: b7c400ba (took over from f45e95a8 on 2026-11-25). Accepted: 2026-11-25, "Accept the top of tasks/tinker-packages.md." The person approved the
+Lead: 7234a67 (gen 2, took over on 2026-11-29; before: b7c400ba, f45e95a8). Accepted: 2026-11-25, "Accept the top of tasks/tinker-packages.md." The person approved the
 7 steps on 2026-11-25 ("Go ahead with the plan."). Done: open.
 
 ## Mission
@@ -48,11 +48,17 @@ the person, 2026-11-25: packages to primitives, constants to tags, scripts to cm
   `SPEC-live-screens.md` and `.claude/skills/epic-flow/SKILL.md`, `tinker.graph` (its new lines only).
 - Step 7b: `src/cli/exit.ts`, `src/cli/frames.ts`, `src/cli/texts.ts`, `src/cli/look.ts`,
   `src/cli/starts.ts`, `src/cli/cases.ts` (told easel-95), `src/cli/queue.ts`, `src/cli/parts.ts`,
-  `src/cli/settings.ts` (new), `cmds/easel.ts` (the config only), `tests/cli-settings.test.ts` (new),
-  `tests/cli-shot.test.ts`, `tinker.graph` (the lines `cli.*` only).
+  `src/cli/index.ts` (the capsule config only), `src/cli/settings.ts` (new), `tests/cli-settings.test.ts` (new),
+  `tests/cli-shot.test.ts`.
 - Step 7e: the files of `src/kit/` and `src/mcp/` with a setting, `src/kit/settings.ts` and
   `src/mcp/settings.ts` (new), `tests/kit-settings.test.ts` and `tests/mcp-settings.test.ts` (new),
   `tinker.graph` (the lines `kit.*` and `mcp.*` only). Dark look B freed them (a0503ae).
+
+## Resumed (2026-11-29)
+
+The pause of 2026-11-26 ended. The new lead resumed 6, 7b and 7e from the clones in
+`~/work/tmp/2026-11-26-tp-6-7b/`. `tests/browser/viewer-cases.test.tsx` ("SPEC-cases decision 4") is a known
+flaky test of cases ship 2 (its T3 fixes the cause). A red `check:plain` from that test only is not a fault of this mission.
 
 ## Plan
 
