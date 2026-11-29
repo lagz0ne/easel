@@ -708,10 +708,12 @@ liveScreens.openRequest exits{value} faults{} reads{} writes{} calls{liveScreens
 liveScreens.pageKey exits{value} faults{} reads{} writes{} calls{liveScreens.easel} uses{}
 liveScreens.playFixture exits{value} faults{} reads{} writes{} calls{liveScreens.fixtureAccept,liveScreens.fixtureAgree,liveScreens.fixtureAnswer,liveScreens.fixtureAsk,liveScreens.openAgain} uses{}
 liveScreens.put exits{value} faults{} reads{} writes{} calls{liveScreens.easel} uses{}
-liveScreens.putAll exits{value} faults{} reads{} writes{} calls{live.findings,live.place,live.statusHtml,liveScreens.designLook,liveScreens.put,liveScreens.putDesign,liveScreens.putTake,liveScreens.readLive,liveScreens.report} uses{}
+liveScreens.putAll exits{value} faults{} reads{} writes{} calls{live.findings,live.place,live.statusHtml,liveScreens.designLook,liveScreens.put,liveScreens.putDesigns,liveScreens.putTakes,liveScreens.readLive,liveScreens.report} uses{}
 liveScreens.putDesign exits{value} faults{} reads{} writes{} calls{live.name,live.place,liveScreens.captioned,liveScreens.easel,liveScreens.put} uses{}
+liveScreens.putDesigns exits{value} faults{} reads{} writes{} calls{liveScreens.putDesign} uses{}
 liveScreens.putNext exits{value} faults{} reads{} writes{} calls{live.place,liveScreens.frameFile,liveScreens.put} uses{}
 liveScreens.putTake exits{value} faults{} reads{} writes{} calls{live.place,live.plan,liveScreens.comparedTake,liveScreens.framesOfShot,liveScreens.put,liveScreens.putNext} uses{}
+liveScreens.putTakes exits{value} faults{} reads{} writes{} calls{liveScreens.putTake} uses{}
 liveScreens.readLive exits{value} faults{} reads{} writes{} calls{live.statusRead,liveScreens.easel,liveScreens.frameFile,liveScreens.pageKey} uses{}
 liveScreens.readyFixture exits{value} faults{} reads{} writes{} calls{liveScreens.fixtureLogin,liveScreens.fixtureUp,liveScreens.markedOpen,liveScreens.playFixture,liveScreens.seedFixture} uses{}
 liveScreens.report exits{value} faults{} reads{} writes{} calls{} uses{}

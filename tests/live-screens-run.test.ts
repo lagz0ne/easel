@@ -17,8 +17,9 @@ import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
 import { liveArgs, liveEnvs } from "@/live/args";
+import { readLive } from "@/live/board.server";
 import { liveScreens } from "@/live/run.server";
-import { screens } from "@/live/screens";
+import { screens, statusName } from "@/live/screens";
 import { waitDefaults } from "@/live/settings";
 
 const root = join(import.meta.dirname, "..");
@@ -29,7 +30,6 @@ const kept = join(folder, "kept");
 const fakeDir = join(folder, "state");
 
 mkdirSync(kept);
-mkdirSync(join(fakeDir, "frames"), { recursive: true });
 
 writeFileSync(
   binary,
@@ -57,28 +57,34 @@ const designFrames = screens.map((screen) => ({
   h: 1,
 }));
 
-for (const frame of designFrames) writeFileSync(join(fakeDir, "frames", frame.id), dot);
+const seedTheBoard = (dir: string) => {
+  mkdirSync(join(dir, "frames"), { recursive: true });
+  for (const frame of designFrames) writeFileSync(join(dir, "frames", frame.id), dot);
 
-writeFileSync(
-  join(fakeDir, "frames", "ds1"),
-  "<style data-doop-tokens>:root{--primary:#2563eb;--font-sans:Inter;--text-sm:14px}</style>",
-);
+  writeFileSync(
+    join(dir, "frames", "ds1"),
+    "<style data-doop-tokens>:root{--primary:#2563eb;--font-sans:Inter;--text-sm:14px}</style>",
+  );
 
-writeFileSync(
-  join(fakeDir, "state.json"),
-  JSON.stringify({
-    n: 0,
-    calls: [],
-    pages: [],
-    frames: [...designFrames, { id: "ds1", name: "Tokens", page: null, version: 1, w: 1, h: 1 }],
-    sections: [],
-  }),
-);
+  writeFileSync(
+    join(dir, "state.json"),
+    JSON.stringify({
+      n: 0,
+      calls: [],
+      pages: [],
+      frames: [...designFrames, { id: "ds1", name: "Tokens", page: null, version: 1, w: 1, h: 1 }],
+      sections: [],
+    }),
+  );
+};
+
+seedTheBoard(fakeDir);
 
 const said: string[] = [];
 const output = { write: (text: string) => said.push(text) };
 const env = { ...process.env, FAKE_EASEL_DIR: fakeDir };
 const shortClockWaits = { ...waitDefaults, still: 100, retry: 1_000 };
+const callsAtOnce = 4;
 
 const config = {
   output,
@@ -88,6 +94,7 @@ const config = {
   kept,
   warn: true,
   waits: shortClockWaits,
+  calls: callsAtOnce,
 };
 
 const scope = await createScope({
@@ -108,9 +115,38 @@ const strict = await createScope({
   ],
 }).ready;
 
+const oneAtATime = await createScope({
+  capsules: [exits({ file: process.env.TINKER_EXITS }), liveScreens({ ...config, calls: 1 })],
+}).ready;
+
+const requestsTake = (take: string) => `${screens[0].design.name} · live · ${take}`;
+const firstRefused = requestsTake("desktop light");
+const goodAfterTheRefusals = requestsTake("desktop dark");
+const laterRefused = requestsTake("phone light");
+const putFailDir = join(folder, "put-fail");
+
+seedTheBoard(putFailDir);
+
+const putFails = await createScope({
+  capsules: [
+    exits({ file: process.env.TINKER_EXITS }),
+    liveScreens({
+      ...config,
+      writerEnv: {
+        ...env,
+        FAKE_EASEL_DIR: putFailDir,
+        FAKE_EASEL_REFUSE_NAMES: JSON.stringify([firstRefused, laterRefused]),
+        FAKE_EASEL_END_ORDER: JSON.stringify([laterRefused, firstRefused, goodAfterTheRefusals]),
+      },
+    }),
+  ],
+}).ready;
+
 afterAll(async () => {
   await scope.close();
   await strict.close();
+  await oneAtATime.close();
+  await putFails.close();
   rmSync(folder, { recursive: true, force: true });
 });
 
@@ -122,6 +158,32 @@ const framesNow = () =>
   fakeState.parse(JSON.parse(readFileSync(join(fakeDir, "state.json"), "utf8"))).frames;
 
 const linesOf = () => said.join("").split("\n").filter(Boolean);
+
+const timesFile = join(fakeDir, "times.jsonl");
+const callTimes = z.array(z.object({ start: z.number(), end: z.number() }));
+
+const timesNow = () =>
+  callTimes.parse(
+    readFileSync(timesFile, "utf8")
+      .trim()
+      .split("\n")
+      .map((line): unknown => JSON.parse(line)),
+  );
+
+const mostAtOnce = (times: z.infer<typeof callTimes>) => {
+  const steps = times
+    .flatMap((call) => [
+      { at: call.start, step: 1 },
+      { at: call.end, step: -1 },
+    ])
+    .toSorted((a, b) => a.at - b.at || a.step - b.step);
+  const running = { now: 0, most: 0 };
+  for (const each of steps) {
+    running.now += each.step;
+    running.most = Math.max(running.most, running.now);
+  }
+  return running.most;
+};
 
 const requests = screens[0];
 
@@ -162,10 +224,11 @@ test("the args: help, a wrong one, and a run with the writer and the fixture env
 
 const firstRun = async () => {
   said.length = 0;
+  rmSync(timesFile, { force: true });
   const first = await scope.run(liveScreens.liveScreensRun, {
     input: { build: 7, commit: "abc" },
   });
-  return { first, made: linesOf() };
+  return { first, made: linesOf(), atOnce: mostAtOnce(timesNow()) };
 };
 
 let firstRunDone: ReturnType<typeof firstRun> | undefined;
@@ -184,6 +247,12 @@ test("a first run puts each take as new, the designs and the status", async () =
   expect(names).toContain("Live · status");
   expect(names).toContain(`${requests.design.name} · design`);
   expect(names).toContain(afterName);
+}, 30_000);
+
+test("a first run makes its easel calls at the same time, and not more than the bound", async () => {
+  const { atOnce } = await stateOfFirstRun();
+  expect(atOnce).toBeGreaterThan(1);
+  expect(atOnce).toBeLessThanOrEqual(callsAtOnce);
 }, 30_000);
 
 describe("after the first run", () => {
@@ -268,4 +337,71 @@ test("a take that does not come says failed, and a look that easel refuses is no
   expect(linesOf()).toContain(
     "live-screens: the look of design-system was not read: no check of the values",
   );
+}, 30_000);
+
+test("a bound of 1 makes the read of the live board one easel call at a time", async () => {
+  rmSync(timesFile, { force: true });
+  const read = await oneAtATime.run(readLive, { input: folder });
+  expect(read.frames.length).toBeGreaterThan(0);
+  expect(timesNow().length).toBeGreaterThan(1);
+  expect(mostAtOnce(timesNow())).toBe(1);
+}, 30_000);
+
+const startLines = z.array(z.object({ pid: z.number(), name: z.string().nullable() }));
+
+const endLines = z.array(
+  z.object({ pid: z.number(), name: z.string().nullable(), refused: z.boolean().optional() }),
+);
+
+const jsonLinesOf = (path: string): unknown =>
+  existsSync(path)
+    ? readFileSync(path, "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((line): unknown => JSON.parse(line))
+    : [];
+
+const callsOfThePutFailBoard = () => ({
+  starts: startLines.parse(jsonLinesOf(join(putFailDir, "starts.jsonl"))),
+  ends: endLines.parse(jsonLinesOf(join(putFailDir, "times.jsonl"))),
+});
+
+const literally = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const putFailRun = () =>
+  putFails
+    .run(liveScreens.liveScreensRun, { input: { build: 7, commit: "abc", screen: "requests" } })
+    .then(
+      (answer) => ({ answer, error: null, calls: callsOfThePutFailBoard() }),
+      (error: unknown) => ({ answer: null, error, calls: callsOfThePutFailBoard() }),
+    );
+
+let putFailRunDone: ReturnType<typeof putFailRun> | undefined;
+const stateOfPutFailRun = () => (putFailRunDone ??= putFailRun());
+
+test("a refused put of a take gives the refusal of the first take in order, after each started call has ended", async () => {
+  const { answer, error, calls } = await stateOfPutFailRun();
+
+  expect(answer).toBeNull();
+  expect(error).toBeInstanceOf(Error);
+  expect(error instanceof Error ? error.message : String(error)).toMatch(
+    new RegExp(
+      `^live-screens: easel put \\S+ \\S+/take-requests-desktop-light\\.png --name ${literally(firstRefused)} --page \\S+ --at -?\\d+,-?\\d+: fake easel: refused ${literally(firstRefused)}\\n$`,
+    ),
+  );
+
+  const ended = new Set(calls.ends.map((call) => call.pid));
+  expect(calls.starts.filter((call) => !ended.has(call.pid))).toEqual([]);
+  expect(calls.starts.map((call) => call.name)).not.toContain(statusName);
+}, 30_000);
+
+test("with a bound over 1, a later take is refused first, and a good put ends after both refusals", async () => {
+  const { calls } = await stateOfPutFailRun();
+  const endOf = (name: string) => calls.ends.findIndex((call) => call.name === name);
+
+  expect(calls.ends.filter((call) => call.refused).map((call) => call.name)).toEqual([
+    laterRefused,
+    firstRefused,
+  ]);
+  expect(endOf(goodAfterTheRefusals)).toBeGreaterThan(endOf(firstRefused));
 }, 30_000);

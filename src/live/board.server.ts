@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { liveName, livePlace, livePlan } from "./plan";
 import { livePage, screens, statusName } from "./screens";
-import { keptDir, liveBinary, liveCanvas, statusSize, writerEnv } from "./settings";
+import { keptDir, liveBinary, liveCalls, liveCanvas, statusSize, writerEnv } from "./settings";
 import { liveStatusRead } from "./status";
 import type { LiveStatus, TakeRecord } from "./status";
 import { liveCaptioned, liveSamePixels } from "./takes.server";
@@ -58,17 +58,26 @@ export const easelAnswer = operation({
   label: "liveScreens.easelAnswer",
   input: z.array(z.string()),
   depends: { binary: liveBinary, env: writerEnv },
-  run: ({ binary, env }, { input: command }) => {
-    const out = Bun.spawnSync([binary, ...command, "--json"], { env: { ...env } });
-    if (out.exitCode !== 0) {
-      const said = `${out.stdout.toString()}${out.stderr.toString()}`;
+  run: async ({ binary, env }, { input: command }) => {
+    const running = Bun.spawn([binary, ...command, "--json"], {
+      env: { ...env },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [exitCode, stdout, stderr] = await Promise.all([
+      running.exited,
+      new Response(running.stdout).text(),
+      new Response(running.stderr).text(),
+    ]);
+    if (exitCode !== 0) {
+      const said = `${stdout}${stderr}`;
       return {
         kind: "refused",
         said: `live-screens: easel ${command.join(" ")}: ${said}`,
       } as const;
     }
 
-    const last = out.stdout.toString().trim().split("\n").at(-1) ?? "null";
+    const last = stdout.trim().split("\n").at(-1) ?? "null";
     const value: unknown = JSON.parse(last);
     return { kind: "answered", value } as const;
   },
@@ -78,8 +87,8 @@ export const liveEasel = operation({
   label: "liveScreens.easel",
   input: z.array(z.string()),
   depends: { easelAnswer },
-  run: ({ easelAnswer }, { input: command }): unknown => {
-    const answer = easelAnswer.run({ input: command });
+  run: async ({ easelAnswer }, { input: command }): Promise<unknown> => {
+    const answer = await easelAnswer.run({ input: command });
     switch (answer.kind) {
       case "answered":
         return answer.value;
@@ -93,19 +102,20 @@ export const designLook = operation({
   label: "liveScreens.designLook",
   input: z.string(),
   depends: { easelAnswer, liveEasel, liveLook },
-  run: ({ easelAnswer, liveEasel, liveLook }, { input: work }) => {
-    const listing = easelAnswer.run({ input: ["ls", "design-system"] });
+  run: async ({ easelAnswer, liveEasel, liveLook }, { input: work }) => {
+    const listing = await easelAnswer.run({ input: ["ls", "design-system"] });
     if (listing.kind === "refused") return { kind: "none", why: listing.said } as const;
 
     const frames = listed.parse(listing.value).frames;
-    const sheets = frames.map((each) => {
+    const sheets: string[] = [];
+    for (const each of frames) {
       const file = join(work, `ds-${each.id}.html`);
-      liveEasel.run({ input: ["get", "design-system", each.id, "-o", file] });
+      await liveEasel.run({ input: ["get", "design-system", each.id, "-o", file] });
       const found = readFileSync(file, "utf8").matchAll(
         /<style data-doop-tokens>([\s\S]*?)<\/style>/g,
       );
-      return [...found].map((match) => `${match[1] ?? ""}\n`).join("");
-    });
+      sheets.push([...found].map((match) => `${match[1] ?? ""}\n`).join(""));
+    }
     return { kind: "read", look: liveLook.run({ input: sheets.join("") }) } as const;
   },
 });
@@ -113,12 +123,12 @@ export const designLook = operation({
 export const livePageKey = operation({
   label: "liveScreens.pageKey",
   depends: { liveEasel, canvas: liveCanvas },
-  run: ({ liveEasel, canvas }) => {
-    const all = pages.parse(liveEasel.run({ input: ["pages", canvas] })).pages;
+  run: async ({ liveEasel, canvas }) => {
+    const all = pages.parse(await liveEasel.run({ input: ["pages", canvas] })).pages;
     const found = all.find((page) => page.name === livePage.name);
     if (found) return found.key;
 
-    const made = liveEasel.run({ input: ["page", "new", canvas, livePage.name] });
+    const made = await liveEasel.run({ input: ["page", "new", canvas, livePage.name] });
     return z.object({ key: z.string() }).parse(made).key;
   },
 });
@@ -133,12 +143,12 @@ export const livePut = operation({
     frame: frame.optional(),
   }),
   depends: { liveEasel, canvas: liveCanvas, size: statusSize },
-  run: ({ liveEasel, canvas, size }, { input: { file, at, name, page, frame } }) => {
+  run: async ({ liveEasel, canvas, size }, { input: { file, at, name, page, frame } }) => {
     const command = frame
       ? ["put", canvas, file, "--id", frame.id, "--base", String(frame.version)]
       : ["put", canvas, file, "--name", name, "--page", page, "--at", `${at.x},${at.y}`];
     const sized = !frame && name === statusName ? ["--size", size] : [];
-    return written.parse(liveEasel.run({ input: [...command, ...sized] }));
+    return written.parse(await liveEasel.run({ input: [...command, ...sized] }));
   },
 });
 
@@ -146,9 +156,9 @@ export const frameFile = operation({
   label: "liveScreens.frameFile",
   input: z.object({ id: z.string(), work: z.string(), end: z.string() }),
   depends: { liveEasel, canvas: liveCanvas },
-  run: ({ liveEasel, canvas }, { input: { id, work, end } }) => {
+  run: async ({ liveEasel, canvas }, { input: { id, work, end } }) => {
     const file = join(work, `old-${id}.${end}`);
-    liveEasel.run({ input: ["get", canvas, id, "-o", file] });
+    await liveEasel.run({ input: ["get", canvas, id, "-o", file] });
     return file;
   },
 });
@@ -156,15 +166,29 @@ export const frameFile = operation({
 export const readLive = operation({
   label: "liveScreens.readLive",
   input: z.string(),
-  depends: { liveEasel, livePageKey, frameFile, liveStatusRead, canvas: liveCanvas },
-  run: (deps, { input: work }): Live => {
-    const page = deps.livePageKey.run();
-    const frames = listed.parse(deps.liveEasel.run({ input: ["ls", deps.canvas] })).frames;
+  depends: {
+    liveEasel,
+    livePageKey,
+    frameFile,
+    liveStatusRead,
+    canvas: liveCanvas,
+    calls: liveCalls,
+  },
+  run: async (deps, { input: work }): Promise<Live> => {
+    const listCommand = ["ls", deps.canvas];
+    const [page, listing] =
+      deps.calls > 1
+        ? await Promise.all([deps.livePageKey.run(), deps.liveEasel.run({ input: listCommand })])
+        : ([
+            await deps.livePageKey.run(),
+            await deps.liveEasel.run({ input: listCommand }),
+          ] as const);
+    const frames = listed.parse(listing).frames;
     const byName = new Map(frames.filter((f) => f.page === page).map((f) => [f.name, f]));
     const statusFrame = byName.get(statusName);
     if (!statusFrame) return { page, frames, byName, old: null, statusFrame };
 
-    const file = deps.frameFile.run({ input: { id: statusFrame.id, work, end: "html" } });
+    const file = await deps.frameFile.run({ input: { id: statusFrame.id, work, end: "html" } });
     const read = deps.liveStatusRead.run({ input: readFileSync(file, "utf8") });
     const old = read.kind === "read" ? read.status : null;
     return { page, frames, byName, old, statusFrame };
@@ -192,7 +216,7 @@ export const putDesign = operation({
 
     const shotFile = join(work, `design-${screen.key}.webp`);
     const shot = ["shot", deps.canvas, screen.design.id, "-o", shotFile, "--scale", "1"];
-    deps.liveEasel.run({ input: shot });
+    await deps.liveEasel.run({ input: shot });
     const text = `design v${designed.version}`;
     const png = await deps.liveCaptioned.run({
       input: { browser, png: readFileSync(shotFile), text },
@@ -201,7 +225,7 @@ export const putDesign = operation({
     writeFileSync(file, png);
 
     const at = deps.livePlace.run({ input: { role: "design", row } });
-    deps.livePut.run({ input: { file, at, name, page: live.page, frame: current } });
+    await deps.livePut.run({ input: { file, at, name, page: live.page, frame: current } });
     designs[screen.design.id] = designed.version;
   },
 });
@@ -239,7 +263,7 @@ export const comparedTake = operation({
     const { afterFrame, base } = frames;
     if (!afterFrame) return { ...base, word: "failed", why: "the After cannot be read" };
 
-    const file = deps.frameFile.run({ input: { id: afterFrame.id, work, end: "png" } });
+    const file = await deps.frameFile.run({ input: { id: afterFrame.id, work, end: "png" } });
     const after = readFileSync(file);
     const same = await deps.liveSamePixels.run({ input: { browser, a: after, b: png } });
     if (same) return { ...base, word: "same" };
@@ -255,19 +279,21 @@ export const putNext = operation({
   label: "liveScreens.putNext",
   input: z.object({ live, frames: shotFrames, file: z.string(), work: z.string() }),
   depends: { frameFile, livePlace, livePut },
-  run: (deps, { input: { live, frames, file, work } }) => {
+  run: async (deps, { input: { live, frames, file, work } }) => {
     const { row, afterFrame, base } = frames;
     const page = live.page;
     if (afterFrame) {
-      const before = deps.frameFile.run({ input: { id: afterFrame.id, work, end: "png" } });
+      const before = await deps.frameFile.run({ input: { id: afterFrame.id, work, end: "png" } });
       const at = deps.livePlace.run({ input: { role: "before", row, take: base.take } });
-      deps.livePut.run({
+      await deps.livePut.run({
         input: { file: before, at, name: frames.beforeName, page, frame: frames.beforeFrame },
       });
     }
 
     const at = deps.livePlace.run({ input: { role: "live", row, take: base.take } });
-    deps.livePut.run({ input: { file, at, name: frames.afterName, page, frame: afterFrame } });
+    await deps.livePut.run({
+      input: { file, at, name: frames.afterName, page, frame: afterFrame },
+    });
   },
 });
 
@@ -287,11 +313,11 @@ export const putTake = operation({
     switch (plan.kind) {
       case "new": {
         const at = deps.livePlace.run({ input: { role: "live", row, take: base.take } });
-        deps.livePut.run({ input: { file, at, name, page: live.page, frame } });
+        await deps.livePut.run({ input: { file, at, name, page: live.page, frame } });
         return { ...base, word: "new", after: build };
       }
       case "next":
-        deps.putNext.run({ input: { live, frames, file, work } });
+        await deps.putNext.run({ input: { live, frames, file, work } });
         return { ...base, word: "next", after: build, before: plan.before };
       case "compare":
         return deps.comparedTake.run({ input: { browser, frames, png: shot.png, work } });

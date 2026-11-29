@@ -68,6 +68,12 @@ export const liveNoise = tag({
   parse: z.number().int().nonnegative(),
 });
 
+export const liveCalls = tag({
+  label: "liveScreens.calls",
+  default: 4,
+  parse: z.number().int().positive(),
+});
+
 export const setupViewport = tag({
   label: "liveScreens.setupViewport",
   default: { width: 1440, height: 900 },

@@ -1,9 +1,25 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  closeSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
+  watch,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 const dir = process.env.FAKE_EASEL_DIR ?? "";
 const stateFile = join(dir, "state.json");
+const lockName = "state.lock";
+const lockFile = join(dir, lockName);
+const lockDir = dir === "" ? "." : dir;
+const timesFile = join(dir, "times.jsonl");
 
 type Page = { key: string; name: string };
 
@@ -70,7 +86,93 @@ const readState = (): State => {
   return read;
 };
 
-const state = readState();
+const codeOf = (error: unknown) =>
+  error instanceof Error && "code" in error ? error.code : undefined;
+
+const lockWaitMs = Number(process.env.FAKE_EASEL_LOCK_MS ?? "10000");
+const wakeMs = 100;
+const breakFile = join(dir, `${lockName}.break`);
+
+const holderOfTheLock = () => {
+  try {
+    return Number(readFileSync(lockFile, "utf8"));
+  } catch (error) {
+    if (codeOf(error) === "ENOENT") return null;
+    throw error;
+  }
+};
+
+const holderIsGone = (pid: number | null) => {
+  if (pid === null || !Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return codeOf(error) === "ESRCH";
+  }
+};
+
+const openAlone = (path: string) => {
+  try {
+    return openSync(path, "wx");
+  } catch (error) {
+    if (codeOf(error) !== "EEXIST") throw error;
+    return null;
+  }
+};
+
+const breakTheLockOf = (gone: number | null) => {
+  const breaking = openAlone(breakFile);
+  if (breaking === null) return;
+  try {
+    if (holderOfTheLock() === gone) unlinkSync(lockFile);
+  } finally {
+    closeSync(breaking);
+    unlinkSync(breakFile);
+  }
+};
+
+const nextChangeOf = (watched: string, ready: () => boolean) =>
+  new Promise<void>((woken) => {
+    const wakeOnce = () => {
+      clearTimeout(timer);
+      watcher.close();
+      woken();
+    };
+    const watcher = watch(lockDir, (_, name) => {
+      if (name === watched) wakeOnce();
+    });
+    const timer = setTimeout(wakeOnce, wakeMs);
+    if (ready()) wakeOnce();
+  });
+
+const nextWake = () => nextChangeOf(lockName, () => !existsSync(lockFile));
+
+const takeTheLock = async () => {
+  const deadline = Date.now() + lockWaitMs;
+  for (;;) {
+    const held = openAlone(lockFile);
+    if (held !== null) {
+      writeFileSync(held, String(process.pid));
+      return held;
+    }
+
+    const holder = holderOfTheLock();
+    if (holderIsGone(holder)) breakTheLockOf(holder);
+    else if (Date.now() >= deadline) {
+      throw new Error(
+        `fake easel: ${lockFile} is held by pid ${String(holder)} after ${String(lockWaitMs)} ms`,
+      );
+    }
+    await nextWake();
+  }
+};
+
+const writeState = (next: State) => {
+  const written = `${stateFile}.${process.pid}`;
+  writeFileSync(written, JSON.stringify(next));
+  renameSync(written, stateFile);
+};
 
 const { positionals, values } = parseArgs({
   args: process.argv.slice(2),
@@ -96,6 +198,66 @@ if (process.env.FAKE_EASEL_REFUSE === positionals[0]) {
   process.stderr.write("fake easel: refused\n");
   process.exit(1);
 }
+
+const namesIn = (listed: string | undefined): string[] => {
+  if (listed === undefined) return [];
+  const read: unknown = JSON.parse(listed);
+  if (!isStrings(read)) throw new Error(`fake easel: ${listed} is not a list of names`);
+  return read;
+};
+
+const ownName = values.name ?? "";
+const refusedNames = namesIn(process.env.FAKE_EASEL_REFUSE_NAMES);
+const endOrder = namesIn(process.env.FAKE_EASEL_END_ORDER);
+const mostWaitForTheEndOrderMs = Number(process.env.FAKE_EASEL_END_ORDER_MS ?? "5000");
+const timesName = "times.jsonl";
+
+appendFileSync(
+  join(dir, "starts.jsonl"),
+  `${JSON.stringify({ pid: process.pid, name: values.name ?? null })}\n`,
+);
+
+const writeTheTimes = (more: Record<string, unknown>) => {
+  const times = { start: performance.timeOrigin, end: Date.now(), pid: process.pid };
+  appendFileSync(
+    timesFile,
+    `${JSON.stringify({ ...times, name: values.name ?? null, ...more })}\n`,
+  );
+};
+
+const namesThatEnded = () =>
+  existsSync(timesFile)
+    ? readFileSync(timesFile, "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((line): unknown => JSON.parse(line))
+        .flatMap((times) => (isRecord(times) && isString(times.name) ? [times.name] : []))
+    : [];
+
+const namesToEndFirst = endOrder.slice(0, Math.max(0, endOrder.indexOf(ownName)));
+const theyEnded = () => namesToEndFirst.every((name) => namesThatEnded().includes(name));
+const endOrderDeadline = Date.now() + mostWaitForTheEndOrderMs;
+
+while (!theyEnded() && Date.now() < endOrderDeadline) await nextChangeOf(timesName, theyEnded);
+
+if (refusedNames.includes(ownName)) {
+  process.stderr.write(`fake easel: refused ${ownName}\n`);
+  writeTheTimes({ refused: true });
+  process.exit(1);
+}
+
+const lock = { held: await takeTheLock(), open: true };
+
+const giveBackTheLock = () => {
+  if (!lock.open) return;
+  lock.open = false;
+  closeSync(lock.held);
+  unlinkSync(lockFile);
+};
+
+process.on("exit", giveBackTheLock);
+
+const state = readState();
 
 state.calls.push(process.argv.slice(2));
 
@@ -209,5 +371,9 @@ const answers: Record<string, () => unknown> = {
 };
 
 const answer = answers[command ?? ""]?.();
-writeFileSync(stateFile, JSON.stringify(state));
+writeState(state);
+giveBackTheLock();
+
+writeTheTimes({});
+
 process.stdout.write(`${JSON.stringify(answer ?? null)}\n`);

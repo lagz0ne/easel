@@ -10,6 +10,7 @@ import { z } from "zod";
 import { localChromium } from "@/speed/page.server";
 
 import { designLook, livePut, putDesign, putTake, readLive } from "./board.server";
+import type { Live } from "./board.server";
 import { startFixture, stopFixture } from "./fixture.server";
 import type { Fixture } from "./fixture.server";
 import { livePlace } from "./plan";
@@ -24,6 +25,7 @@ import {
   fixturePins,
   keptDir,
   liveBinary,
+  liveCalls,
   liveCanvas,
   liveNoise,
   liveOutput,
@@ -42,6 +44,7 @@ import { liveFindings } from "./values";
 
 const shots = z.custom<Shot[]>();
 const browser = z.custom<Browser>();
+const live = z.custom<Live>();
 const built = { build: z.number().int().positive(), commit: z.string() };
 
 export const liveReport = operation({
@@ -79,14 +82,14 @@ export const liveDry = operation({
   label: "liveScreens.dry",
   input: z.object({ ...built, shots, dry: z.string(), work: z.string() }),
   depends: { designLook, liveFindings, liveStatusHtml, liveReport },
-  run: (deps, { input: { build, commit, shots, dry, work } }) => {
+  run: async (deps, { input: { build, commit, shots, dry, work } }) => {
     mkdirSync(dry, { recursive: true });
     for (const shot of shots) {
       const name = `${shot.screen.key}-${shot.take.key.replace(" ", "-")}.png`;
       if (shot.png) writeFileSync(join(dry, name), shot.png);
     }
 
-    const read = deps.designLook.run({ input: work });
+    const read = await deps.designLook.run({ input: work });
     const look = read.kind === "read" ? read.look : null;
     const values = shots.flatMap((s) => (s.values ? [s.values] : []));
     const findings = look ? deps.liveFindings.run({ input: { look, values } }) : [];
@@ -104,13 +107,68 @@ export const liveDry = operation({
   },
 });
 
+export const putDesigns = operation({
+  label: "liveScreens.putDesigns",
+  input: z.object({ browser, live, designs: z.custom<Record<string, number>>(), work: z.string() }),
+  depends: { putDesign, calls: liveCalls },
+  run: async (deps, { input: { browser, live, designs, work } }) => {
+    const rows = screens.keys();
+    const failures: { at: number; error: unknown }[] = [];
+    await Promise.all(
+      Array.from({ length: Math.min(deps.calls, screens.length) }, async () => {
+        for (const row of rows) {
+          if (failures.length > 0) return;
+          await deps.putDesign
+            .run({ input: { browser, live, designs, row, work } })
+            .catch((error: unknown) => {
+              failures.push({ at: row, error });
+            });
+        }
+      }),
+    );
+
+    const first = failures.toSorted((one, other) => one.at - other.at).at(0);
+    if (first) throw first.error;
+  },
+});
+
+export const putTakes = operation({
+  label: "liveScreens.putTakes",
+  input: z.object({ browser, live, shots, work: z.string(), build: z.number() }),
+  depends: { putTake, calls: liveCalls },
+  run: async (deps, { input: { browser, live, shots, work, build } }) => {
+    const queue = shots.entries();
+    const takes: TakeRecord[] = [];
+    const failures: { at: number; error: unknown }[] = [];
+    await Promise.all(
+      Array.from({ length: Math.min(deps.calls, shots.length) }, async () => {
+        for (const [at, shot] of queue) {
+          if (failures.length > 0) return;
+          await deps.putTake.run({ input: { browser, live, shot, work, build } }).then(
+            (take) => {
+              takes[at] = take;
+            },
+            (error: unknown) => {
+              failures.push({ at, error });
+            },
+          );
+        }
+      }),
+    );
+
+    const first = failures.toSorted((one, other) => one.at - other.at).at(0);
+    if (first) throw first.error;
+    return takes;
+  },
+});
+
 export const livePutAll = operation({
   label: "liveScreens.putAll",
   input: z.object({ ...built, shots, browser, work: z.string() }),
   depends: {
     readLive,
-    putDesign,
-    putTake,
+    putDesigns,
+    putTakes,
     designLook,
     liveFindings,
     liveStatusHtml,
@@ -119,18 +177,12 @@ export const livePutAll = operation({
     liveReport,
   },
   run: async (deps, { input: { build, commit, shots, browser, work } }) => {
-    const live = deps.readLive.run({ input: work });
+    const live = await deps.readLive.run({ input: work });
     const designs: Record<string, number> = { ...live.old?.designs };
-    for (const row of screens.keys()) {
-      await deps.putDesign.run({ input: { browser, live, designs, row, work } });
-    }
+    await deps.putDesigns.run({ input: { browser, live, designs, work } });
+    const takes = await deps.putTakes.run({ input: { browser, live, shots, work, build } });
 
-    const takes: TakeRecord[] = [];
-    for (const shot of shots) {
-      takes.push(await deps.putTake.run({ input: { browser, live, shot, work, build } }));
-    }
-
-    const read = deps.designLook.run({ input: work });
+    const read = await deps.designLook.run({ input: work });
     if (read.kind === "none") throw new Error(read.why);
 
     const look = read.look;
@@ -142,7 +194,9 @@ export const livePutAll = operation({
 
     const at = deps.livePlace.run({ input: { role: "status" } });
     const page = live.page;
-    deps.livePut.run({ input: { file, at, name: statusName, page, frame: live.statusFrame } });
+    await deps.livePut.run({
+      input: { file, at, name: statusName, page, frame: live.statusFrame },
+    });
     return deps.liveReport.run({ input: { status, looked: true } });
   },
 });
@@ -182,7 +236,7 @@ export const liveScreensRun = operation({
 
       const only = { screen: input.screen, take: input.take };
       const shots = await deps.takeAll.run({ input: { browser, fixture, build, ...only } });
-      if (dry) return deps.liveDry.run({ input: { build, commit, shots, dry, work } });
+      if (dry) return await deps.liveDry.run({ input: { build, commit, shots, dry, work } });
 
       return await deps.livePutAll.run({ input: { build, commit, shots, browser, work } });
     } finally {
@@ -214,6 +268,7 @@ export const liveScreens = capsule({
     note: reopenNote,
     frames: fixtureFrames,
     noise: liveNoise,
+    calls: liveCalls,
   },
   exports: { liveScreensRun },
 });
