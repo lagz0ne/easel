@@ -90,7 +90,7 @@ The look is agreed: the mocks `users list · Stack` (c303ce3ce92e) and `users li
   `src/mcp/tools.ts` (the text of `cases.set` only), `cmds/easel.ts` (the help line of `cases set` only)
 - `tests/cases.test.ts`, `tests/cli-cases.test.ts`, `tests/viewer-cases.test.ts`,
   `tests/browser/viewer-cases.test.tsx`
-- `src/viewer/settings.ts` (new tags only), `src/viewer/case-group.tsx` (new), `tests/browser/viewer-settings.test.tsx` (the defaults of the new tags only)
+- `src/viewer/settings.ts` (new tags only), `src/viewer/case-group.tsx` (new), `src/viewer/cases-section.tsx` (new), `tests/browser/viewer-settings.test.tsx` (the defaults of the new tags only)
 - `tinker.graph` (the lines `viewer.case*`, `cases.*`, `frame.move.do`, `frame.ready.do`, `frame.explore.do`,
   `frames.move*`, `frames.mark*`, `viewer.pickView`, `viewer.searchWithStacks`, `viewer.stacksOf` and the
   case-group view lines only, ship with `-p`)
@@ -130,10 +130,13 @@ more (the hub, 2026-11-26). Each worker gets this rule.
   - Verify: the browser test of the request, then `bun run smoke`.
 - [x] **T4b · Tests.** Shipped e49a613: the count +1 after a send; NoTextbox blocks each frame (as the model).
 - [x] **T5 · Look fixes from the live look.** Shipped 89eb224 (model: opus/high, tries: 1; 4 ship runs for load): the count on each row (no count for 0, as the mock), the head bar no longer covers the frame chips, Controls no longer covers Spread | Stack.
-- [ ] **T6 · Model gap.** draft.ts:272 moves an open draft on a click; the model's AClick needs NoDraft. Remove the path or add it to the model. Builder done (model: opus/high, tries: 1): it models the move (AMoveOfThePin, a new cfg `ViewerCasesPinOnTheClickedFrame` that breaks in 3 steps); draft.ts does not change. Patch: /home/rocky/work/tmp/cases-ship-2-t6.patch. Open: a checker opus/high (risk: yes), and one row in `docs/statecharts/charts.tsv`: `viewer-cases-pin-on-the-clicked-frame	models/cases/ViewerCases.tla	models/cases/ViewerCasesPinOnTheClickedFrame.cfg	models/cases/ViewerCases.view.mjs	breaks`.
-- [ ] **D4 · Decision 4 under load.** A full run at load 33 to 35 failed a decision 4 test (tests under load). Fix the cause, not the limit.
-- [ ] **Review and live proof.** A new reviewer subagent; the look with `agent-browser` on the
-      live page.
+- [x] **T6 · Model gap.** Shipped 9f7c259. The model has the move of the pin of an open request to the clicked case frame (AMoveOfThePin). The new chart `viewer-cases-pin-on-the-clicked-frame` breaks in 3 steps. draft.ts does not change.
+- [x] **D4 · Decision 4 under load.** Shipped 5c4a690. `useTheBoardText` waits until the States menu is open before it reads the item.
+- [x] **T7 · A test for S4 in the spread view.** Shipped fde020b. A request sent in the stack view with `many` on the screen shows on the case frame `many` in the spread view, at the same point.
+- [x] **T8 · A frame with no values of its own.** Shipped 2c04954. The row Cases marks the first case with the values on the screen.
+- [x] **T9 · A stack view from the address.** Shipped ee87d77, live in build 496. With no pick of its own, it shows the first case (choice A), as a click on `Stack` does. The browser test gives each tab a test id, so that its locator does not read the text of the tab.
+- [x] **Review and live proof.** Reviewer opus/high on d02b4cb: S1, S2, S3, S5 proven; S4 proven by tests, not live. Verify run: 79 of 79 tests pass, statecharts ok. Live look 4 on build 496: `~/work/tmp/cases-ship-2-live4/`.
+- [ ] **Confirm by the person.** On the live page, a request sent in the stack view with `many` on the screen, and the count of the row `many` goes up by 1.
 
 ## Risks
 
