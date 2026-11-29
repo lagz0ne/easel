@@ -27,7 +27,7 @@ const startUrl = location.href;
 const offer = `{easel:"axes",locales:[],config:{theme:{values:["light","dark"],default:"light",name:"theme"}},fixtures:["empty","many"]}`;
 
 const appJs = (id: string) =>
-  `const me=Math.random();let port=null;const hello=()=>{if(port)return;parent.postMessage({easel:"hello"},"*");setTimeout(hello,50)};addEventListener("message",(e)=>{if(e.source!==parent)return;if(e.ports[0]){port?.close();port=e.ports[0];port.postMessage(${offer})}const d=e.data;if(d&&typeof d.probe==="number")parent.postMessage({probe:d.probe,id:${JSON.stringify(id)},me,axes:document.getElementById("easel-axes").textContent},"*")});parent.postMessage({drawn:${JSON.stringify(id)},me,axes:document.getElementById("easel-axes")?.textContent??""},"*");hello();`;
+  `const me=Math.random();let port=null;const hello=()=>{if(port)return;parent.postMessage({easel:"hello"},"*");setTimeout(hello,50)};addEventListener("message",(e)=>{if(e.source!==parent)return;if(e.ports[0]){port?.close();port=e.ports[0];port.postMessage(${offer})}const d=e.data;if(d&&typeof d.probe==="number")parent.postMessage({probe:d.probe,id:${JSON.stringify(id)},me,axes:document.getElementById("easel-axes").textContent},"*")});parent.postMessage({drawn:${JSON.stringify(id)},me,axes:document.getElementById("easel-axes")?.textContent??""},"*");const tell=()=>parent.postMessage({shownAxes:${JSON.stringify(id)},axes:document.getElementById("easel-axes")?.textContent??""},"*");new MutationObserver(tell).observe(document.documentElement,{subtree:true,childList:true,characterData:true});tell();hello();`;
 
 const noRuntime = { address: "/api/runtime/1/none/", imports: {} };
 
@@ -135,6 +135,8 @@ function address(search: string) {
   onTestFinished(() => history.replaceState(history.state, "", startUrl));
 }
 
+let tabsOpened = 0;
+
 async function tab(server: Scope.Handle) {
   await page.viewport(1400, 800);
   const clock = makeTestClock();
@@ -148,6 +150,7 @@ async function tab(server: Scope.Handle) {
     ],
   }).ready;
   const host = document.body.appendChild(document.createElement("div"));
+  host.dataset.testid = `tab-${++tabsOpened}`;
   const root = createRoot(host);
   onTestFinished(async () => {
     root.unmount();
@@ -223,6 +226,20 @@ async function answerOf(id: string) {
 }
 
 const axesOf = async (id: string) => (await answerOf(id))?.axes ?? "";
+
+const shownAxesPost = z.object({ shownAxes: z.string(), axes: z.string() });
+
+function watchShownAxes() {
+  const latest = new Map<string, string>();
+  const keep = (event: MessageEvent) => {
+    const read = shownAxesPost.safeParse(event.data);
+    if (read.success) latest.set(read.data.shownAxes, read.data.axes);
+  };
+  addEventListener("message", keep);
+  onTestFinished(() => removeEventListener("message", keep));
+  return (id: string) => latest.get(id) ?? "";
+}
+
 const drawnOf = async (id: string) => (await answerOf(id))?.me ?? -1;
 
 const statesButton = () => page.getByRole("button", { name: "States" });
@@ -743,7 +760,7 @@ test("SPEC-cases decision 7: a click on a row gives the source frame the fixture
 });
 
 test("SPEC-cases decision 7: values on the screen that no case has mark no row", async () => {
-  const server = await stackedPage(`?fixture=empty&cases.${sourceId}=stack`);
+  const server = await stackedPage(`?f.${sourceId}.fixture=empty&cases.${sourceId}=stack`);
   const at = await tab(server);
   await rested(at, 1);
   await openCases(at.host);
@@ -789,7 +806,7 @@ test("SPEC-cases decision 7: a click on a row in one tab leaves the values and t
   second.host.inert = false;
   await expect.poll(() => headOf(first.host)).toContain("dark-empty · 2 of 2");
   await rafs(6);
-  expect(headOf(second.host)).toContain("not a case · 2 cases");
+  expect(headOf(second.host)).toContain("many · 1 of 2");
   expect(casesIn(second.host).elements()).toHaveLength(0);
 });
 
@@ -902,7 +919,7 @@ test("SPEC-cases decision 8: in the stack view, a new request on the source fram
 });
 
 test("SPEC-cases decision 8: in the stack view, a new request with values that are no case stays on the source frame and the form says so", async () => {
-  const server = await stackedPage(`?fixture=empty&cases.${sourceId}=stack`);
+  const server = await stackedPage(`?f.${sourceId}.fixture=empty&cases.${sourceId}=stack`);
   const at = await tab(server);
   await rested(at, 1);
   await expect.poll(() => headOf(at.host)).toContain("not a case · 2 cases");
@@ -1037,8 +1054,13 @@ const placeOnMany = {
 
 test("SPEC-cases decision 8: while a request textbox is open on a frame out of the stack view, a pick of a board value or of a frame value changes no value; when the textbox ends, the same picks change them", async () => {
   address("");
+  const server = await boot();
   const scope = await createScope({
-    capsules: [exits({ store: localStorage })],
+    capsules: [
+      exits({ store: localStorage }),
+      memory.client({ peer: server }),
+      frames.board({ read: memory.client }),
+    ],
     presets: [preset(requestMode, true)],
   }).ready;
   onTestFinished(async () => {
@@ -1059,4 +1081,39 @@ test("SPEC-cases decision 8: while a request textbox is open on a frame out of t
     board: { theme: "dark" },
     frames: { "dark-empty": { theme: "light" } },
   });
+});
+
+test("SPEC-cases decision 6: a stack view from the address with no own pick shows the first case, as a click on Stack does", async () => {
+  const shownAxes = watchShownAxes();
+  const server = await fourCases(`?cases.${sourceId}=stack`);
+  const at = await tab(server);
+  await rested(at, 1);
+
+  await expect.poll(() => headOf(at.host)).toContain("many · 1 of 4");
+  await expect.poll(() => shownAxes(sourceId), { timeout: 5_000 }).toBe(manyAxes("light"));
+  expect(addressOf("f.src.fixture")).toBe("many");
+  expect(addressOf(`cases.${sourceId}`)).toBe("stack");
+});
+
+test("SPEC-cases decision 6: a stack address with a board value that is no case and no values of the source frame shows the first case", async () => {
+  const shownAxes = watchShownAxes();
+  const server = await fourCases(`?theme=light&cases.${sourceId}=stack`);
+  const at = await tab(server);
+  await rested(at, 1);
+
+  await expect.poll(() => headOf(at.host)).toContain("many · 1 of 4");
+  await expect.poll(() => shownAxes(sourceId), { timeout: 5_000 }).toBe(manyAxes("light"));
+  expect(addressOf("f.src.fixture")).toBe("many");
+  expect(addressOf("theme")).toBe("light");
+});
+
+test("SPEC-cases decision 6: a stack address with values of the source frame keeps them, and gets no first case", async () => {
+  const shownAxes = watchShownAxes();
+  const server = await fourCases(`?f.src.fixture=empty&f.src.theme=dark&cases.${sourceId}=stack`);
+  const at = await tab(server);
+  await rested(at, 1);
+
+  await expect.poll(() => headOf(at.host)).toContain("dark-empty · 2 of 4");
+  await expect.poll(() => shownAxes(sourceId), { timeout: 5_000 }).toBe(darkEmptyAxes);
+  expect(addressOf("f.src.fixture")).toBe("empty");
 });

@@ -9,10 +9,12 @@ import { drafts, pickPlace, requestMode, textboxOpen, typeText } from "@/viewer/
 import {
   caseFirstAxes,
   caseFramePicks,
+  firstCasePicks,
   picksOf,
   searchWithStacks,
   stacksOf,
 } from "@/viewer/switches";
+import type { SwitchPicks } from "@/viewer/switches";
 
 const closers: Array<() => unknown> = [];
 
@@ -355,4 +357,50 @@ test("SPEC-cases decision 8, AMoveOfThePin: with values that are no case, a move
   expect(draft?.place).toEqual(movedPlace);
   expect(draft?.stack).toEqual({ source: "src", isCase: false });
   expect(draft?.text).toBe("make it red");
+});
+
+const stackGroup: CaseGroup = { source: { id: "src", ...box, y: 0 }, cases: groupCases };
+
+const noPicks = { board: {}, frames: {} };
+
+test("SPEC-cases decision 6: a stack view from the address with no own pick shows the first case, as a click on Stack does", async () => {
+  const scope = await app();
+  const opened = scope.run(firstCasePicks, {
+    input: { picks: noPicks, stacks: ["src"], groups: [stackGroup] },
+  });
+  const clicked = scope.run(caseFramePicks, {
+    input: { picks: noPicks, id: "src", values: { fixture: "many", switches: {} } },
+  });
+
+  expect(opened).toEqual(clicked);
+  expect(opened).toEqual({ board: {}, frames: { src: { fixture: "many" } } });
+});
+
+test("SPEC-cases decision 6: a stack address with board values that are no case and no own values shows the first case", async () => {
+  const scope = await app();
+  const open = (picks: SwitchPicks) =>
+    scope.run(firstCasePicks, { input: { picks, stacks: ["src"], groups: [stackGroup] } });
+
+  expect(open({ board: { fixture: "empty" }, frames: {} })).toEqual({
+    board: { fixture: "empty" },
+    frames: { src: { fixture: "many" } },
+  });
+  expect(open({ board: { theme: "light" }, frames: {} })).toEqual({
+    board: { theme: "light" },
+    frames: { src: { fixture: "many" } },
+  });
+});
+
+test("SPEC-cases decision 6: a stack address keeps the case that its board values give, and the values of its own, as the address of another tab; a group out of the stack view or with no case gets no case", async () => {
+  const scope = await app();
+  const open = (picks: SwitchPicks, stacks: string[], groups: CaseGroup[]) =>
+    scope.run(firstCasePicks, { input: { picks, stacks, groups } });
+
+  expect(open({ board: { theme: "dark" }, frames: {} }, ["src"], [stackGroup])).toBeNull();
+  expect(open({ board: {}, frames: { src: { theme: "dark" } } }, ["src"], [stackGroup])).toBeNull();
+  expect(
+    open({ board: {}, frames: { src: { fixture: "empty" } } }, ["src"], [stackGroup]),
+  ).toBeNull();
+  expect(open(noPicks, ["other"], [stackGroup])).toBeNull();
+  expect(open(noPicks, ["src"], [{ ...stackGroup, cases: [] }])).toBeNull();
 });

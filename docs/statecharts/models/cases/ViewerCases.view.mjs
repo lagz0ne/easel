@@ -22,6 +22,8 @@ const steps = {
   APickOfACase: () => "a click on a row of Cases",
   AChangeOfAValue: () => "a change in Data or a switch",
   AnOpenOfTheAddress: () => "an open of the address of the other tab",
+  AnOpenOfAStackAddress: () =>
+    "an open of a stack address with board values and no values of the source frame",
   AClick: () => "a click on a frame in the request mode",
   AMoveOfThePin: () => "a click on a frame with the textbox open: the pin moves",
   TheTextboxEnds: () => "send or cancel",

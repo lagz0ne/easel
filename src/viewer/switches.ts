@@ -8,7 +8,7 @@ import { boardKit } from "@/kit/cells";
 import { fixtureSwitch, initialFixture } from "@/kit/fixtures";
 import { firstLocale } from "@/words/frame-words";
 
-import { caseOverBoard, frameCase } from "./cases";
+import { caseGroup, caseGroupOf, caseOnScreen, caseOverBoard, frameCase } from "./cases";
 import { textboxOpen } from "./draft";
 import { pageParam } from "./pages";
 import { axesPost, offeredAxes, schemeText, themedFrames } from "./stage";
@@ -109,7 +109,99 @@ export const addressPicks = resource({
   factory: ({ picksOf }) => picksOf.run({ input: location.search }),
 });
 
+export const caseFramePicks = operation({
+  label: "viewer.caseFramePicks",
+  input: z.object({ picks: switchPicksShape, id: z.string(), values: caseValues }),
+  run: (_, { input: { picks, id, values } }): SwitchPicks => {
+    const own: Record<string, string> =
+      values.fixture === null
+        ? { ...values.switches }
+        : { ...values.switches, [fixtureSwitch]: values.fixture };
+    const others = Object.fromEntries(Object.entries(picks.frames).filter(([key]) => key !== id));
+    return { ...picks, frames: Object.keys(own).length ? { ...others, [id]: own } : others };
+  },
+});
+
+export const stacksOf = operation({
+  label: "viewer.stacksOf",
+  input: z.string(),
+  run: (_, { input }) =>
+    [...new URLSearchParams(input)].flatMap(([key, value]) => {
+      const id = key.startsWith(casesParam) ? key.slice(casesParam.length) : "";
+      return id !== "" && value === stackView ? [id] : [];
+    }),
+});
+
+export const addressStacks = resource({
+  label: "viewer.addressStacks",
+  config: {},
+  depends: { stacksOf },
+  factory: ({ stacksOf }) => stacksOf.run({ input: location.search }),
+});
+
+export const firstCasePicks = operation({
+  label: "viewer.firstCasePicks",
+  input: z.object({
+    picks: switchPicksShape,
+    stacks: z.array(z.string()),
+    groups: z.array(caseGroup),
+  }),
+  depends: { caseFramePicks, caseOnScreen },
+  run: (
+    { caseFramePicks, caseOnScreen },
+    { input: { picks, stacks, groups } },
+  ): SwitchPicks | null => {
+    const firstCases = groups.flatMap((group) => {
+      const { id } = group.source;
+      const first = group.cases.at(0);
+      const hasOwnValues = picks.frames[id] !== undefined;
+
+      const boardCase = caseOnScreen.run({
+        input: { board: picks.board, shown: picks.board, cases: group.cases },
+      });
+      const opens = first && stacks.includes(id) && !hasOwnValues && boardCase === null;
+
+      return opens ? [{ id, values: { fixture: first.fixture, switches: first.switches } }] : [];
+    });
+    if (firstCases.length === 0) return null;
+
+    return firstCases.reduce(
+      (now, { id, values }) => caseFramePicks.run({ input: { picks: now, id, values } }),
+      picks,
+    );
+  },
+});
+
+export const openPicks = resource({
+  label: "viewer.openPicks",
+  config: {},
+  depends: {
+    asked: addressPicks({}),
+    stacks: addressStacks({}),
+    sections: framesApi.board.sections,
+    shown: framesApi.board.frames,
+    caseGroupOf,
+    firstCasePicks,
+  },
+  factory: ({ asked, stacks, sections, shown, caseGroupOf, firstCasePicks }) => {
+    const [picks, stacked] = [asked.get(), stacks.get()];
+    if (stacked.length === 0) return null;
+
+    const list = shown.get();
+    const groups = sections.get().flatMap((section) => {
+      const inPage = list.filter(
+        (one) => one.canvas === section.canvas && one.page === section.page,
+      );
+      const group = caseGroupOf.run({ input: { section, frames: inPage } });
+      return group ? [group] : [];
+    });
+    return firstCasePicks.run({ input: { picks, stacks: stacked, groups } });
+  },
+});
+
 export const switchPicks = data<SwitchPicks | null>({ label: "viewer.switchPicks", initial: null });
+
+export const firstCasesStored = data<boolean>({ label: "viewer.firstCasesStored", initial: false });
 
 export const picksNow = resource({
   label: "viewer.picksNow",
@@ -118,10 +210,20 @@ export const picksNow = resource({
   factory: ({ picked, asked }) => picked ?? asked.get(),
 });
 
+export const picksShown = resource({
+  label: "viewer.picksShown",
+  config: {},
+  depends: { now: picksNow({}), opened: openPicks({}), stored: firstCasesStored },
+  factory: ({ now, opened, stored }): SwitchPicks => {
+    const [picks, first] = [now.get(), opened.get()];
+    return stored || first === null ? picks : { ...picks, frames: first.frames };
+  },
+});
+
 export const picksInAddress = resource({
   label: "viewer.picksInAddress",
   config: {},
-  depends: { now: picksNow({}), searchWith },
+  depends: { now: picksShown({}), searchWith },
   factory: ({ now, searchWith }) => {
     const search = searchWith.run({ input: { search: location.search, picks: now.get() } });
     if (search === location.search) return search;
@@ -147,9 +249,15 @@ export const pickBoard = operation({
 export const pickFrame = operation({
   label: "viewer.pickFrame",
   input: z.object({ id: z.string(), name: z.string(), value: z.string().nullable() }),
-  depends: { picked: switchPicks.controller, now: picksNow({}), textboxOpen },
-  run: ({ picked, now: shown, textboxOpen }, { input: { id, name, value } }) => {
+  depends: {
+    picked: switchPicks.controller,
+    stored: firstCasesStored.controller,
+    now: picksShown({}),
+    textboxOpen,
+  },
+  run: ({ picked, stored, now: shown, textboxOpen }, { input: { id, name, value } }) => {
     if (textboxOpen.run()) return;
+    stored.set(true);
 
     const now = shown.get();
     const own = Object.fromEntries(
@@ -185,37 +293,21 @@ export const caseFirstAxes = operation({
   },
 });
 
-export const caseFramePicks = operation({
-  label: "viewer.caseFramePicks",
-  input: z.object({ picks: switchPicksShape, id: z.string(), values: caseValues }),
-  run: (_, { input: { picks, id, values } }): SwitchPicks => {
-    const own: Record<string, string> =
-      values.fixture === null
-        ? { ...values.switches }
-        : { ...values.switches, [fixtureSwitch]: values.fixture };
-    const others = Object.fromEntries(Object.entries(picks.frames).filter(([key]) => key !== id));
-    return { ...picks, frames: Object.keys(own).length ? { ...others, [id]: own } : others };
-  },
-});
-
 export const pickCase = operation({
   label: "viewer.pickCase",
   input: z.object({ id: z.string(), values: caseValues }),
-  depends: { picked: switchPicks.controller, now: picksNow({}), caseFramePicks, textboxOpen },
-  run: ({ picked, now, caseFramePicks, textboxOpen }, { input: { id, values } }) => {
+  depends: {
+    picked: switchPicks.controller,
+    stored: firstCasesStored.controller,
+    now: picksShown({}),
+    caseFramePicks,
+    textboxOpen,
+  },
+  run: ({ picked, stored, now, caseFramePicks, textboxOpen }, { input: { id, values } }) => {
     if (textboxOpen.run()) return;
+    stored.set(true);
     picked.set(caseFramePicks.run({ input: { picks: now.get(), id, values } }));
   },
-});
-
-export const stacksOf = operation({
-  label: "viewer.stacksOf",
-  input: z.string(),
-  run: (_, { input }) =>
-    [...new URLSearchParams(input)].flatMap(([key, value]) => {
-      const id = key.startsWith(casesParam) ? key.slice(casesParam.length) : "";
-      return id !== "" && value === stackView ? [id] : [];
-    }),
 });
 
 export const searchWithStacks = operation({
@@ -229,13 +321,6 @@ export const searchWithStacks = operation({
     const text = params.toString();
     return text === "" ? "" : `?${text}`;
   },
-});
-
-export const addressStacks = resource({
-  label: "viewer.addressStacks",
-  config: {},
-  depends: { stacksOf },
-  factory: ({ stacksOf }) => stacksOf.run({ input: location.search }),
 });
 
 export const stackPicks = data<string[] | null>({ label: "viewer.stackPicks", initial: null });
@@ -457,7 +542,7 @@ export const framePicks = resource({
   label: "viewer.framePicks",
   config: { canvas: statesCanvas.required, id: switchFrame.required },
   depends: (c) => ({
-    now: picksNow({}),
+    now: picksShown({}),
     shown: frameCase({ canvas: c.canvas, id: c.id }),
     caseOverBoard,
   }),

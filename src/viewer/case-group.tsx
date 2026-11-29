@@ -7,7 +7,7 @@ import { caseValues } from "@/frames/cases";
 import { caseGroups, caseOnScreen } from "./cases";
 import type { CaseGroup } from "./cases";
 import { caseEdgeStep } from "./settings";
-import { pickCase, picksNow, pickView, stacksInAddress, stacksNow, stackView } from "./switches";
+import { pickCase, picksShown, pickView, stacksInAddress, stacksNow, stackView } from "./switches";
 
 const stackCanvas = tag<string>({ label: "viewer.stackCanvas" });
 
@@ -21,7 +21,7 @@ export const caseStacks = resource({
   depends: (c) => ({
     groups: caseGroups({ canvas: c.canvas, page: c.page }),
     stacks: stacksNow({}),
-    picks: picksNow({}),
+    picks: picksShown({}),
     step: caseEdgeStep,
     caseOnScreen,
   }),

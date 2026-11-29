@@ -8,6 +8,11 @@
 \* the source frame: the values of a case, or values that are no case ("own"). The address of
 \* the tab holds both: cases.<source frame id>=stack, and the frame values (SPEC-pieces rule 13).
 \* A click on Stack gives the source frame the values of the first case (the person, choice A).
+\* A person can write a link with cases.<source frame id>=stack, board values, and no values of
+\* the source frame. Its open loads the tab again, so no pick of the tab stays. When the board
+\* values give a case on the screen, the tab shows that case. When they are no case, the tab gets
+\* the first case, as a click on Stack does, and its values in the address. An address with
+\* values of the source frame is the address of a tab (AnOpenOfTheAddress): it keeps them.
 \* A change of a value in Data or a switch can give values that are no case. The section Cases
 \* marks the row of the case on the screen.
 \*
@@ -135,6 +140,12 @@ AnOpenOfTheAddress(t, u) ==
   /\ t # u /\ NoTextbox(t) /\ address[t] # address[u]
   /\ Shown(t, ViewOf(address[u]), address[u].values, RowOf(address[u].values))
 
+CaseOrTheFirstCase(s) == IF s \in CaseNames THEN s ELSE FirstCase
+
+AnOpenOfAStackAddress(t, boardValues) ==
+  /\ NoTextbox(t)
+  /\ Shown(t, "stack", CaseOrTheFirstCase(boardValues), CaseOrTheFirstCase(boardValues))
+
 AClick(t, f, p) ==
   /\ t = Writer /\ draft = NoDraft /\ f \in InTheGroup(Writer)
   /\ draft' = [frame |-> FrameOfARequest(f), at |-> p, text |-> TextOf(f)]
@@ -160,6 +171,7 @@ StepOf(t) ==
   \/ \E c \in CaseNames : APickOfACase(t, c)
   \/ \E s \in ValueSets : AChangeOfAValue(t, s)
   \/ \E u \in Tabs : AnOpenOfTheAddress(t, u)
+  \/ \E s \in ValueSets : AnOpenOfAStackAddress(t, s)
   \/ \E f \in Frames, p \in Points : AClick(t, f, p)
   \/ \E f \in Frames, p \in Points : AMoveOfThePin(t, f, p)
   \/ TheTextboxEnds(t)
@@ -191,6 +203,14 @@ TheAddressGivesTheSameView ==
 
 \* "A click on Stack shows the first case" (choice A).
 StackShowsTheFirstCase == [][\A t \in Tabs : AStack(t) => OnScreen(t)' = FirstCase]_vars
+
+\* "A tab that opens an address with the stack view and no values of the source frame shows the
+\* case of its board values; with board values that are no case, it shows the first case, as a
+\* click on Stack does."
+AStackAddressShowsACase ==
+  [][\A t \in Tabs, s \in ValueSets :
+       AnOpenOfAStackAddress(t, s)
+         => OnScreen(t)' = CaseOrTheFirstCase(s) /\ marked'[t] = OnScreen(t)']_vars
 
 \* "A click on Spread keeps the values on the screen."
 SpreadKeepsTheValues == [][\A t \in Tabs : ASpread(t) => shows'[t] = shows[t]]_vars

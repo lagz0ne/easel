@@ -29,111 +29,114 @@ stateDiagram-v2
       s1: spread, the case empty#59; no textbox
       s2: stack, the case empty#59; no textbox
       s3: spread, the case many#59; no textbox
-      s4: spread, values that are no case#59; a textbox on the frame case empty
-      s5: spread, values that are no case#59; a textbox on the frame case many
-      s6: spread, values that are no case#59; a textbox on the frame source
-      s7: spread, the case empty#59; a textbox on the frame case empty
-      s8: spread, the case empty#59; a textbox on the frame case many
-      s9: spread, the case empty#59; a textbox on the frame source
-      s10: stack, the case empty#59; a textbox on the frame case empty
-      s11: spread, the case many#59; a textbox on the frame case empty
-      s12: spread, the case many#59; a textbox on the frame case many
-      s13: spread, the case many#59; a textbox on the frame source
-      s14: stack, the case many#59; no textbox
-      s15: stack, values that are no case#59; no textbox
-      s16: stack, the case many#59; a textbox on the frame case many
+      s4: stack, the case many#59; no textbox
+      s5: spread, values that are no case#59; a textbox on the frame case empty
+      s6: spread, values that are no case#59; a textbox on the frame case many
+      s7: spread, values that are no case#59; a textbox on the frame source
+      s8: spread, the case empty#59; a textbox on the frame case empty
+      s9: spread, the case empty#59; a textbox on the frame case many
+      s10: spread, the case empty#59; a textbox on the frame source
+      s11: stack, the case empty#59; a textbox on the frame case empty
+      s12: spread, the case many#59; a textbox on the frame case empty
+      s13: spread, the case many#59; a textbox on the frame case many
+      s14: spread, the case many#59; a textbox on the frame source
+      s15: stack, the case many#59; a textbox on the frame case many
+      s16: stack, values that are no case#59; no textbox
       s17: stack, values that are no case#59; a textbox on the frame source, with the text: not a case
       [*] --> s0
       s0 --> s1: a change in Data or a switch
-      s0 --> s2: Stack: the values of the first case
+      s0 --> s2: Stack: the values of the first case or an open of a stack address with board values and no values of the source frame
       s0 --> s3: a change in Data or a switch
-      s0 --> s4: a click on a frame in the request mode
+      s0 --> s4: an open of a stack address with board values and no values of the source frame
       s0 --> s5: a click on a frame in the request mode
       s0 --> s6: a click on a frame in the request mode
+      s0 --> s7: a click on a frame in the request mode
       s1 --> s0: a change in Data or a switch
       s1 --> s0: an open of the address of the other tab [when spread, values that are no case]
-      s1 --> s2: Stack: the values of the first case
+      s1 --> s2: Stack: the values of the first case or an open of a stack address with board values and no values of the source frame
       s1 --> s3: a change in Data or a switch
-      s1 --> s7: a click on a frame in the request mode
+      s1 --> s4: an open of a stack address with board values and no values of the source frame
       s1 --> s8: a click on a frame in the request mode
       s1 --> s9: a click on a frame in the request mode
+      s1 --> s10: a click on a frame in the request mode
       s2 --> s0: an open of the address of the other tab [when spread, values that are no case]
       s2 --> s1: Spread
-      s2 --> s10: a click on a frame in the request mode
-      s2 --> s14: a change in Data or a switch or a click on a row of Cases
-      s2 --> s15: a change in Data or a switch
+      s2 --> s4: a change in Data or a switch or a click on a row of Cases or an open of a stack address with board values and no values of the source frame
+      s2 --> s11: a click on a frame in the request mode
+      s2 --> s16: a change in Data or a switch
       s3 --> s0: a change in Data or a switch
       s3 --> s0: an open of the address of the other tab [when spread, values that are no case]
       s3 --> s1: a change in Data or a switch
-      s3 --> s2: Stack: the values of the first case
-      s3 --> s11: a click on a frame in the request mode
+      s3 --> s2: Stack: the values of the first case or an open of a stack address with board values and no values of the source frame
+      s3 --> s4: an open of a stack address with board values and no values of the source frame
       s3 --> s12: a click on a frame in the request mode
       s3 --> s13: a click on a frame in the request mode
+      s3 --> s14: a click on a frame in the request mode
+      s4 --> s0: an open of the address of the other tab [when spread, values that are no case]
+      s4 --> s2: a change in Data or a switch or a click on a row of Cases or an open of a stack address with board values and no values of the source frame
+      s4 --> s3: Spread
+      s4 --> s15: a click on a frame in the request mode
+      s4 --> s16: a change in Data or a switch
       s0 --> s1: an open of the address of the other tab [when spread, the case empty]
       s0 --> s2: an open of the address of the other tab [when stack, the case empty]
       s0 --> s3: an open of the address of the other tab [when spread, the case many]
-      s4 --> s0: send or cancel
-      s4 --> s5: a click on a frame with the textbox open: the pin moves
-      s4 --> s6: a click on a frame with the textbox open: the pin moves
+      s0 --> s4: an open of the address of the other tab [when stack, the case many]
       s5 --> s0: send or cancel
-      s5 --> s4: a click on a frame with the textbox open: the pin moves
       s5 --> s6: a click on a frame with the textbox open: the pin moves
+      s5 --> s7: a click on a frame with the textbox open: the pin moves
       s6 --> s0: send or cancel
-      s6 --> s4: a click on a frame with the textbox open: the pin moves
       s6 --> s5: a click on a frame with the textbox open: the pin moves
+      s6 --> s7: a click on a frame with the textbox open: the pin moves
+      s7 --> s0: send or cancel
+      s7 --> s5: a click on a frame with the textbox open: the pin moves
+      s7 --> s6: a click on a frame with the textbox open: the pin moves
       s1 --> s2: an open of the address of the other tab [when stack, the case empty]
       s2 --> s1: an open of the address of the other tab [when spread, the case empty]
       s1 --> s3: an open of the address of the other tab [when spread, the case many]
+      s1 --> s4: an open of the address of the other tab [when stack, the case many]
       s2 --> s3: an open of the address of the other tab [when spread, the case many]
-      s7 --> s1: send or cancel
-      s7 --> s8: a click on a frame with the textbox open: the pin moves
-      s7 --> s9: a click on a frame with the textbox open: the pin moves
+      s2 --> s4: an open of the address of the other tab [when stack, the case many]
       s8 --> s1: send or cancel
-      s8 --> s7: a click on a frame with the textbox open: the pin moves
       s8 --> s9: a click on a frame with the textbox open: the pin moves
+      s8 --> s10: a click on a frame with the textbox open: the pin moves
       s9 --> s1: send or cancel
-      s9 --> s7: a click on a frame with the textbox open: the pin moves
       s9 --> s8: a click on a frame with the textbox open: the pin moves
-      s10 --> s2: send or cancel
+      s9 --> s10: a click on a frame with the textbox open: the pin moves
+      s10 --> s1: send or cancel
+      s10 --> s8: a click on a frame with the textbox open: the pin moves
+      s10 --> s9: a click on a frame with the textbox open: the pin moves
+      s11 --> s2: send or cancel
       s3 --> s1: an open of the address of the other tab [when spread, the case empty]
       s3 --> s2: an open of the address of the other tab [when stack, the case empty]
-      s11 --> s3: send or cancel
-      s11 --> s12: a click on a frame with the textbox open: the pin moves
-      s11 --> s13: a click on a frame with the textbox open: the pin moves
+      s4 --> s1: an open of the address of the other tab [when spread, the case empty]
+      s4 --> s2: an open of the address of the other tab [when stack, the case empty]
+      s3 --> s4: an open of the address of the other tab [when stack, the case many]
+      s4 --> s3: an open of the address of the other tab [when spread, the case many]
       s12 --> s3: send or cancel
-      s12 --> s11: a click on a frame with the textbox open: the pin moves
       s12 --> s13: a click on a frame with the textbox open: the pin moves
+      s12 --> s14: a click on a frame with the textbox open: the pin moves
       s13 --> s3: send or cancel
-      s13 --> s11: a click on a frame with the textbox open: the pin moves
       s13 --> s12: a click on a frame with the textbox open: the pin moves
-      s14 --> s0: an open of the address of the other tab [when spread, values that are no case]
-      s14 --> s2: a change in Data or a switch or a click on a row of Cases
-      s14 --> s3: Spread
-      s14 --> s15: a change in Data or a switch
-      s14 --> s16: a click on a frame in the request mode
-      s0 --> s14: an open of the address of the other tab [when stack, the case many]
-      s0 --> s15: an open of the address of the other tab [when stack, values that are no case]
-      s15 --> s0: Spread
-      s15 --> s0: an open of the address of the other tab [when spread, values that are no case]
-      s15 --> s2: a change in Data or a switch or a click on a row of Cases
-      s15 --> s14: a change in Data or a switch or a click on a row of Cases
-      s15 --> s17: a click on a frame in the request mode
-      s1 --> s14: an open of the address of the other tab [when stack, the case many]
-      s2 --> s14: an open of the address of the other tab [when stack, the case many]
-      s1 --> s15: an open of the address of the other tab [when stack, values that are no case]
-      s2 --> s15: an open of the address of the other tab [when stack, values that are no case]
-      s14 --> s1: an open of the address of the other tab [when spread, the case empty]
-      s14 --> s2: an open of the address of the other tab [when stack, the case empty]
-      s3 --> s14: an open of the address of the other tab [when stack, the case many]
-      s14 --> s3: an open of the address of the other tab [when spread, the case many]
-      s3 --> s15: an open of the address of the other tab [when stack, values that are no case]
-      s16 --> s14: send or cancel
-      s15 --> s1: an open of the address of the other tab [when spread, the case empty]
-      s15 --> s2: an open of the address of the other tab [when stack, the case empty]
-      s15 --> s3: an open of the address of the other tab [when spread, the case many]
-      s17 --> s15: send or cancel
-      s14 --> s15: an open of the address of the other tab [when stack, values that are no case]
-      s15 --> s14: an open of the address of the other tab [when stack, the case many]
+      s13 --> s14: a click on a frame with the textbox open: the pin moves
+      s14 --> s3: send or cancel
+      s14 --> s12: a click on a frame with the textbox open: the pin moves
+      s14 --> s13: a click on a frame with the textbox open: the pin moves
+      s15 --> s4: send or cancel
+      s0 --> s16: an open of the address of the other tab [when stack, values that are no case]
+      s16 --> s0: Spread
+      s16 --> s0: an open of the address of the other tab [when spread, values that are no case]
+      s16 --> s2: a change in Data or a switch or a click on a row of Cases or an open of a stack address with board values and no values of the source frame
+      s16 --> s4: a change in Data or a switch or a click on a row of Cases or an open of a stack address with board values and no values of the source frame
+      s16 --> s17: a click on a frame in the request mode
+      s1 --> s16: an open of the address of the other tab [when stack, values that are no case]
+      s2 --> s16: an open of the address of the other tab [when stack, values that are no case]
+      s3 --> s16: an open of the address of the other tab [when stack, values that are no case]
+      s4 --> s16: an open of the address of the other tab [when stack, values that are no case]
+      s16 --> s1: an open of the address of the other tab [when spread, the case empty]
+      s16 --> s2: an open of the address of the other tab [when stack, the case empty]
+      s16 --> s3: an open of the address of the other tab [when spread, the case many]
+      s16 --> s4: an open of the address of the other tab [when stack, the case many]
+      s17 --> s16: send or cancel
     }
     --
     state "Tab b" as r1 {
@@ -145,52 +148,55 @@ stateDiagram-v2
       s23: stack, values that are no case
       [*] --> s18
       s18 --> s19: a change in Data or a switch
-      s18 --> s20: Stack: the values of the first case
+      s18 --> s20: Stack: the values of the first case or an open of a stack address with board values and no values of the source frame
       s18 --> s21: a change in Data or a switch
+      s18 --> s22: an open of a stack address with board values and no values of the source frame
       s18 --> s19: an open of the address of the other tab [when spread, the case empty#59; a textbox on the frame case empty or spread, the case empty#59; a textbox on the frame case many or spread, the case empty#59; a textbox on the frame source or spread, the case empty#59; no textbox]
       s18 --> s20: an open of the address of the other tab [when stack, the case empty#59; a textbox on the frame case empty or stack, the case empty#59; no textbox]
       s18 --> s21: an open of the address of the other tab [when spread, the case many#59; a textbox on the frame case empty or spread, the case many#59; a textbox on the frame case many or spread, the case many#59; a textbox on the frame source or spread, the case many#59; no textbox]
+      s18 --> s22: an open of the address of the other tab [when stack, the case many#59; a textbox on the frame case many or stack, the case many#59; no textbox]
       s19 --> s18: a change in Data or a switch
       s19 --> s18: an open of the address of the other tab [when spread, values that are no case#59; a textbox on the frame case empty or spread, values that are no case#59; a textbox on the frame case many or spread, values that are no case#59; a textbox on the frame source or spread, values that are no case#59; no textbox]
-      s19 --> s20: Stack: the values of the first case
+      s19 --> s20: Stack: the values of the first case or an open of a stack address with board values and no values of the source frame
       s19 --> s21: a change in Data or a switch
+      s19 --> s22: an open of a stack address with board values and no values of the source frame
       s20 --> s18: an open of the address of the other tab [when spread, values that are no case#59; a textbox on the frame case empty or spread, values that are no case#59; a textbox on the frame case many or spread, values that are no case#59; a textbox on the frame source or spread, values that are no case#59; no textbox]
       s20 --> s19: Spread
-      s20 --> s22: a change in Data or a switch or a click on a row of Cases
+      s20 --> s22: a change in Data or a switch or a click on a row of Cases or an open of a stack address with board values and no values of the source frame
       s20 --> s23: a change in Data or a switch
       s21 --> s18: a change in Data or a switch
       s21 --> s18: an open of the address of the other tab [when spread, values that are no case#59; a textbox on the frame case empty or spread, values that are no case#59; a textbox on the frame case many or spread, values that are no case#59; a textbox on the frame source or spread, values that are no case#59; no textbox]
       s21 --> s19: a change in Data or a switch
-      s21 --> s20: Stack: the values of the first case
+      s21 --> s20: Stack: the values of the first case or an open of a stack address with board values and no values of the source frame
+      s21 --> s22: an open of a stack address with board values and no values of the source frame
+      s22 --> s18: an open of the address of the other tab [when spread, values that are no case#59; a textbox on the frame case empty or spread, values that are no case#59; a textbox on the frame case many or spread, values that are no case#59; a textbox on the frame source or spread, values that are no case#59; no textbox]
+      s22 --> s20: a change in Data or a switch or a click on a row of Cases or an open of a stack address with board values and no values of the source frame
+      s22 --> s21: Spread
+      s22 --> s23: a change in Data or a switch
       s20 --> s19: an open of the address of the other tab [when spread, the case empty#59; a textbox on the frame case empty or spread, the case empty#59; a textbox on the frame case many or spread, the case empty#59; a textbox on the frame source or spread, the case empty#59; no textbox]
       s19 --> s20: an open of the address of the other tab [when stack, the case empty#59; a textbox on the frame case empty or stack, the case empty#59; no textbox]
       s21 --> s19: an open of the address of the other tab [when spread, the case empty#59; a textbox on the frame case empty or spread, the case empty#59; a textbox on the frame case many or spread, the case empty#59; a textbox on the frame source or spread, the case empty#59; no textbox]
+      s22 --> s19: an open of the address of the other tab [when spread, the case empty#59; a textbox on the frame case empty or spread, the case empty#59; a textbox on the frame case many or spread, the case empty#59; a textbox on the frame source or spread, the case empty#59; no textbox]
       s21 --> s20: an open of the address of the other tab [when stack, the case empty#59; a textbox on the frame case empty or stack, the case empty#59; no textbox]
+      s22 --> s20: an open of the address of the other tab [when stack, the case empty#59; a textbox on the frame case empty or stack, the case empty#59; no textbox]
       s19 --> s21: an open of the address of the other tab [when spread, the case many#59; a textbox on the frame case empty or spread, the case many#59; a textbox on the frame case many or spread, the case many#59; a textbox on the frame source or spread, the case many#59; no textbox]
       s20 --> s21: an open of the address of the other tab [when spread, the case many#59; a textbox on the frame case empty or spread, the case many#59; a textbox on the frame case many or spread, the case many#59; a textbox on the frame source or spread, the case many#59; no textbox]
-      s18 --> s22: an open of the address of the other tab [when stack, the case many#59; a textbox on the frame case many or stack, the case many#59; no textbox]
-      s22 --> s18: an open of the address of the other tab [when spread, values that are no case#59; a textbox on the frame case empty or spread, values that are no case#59; a textbox on the frame case many or spread, values that are no case#59; a textbox on the frame source or spread, values that are no case#59; no textbox]
-      s22 --> s20: a change in Data or a switch or a click on a row of Cases
-      s22 --> s21: Spread
-      s22 --> s23: a change in Data or a switch
-      s23 --> s18: Spread
-      s23 --> s18: an open of the address of the other tab [when spread, values that are no case#59; a textbox on the frame case empty or spread, values that are no case#59; a textbox on the frame case many or spread, values that are no case#59; a textbox on the frame source or spread, values that are no case#59; no textbox]
-      s23 --> s20: a change in Data or a switch or a click on a row of Cases
-      s23 --> s22: a change in Data or a switch or a click on a row of Cases
-      s18 --> s23: an open of the address of the other tab [when stack, values that are no case#59; a textbox on the frame source, with the text: not a case or stack, values that are no case#59; no textbox]
-      s22 --> s19: an open of the address of the other tab [when spread, the case empty#59; a textbox on the frame case empty or spread, the case empty#59; a textbox on the frame case many or spread, the case empty#59; a textbox on the frame source or spread, the case empty#59; no textbox]
-      s22 --> s20: an open of the address of the other tab [when stack, the case empty#59; a textbox on the frame case empty or stack, the case empty#59; no textbox]
-      s23 --> s19: an open of the address of the other tab [when spread, the case empty#59; a textbox on the frame case empty or spread, the case empty#59; a textbox on the frame case many or spread, the case empty#59; a textbox on the frame source or spread, the case empty#59; no textbox]
-      s23 --> s20: an open of the address of the other tab [when stack, the case empty#59; a textbox on the frame case empty or stack, the case empty#59; no textbox]
       s19 --> s22: an open of the address of the other tab [when stack, the case many#59; a textbox on the frame case many or stack, the case many#59; no textbox]
       s20 --> s22: an open of the address of the other tab [when stack, the case many#59; a textbox on the frame case many or stack, the case many#59; no textbox]
       s22 --> s21: an open of the address of the other tab [when spread, the case many#59; a textbox on the frame case empty or spread, the case many#59; a textbox on the frame case many or spread, the case many#59; a textbox on the frame source or spread, the case many#59; no textbox]
       s21 --> s22: an open of the address of the other tab [when stack, the case many#59; a textbox on the frame case many or stack, the case many#59; no textbox]
+      s23 --> s18: Spread
+      s23 --> s18: an open of the address of the other tab [when spread, values that are no case#59; a textbox on the frame case empty or spread, values that are no case#59; a textbox on the frame case many or spread, values that are no case#59; a textbox on the frame source or spread, values that are no case#59; no textbox]
+      s23 --> s20: a change in Data or a switch or a click on a row of Cases or an open of a stack address with board values and no values of the source frame
+      s23 --> s22: a change in Data or a switch or a click on a row of Cases or an open of a stack address with board values and no values of the source frame
+      s18 --> s23: an open of the address of the other tab [when stack, values that are no case#59; a textbox on the frame source, with the text: not a case or stack, values that are no case#59; no textbox]
+      s23 --> s19: an open of the address of the other tab [when spread, the case empty#59; a textbox on the frame case empty or spread, the case empty#59; a textbox on the frame case many or spread, the case empty#59; a textbox on the frame source or spread, the case empty#59; no textbox]
+      s23 --> s20: an open of the address of the other tab [when stack, the case empty#59; a textbox on the frame case empty or stack, the case empty#59; no textbox]
       s23 --> s21: an open of the address of the other tab [when spread, the case many#59; a textbox on the frame case empty or spread, the case many#59; a textbox on the frame case many or spread, the case many#59; a textbox on the frame source or spread, the case many#59; no textbox]
+      s23 --> s22: an open of the address of the other tab [when stack, the case many#59; a textbox on the frame case many or stack, the case many#59; no textbox]
       s19 --> s23: an open of the address of the other tab [when stack, values that are no case#59; a textbox on the frame source, with the text: not a case or stack, values that are no case#59; no textbox]
       s20 --> s23: an open of the address of the other tab [when stack, values that are no case#59; a textbox on the frame source, with the text: not a case or stack, values that are no case#59; no textbox]
       s21 --> s23: an open of the address of the other tab [when stack, values that are no case#59; a textbox on the frame source, with the text: not a case or stack, values that are no case#59; no textbox]
-      s23 --> s22: an open of the address of the other tab [when stack, the case many#59; a textbox on the frame case many or stack, the case many#59; no textbox]
       s22 --> s23: an open of the address of the other tab [when stack, values that are no case#59; a textbox on the frame source, with the text: not a case or stack, values that are no case#59; no textbox]
     }
   }
