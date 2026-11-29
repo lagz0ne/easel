@@ -76,3 +76,5 @@ viewer-walk-backend	models/viewer/WalkBackend.tla	models/viewer/WalkBackend.cfg	
 viewer-walk-backend-keep-scope	models/viewer/WalkBackend.tla	models/viewer/WalkBackendKeepScope.cfg	models/viewer/WalkBackend.view.mjs	breaks
 part-copies	models/pieces/PartCopies.tla	models/pieces/PartCopies.cfg	models/pieces/PartCopies.view.mjs	holds
 part-copies-outside-kit	models/pieces/PartCopies.tla	models/pieces/PartCopiesOutsideKit.cfg	models/pieces/PartCopies.view.mjs	breaks
+viewer-cases	models/cases/ViewerCases.tla	models/cases/ViewerCases.cfg	models/cases/ViewerCases.view.mjs	holds
+viewer-cases-packed	models/cases/ViewerCases.tla	models/cases/ViewerCasesPacked.cfg	models/cases/ViewerCases.view.mjs	breaks

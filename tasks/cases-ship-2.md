@@ -74,9 +74,9 @@ The look is agreed: the mocks `users list · Stack` (c303ce3ce92e) and `users li
 
 ## Touching
 
-- `tasks/cases-ship-2.md`, `SPEC-cases.md` (decisions 6 to 8 only)
+- `tasks/cases-ship-2.md`, `SPEC-cases.md` (decisions 6 to 8, and the usage line of `easel cases set`)
 - `docs/statecharts/models/cases/` (new), `docs/statecharts/charts.tsv` (one row),
-  `docs/statecharts/viewer-cases*.md` (generated)
+  `docs/statecharts/viewer-cases*.md` (generated), `docs/statecharts/README.md` (one row of its Charts table)
 - `src/viewer/canvas.tsx` (`SectionNames`, `ControlsPanel`, the hide of case frames; not
   `viewer.frameScheme` or the picture card props of fast open)
 - `src/viewer/cases.ts`, `src/viewer/switches.ts` (the address key `cases.<id>`),
@@ -85,11 +85,14 @@ The look is agreed: the mocks `users list · Stack` (c303ce3ce92e) and `users li
 - `src/frames/cases.ts`, `src/frames/cases.server.ts`, `src/frames/contract.ts`,
   `src/frames/store.server.ts` (refuse a move), `src/frames/ops.server.ts` (refuse a mark; agree
   with fast open first, its T2 adds a call in `savePut`), `src/cli/cases.ts` (`--base` required),
-  `src/cli/pages.ts` (the case `CaseFrame` of `moveText` only)
+  `src/cli/pages.ts` (the case `CaseFrame` of `moveText` only), `src/cli/frames.ts` (a case `CaseFrame` of a mark),
+  `tests/canvas-delete.test.ts` and `tests/cases-parts.test.ts` (`base` in a call of `cases.set`),
+  `src/mcp/tools.ts` (the text of `cases.set` only), `cmds/easel.ts` (the help line of `cases set` only)
 - `tests/cases.test.ts`, `tests/cli-cases.test.ts`, `tests/viewer-cases.test.ts`,
   `tests/browser/viewer-cases.test.tsx`
 - `src/viewer/settings.ts` (new tags only)
-- `tinker.graph` (the lines `viewer.case*` and `cases.*` only, ship with `-p`)
+- `tinker.graph` (the lines `viewer.case*`, `cases.*`, `frame.move.do`, `frame.ready.do`, `frame.explore.do`,
+  `frames.move*` and `frames.mark*` only, ship with `-p`)
 
 ## Plan
 
@@ -100,13 +103,13 @@ way in `src/frames/settings.ts`, after a message to fast open. Each test or chec
 through `offload`, one run at a time, with `--timeout` for a short check and a wait of 600 s or
 more (the hub, 2026-11-26). Each worker gets this rule.
 
-- [ ] **T0 · The model.** A TLA+ model and its chart `viewer-cases`: the view of each group for
+- [x] **T0 · The model.** (model: opus/high, tries: 3; 2 checker passes at high, 14 mutants.) A TLA+ model and its chart `viewer-cases`: the view of each group for
       each tab, the case on the screen, and the frame of a new request. Invariants: no box moves;
       a request in the stack view with a case on the screen is on that case frame; one tab does
       not change the view of another.
   - Verify: `scripts/statecharts.sh --check`.
 - [ ] **T1 · Ship 1 fixes on the server.** T1a (`CaseFrame` for a move; model: opus/medium, tries: 2,
-      checker opus/high ok). T1b (`base` required) waits for tinker-packages 7b. T1c (a mark) is open. `base` required on `cases.set` and `easel cases set`;
+      checker opus/high ok). Shipped f6500e1. T1b (`base` required) and T1c (a mark) go in one ship. `base` required on `cases.set` and `easel cases set`;
       `CaseFrame` for a move and a mark of a case frame.
   - Verify: `offload -- bun --bun vp test tests/cases.test.ts tests/cli-cases.test.ts`, then
     `check:plain`.
@@ -119,7 +122,8 @@ more (the hub, 2026-11-26). Each worker gets this rule.
     `tests/browser/viewer-cases.test.tsx` fail under load now (tests under load, 3 of 3 at load
     30 to 43); after T3, tell its lead to run them under load again.
 - [ ] **T4 · A request in the stack view.** The draft goes on the case frame of the case on the
-      screen; the form text for values that are no case.
+      screen; the form text for values that are no case. The model blocks each change of the view and the
+      values while a request textbox is open (`NoTextbox`); `draft.ts` must block them the same way.
   - Verify: the browser test of the request, then `bun run smoke`.
 - [ ] **Review and live proof.** A new reviewer subagent; the look with `agent-browser` on the
       live page.
