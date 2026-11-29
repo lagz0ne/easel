@@ -1,15 +1,38 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { afterEach, expect, test } from "vite-plus/test";
+import { afterAll, afterEach, expect, test } from "vite-plus/test";
 
 import { fakePaseo, hubNats, startAdapter } from "./support/paseo-adapter";
+import type { HubNats } from "./support/paseo-adapter";
 
-const closers: Array<() => unknown> = [];
+const adapterStops: Array<() => Promise<unknown>> = [];
+const cleanups: Array<() => unknown> = [];
 const slow = 30_000;
 
+let natsForNextTest: Promise<HubNats> | undefined;
+
+const startedWithItsRejectionKept = () => {
+  const started = hubNats();
+  started.catch(() => undefined);
+  return started;
+};
+
+const ownNatsWithTheNextOneStarted = () => {
+  const taken = natsForNextTest ?? hubNats();
+  natsForNextTest = startedWithItsRejectionKept();
+  return taken;
+};
+
 afterEach(async () => {
-  for (const close of closers.splice(0).reverse()) await close();
+  await Promise.all(adapterStops.splice(0).map((stop) => stop()));
+  await Promise.all(cleanups.splice(0).map((clean) => clean()));
+}, slow);
+
+afterAll(async () => {
+  const unused = natsForNextTest;
+  natsForNextTest = undefined;
+  if (unused) await (await unused).close();
 }, slow);
 
 async function setup(
@@ -17,14 +40,14 @@ async function setup(
   before?: (dir: string) => void,
   limits?: { running: number; perDay: number },
 ) {
-  const nats = await hubNats();
-  closers.push(() => nats.close());
   const paseo = fakePaseo();
-  closers.push(() => paseo.close());
+  cleanups.push(() => paseo.close());
+  const nats = await ownNatsWithTheNextOneStarted();
+  cleanups.push(() => nats.close());
   before?.(join(paseo.dir, "state"));
   if (limits) paseo.setLimits(limits);
   const adapter = startAdapter(nats, paseo, env);
-  closers.push(() => adapter.stop());
+  adapterStops.push(() => adapter.stop());
   await adapter.event("bound");
 
   return { nats, paseo, adapter };
@@ -403,10 +426,13 @@ test(
 
 test(
   "the adapter sends the same state again only after EASEL_PASEO_REPORT_MS, so easel knows that it is there",
-  async () => {
+  async ({ signal, onTestFailed }) => {
     const { paseo, adapter } = await setup({ EASEL_PASEO_REPORT_MS: "400" });
+    const theAdapterLog = () => `the log of the adapter:\n${adapter.raw.join("\n")}`;
+    onTestFailed(() => console.error(theAdapterLog()));
 
-    await adapter.until(() => stateReports(paseo).length >= 3, "3 state reports", 5000);
+    while (!signal.aborted && stateReports(paseo).length < 3) await Bun.sleep(25);
+    expect(stateReports(paseo).length, theAdapterLog()).toBeGreaterThanOrEqual(3);
     await Bun.sleep(150);
     const count = stateReports(paseo).length;
     expect(count).toBeLessThan(10);
