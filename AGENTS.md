@@ -15,6 +15,23 @@ The person starts a few leads, and gives each lead one mission (the user decided
 - **Name.** The title of a lead is `m: <mission>`, for example `m: cases`.
 - **Lead.** It plans, gives the work to workers (its subagents), reviews each diff of a worker,
   verifies, and ships. A worker never runs `scripts/ship.sh`, `git add`, `git commit` or `git push`.
+- **Lean lead (token rules, 2026-11-27).** A lead plans, delegates, reviews the review worker's verdict, and ships.
+  It does not edit code, read source to learn it, open screenshots, or read whole logs: a worker does that.
+  Workers use the Agent tool with `general-purpose` (no custom agent files since 2026-11-29, the human; Opus 5.5
+  medium). The brief says the worker's role: build (changes only the files it names), review (reads the diff and
+  the spec, changes nothing, ends with `verdict: ok | fix: <what>`), or look (screenshots, frames, videos, big logs;
+  returns text). At most 3 at a time, one task each, never a fork. Read results with `tail -n 30` or `grep`,
+  never `cat`. Wait by ending the turn, never with `sleep` or a poll loop. A gate hook blocks big reads in the
+  lead. Start a lead with `mission start easel/<mission>`; `mission status` shows each lead with its context and age.
+- **Which model and effort a worker gets** (Claude guide, Duke 2026-11-27). Start every worker at Opus 5.5,
+  effort medium (the default). Go one step up only for a reason, on the Agent call (`effort: "high"`):
+  high when the task is to find out or design, a root cause (race, deadlock, perf, a bug that came back),
+  careful multistep reasoning, a contract, schema, migration, auth or shared file, UI taste, or after a
+  medium worker was blocked or got "fix". xhigh for long coding work (over 30 minutes) that is also hard.
+  Fable high only after Opus high or xhigh failed, or when Duke asks. Sonnet or Haiku only when Duke asks.
+  The review worker runs at high when the build worker reports `risk: yes`. Each brief starts with
+  `model: opus/medium | opus/high | opus/xhigh | fable/high because <reason>`; the lead writes
+  `model: <model>/<effort>, tries: <n>` into the task note.
 - **Mission file.** `tasks/<mission>.md`. Its top has 4 short parts: Mission, Success, Nono (Not
   in, Must not) and Verify. Then come "Touching" (the paths that the mission changes now) and the
   plan. Fill the top from Socratic questions to the person. The person accepts it one time. Do
@@ -23,7 +40,7 @@ The person starts a few leads, and gives each lead one mission (the user decided
   open mission files in `tasks/`. Send each other lead one short message: your mission, and what
   you touch. Before you change a file that another open mission touches, message its lead and
   agree. After a ship that changes a thing that another mission uses, tell its lead. Keep
-  "Touching" current. Send a message to the lead that the `Lead:` line of the mission file names.
+  "Touching" current. Find the lead of a mission with `mission status`.
 - **Easel only.** The other leads are the agents that work in this repo (`~/dev/easel`).
   `ListAgents` also lists sessions of other projects: ignore them. When a name does not tell the
   repo, read the field `cwd` of `~/.paseo/agents/<workspace>/<id>.json`.
@@ -32,8 +49,22 @@ The person starts a few leads, and gives each lead one mission (the user decided
   that goes outside the repo (delete data, use a secret, change the machine through the hub).
   Bring your recommendation and its reason; for a design decision, bring 2 or 3 variations on the
   design canvas and your pick. Decide all other things yourself, and put them in the report.
-- **Session life.** A lead session ends when its mission is done. At its second compaction,
-  hand over to a new session (skill `paseo-handoff`): the mission file is the memory.
+- **Ledger.** Each mission has one ledger: `mission ledger easel/<mission>`. It holds each open stream (a step, a
+  ship, a design round, a question to the person), each with a check command. Leads only add lines
+  (`mission open|log|close easel/<mission> <stream> "<text>" [--check "<cmd>"]`); nobody rewrites it. It is the
+  source of truth for open work. A lead writes only to its own mission's ledger. Work that is not in its mission
+  file goes to that mission's lead (`mission send`) or to the hub (`hubq`).
+- **Road.** Each mission has one road in its ledger: `mission road easel/<mission>`. It shows each leg from the
+  start to the Success checks (the plan steps, the stops for the person) as done, now, next or waits on you. The
+  lead writes it once from the plan and changes a leg when its state changes
+  (`mission leg easel/<mission> <leg> done|now|next|ask "<what>"`). Each report to the person starts with the road.
+- **Session life.** A lead keeps one session until its mission is done or the person stops it. The window is
+  400k. After each compaction, a hook shows the lead its open streams, its road and its rules again. When it
+  stops: add a line to each open stream (nothing open:
+  `mission log easel/<mission> - "nothing open: <why>"`), rewrite `docs/handoff/<mission>.md` from
+  `docs/handoff/README.md` (`mission start` reads it to start the mission again), ship it, and tell the person.
+  The person runs `mission retire easel/<mission>`. Never start another lead with a plain `paseo run`, and
+  never resume an archived lead to continue.
 - **Done.** When `/api/version` shows the change live and "Verify" is done, send the person one
   short report: each success check with its evidence, and what is open.
 - **Request agent.** An agent that a request on the live easel starts does that one request and

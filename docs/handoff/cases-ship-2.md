@@ -17,18 +17,18 @@ One click changes a case group between spread and stack. In stack, the section `
 
 ## In flight
 
-In the ledger: `mission ledger easel/cases-ship-2 --verify`. Take stream `t6` first: its builder is done, and only a check and a ship stay.
+In the ledger: `mission ledger easel/cases-ship-2 --verify`. Take stream `t6` first: its build worker is done, and only a check and a ship stay.
 
 - `t6`: patch `/home/rocky/work/tmp/cases-ship-2-t6.patch` (against 89eb224 or later). It models draft.ts:272 (a canvas click moves an open draft) as AMoveOfThePin. A new cfg `ViewerCasesPinOnTheClickedFrame` breaks in 3 steps. draft.ts does not change.
-- `d4`: a builder opus/high still ran at handoff. It finds the root cause of a decision 4 failure of `tests/browser/viewer-cases.test.tsx` at load 33 to 35. Patch: `/home/rocky/work/tmp/cases-ship-2-d4.patch`. Report: `/home/rocky/work/tmp/cases-ship-2-d4.md`.
+- `d4`: a build worker opus/high still ran at handoff. It finds the root cause of a decision 4 failure of `tests/browser/viewer-cases.test.tsx` at load 33 to 35. Patch: `/home/rocky/work/tmp/cases-ship-2-d4.patch`. Report: `/home/rocky/work/tmp/cases-ship-2-d4.md`.
 - `review`: after T6 and D4, a new reviewer, then the report to the person.
 
 ## Next steps
 
-1. T6: start a new checker opus/high (risk yes) on the T6 patch.
-2. T6: add the `docs/statecharts/charts.tsv` row from `tasks/cases-ship-2.md` T6. The builder could not: the file is not in its paths.
-3. T6: ship with `scripts/ship.sh --full -p <patch>` (statecharts). Ship only by the patch: the checkout has dirty model files from the builder.
-4. D4: if neither D4 file exists, start a new builder opus/high with the same task. Then a checker, then ship.
+1. T6: start a new review worker opus/high (risk yes) on the T6 patch.
+2. T6: add the `docs/statecharts/charts.tsv` row from `tasks/cases-ship-2.md` T6. The build worker could not: the file is not in its paths.
+3. T6: ship with `scripts/ship.sh --full -p <patch>` (statecharts). Ship only by the patch: the checkout has dirty model files from the build worker.
+4. D4: if neither D4 file exists, start a new build worker opus/high with the same task. Then a review worker, then ship.
 5. D4: after the ship, tell the lead of tests-under-load (`mission send easel/tests-under-load`).
 6. Start a new reviewer subagent. Then send the report to the person.
 

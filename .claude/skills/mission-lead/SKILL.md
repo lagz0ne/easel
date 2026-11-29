@@ -65,7 +65,10 @@ The rules of `AGENTS.md` always apply; do not copy them into "Must not". For a n
 
 ## After a wait
 
-When you wake after a wait, count your compactions first. At 2 or more, hand over with `paseo-handoff` before you build.
+After a compaction, a hook shows your open streams. Run `mission ledger easel/<mission> --verify` before you
+act on one. Keep the ledger current as you go: `mission open` for new work, `mission log` at each step.
+Keep the road current too: `mission leg` when a plan step starts, ships or waits on the person. Start each report
+with `mission road easel/<mission>` in a code block: the person sees the whole way left, not only the news.
 
 ## The other leads
 
