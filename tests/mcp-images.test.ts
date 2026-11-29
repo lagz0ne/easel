@@ -26,7 +26,8 @@ import { framesLoads, framesOps, mayRead } from "@/frames/ops.server";
 import { drawPage, pictureRoute, picturesServer } from "@/frames/pictures.server";
 import { framesServer } from "@/frames/store.server";
 import { kit } from "@/kit";
-import { agentSide, mcpLink } from "@/mcp/server";
+import { mcpLink } from "@/mcp/server";
+import { mcpDefaults } from "@/mcp/settings";
 import { ops } from "@/ops";
 import { parts } from "@/parts";
 import { queue } from "@/queue";
@@ -185,7 +186,7 @@ test("get_frame fits a large image to 1568 px on its long side for the agent, an
   const [, image] = got.content;
   expect(image).toMatchObject({ type: "image", mimeType: "image/jpeg" });
   expect(await sizeOf(image?.type === "image" ? image.data : "")).toEqual({
-    width: agentSide,
+    width: mcpDefaults.agentSide,
     height: 500,
     format: "jpeg",
   });

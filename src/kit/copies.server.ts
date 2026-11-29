@@ -1,6 +1,8 @@
 import { operation, resource } from "@tinkered/core";
 import { z } from "zod";
 
+import { copyTrees } from "./settings";
+
 export type PartBody = { id: string; rev: number; html: string; css: string };
 
 export type MainFound = { id: string; html: string; css: string };
@@ -123,7 +125,8 @@ type Styles = Map<string, El[]>;
 export const copyWork = resource({
   label: "kit.copyWork",
   target: "scope",
-  factory: () => {
+  depends: { copyTrees },
+  factory: ({ copyTrees }) => {
     const trees = new Map<string, El>();
 
     return {
@@ -272,7 +275,7 @@ export const copyWork = resource({
       treeOf(html: string): El {
         const kept = trees.get(html);
         if (kept) return kept;
-        if (trees.size > 400) trees.clear();
+        if (trees.size > copyTrees) trees.clear();
 
         const made = this.parse(html);
         trees.set(html, made);

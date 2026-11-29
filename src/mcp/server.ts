@@ -12,6 +12,7 @@ import { partsApi } from "@/parts/contract";
 import { queueApi } from "@/queue/contract";
 import { wordsApi } from "@/words/contract";
 
+import { agentSide, jpegQuality } from "./settings";
 import { answerText } from "./texts";
 import { contracts, successLists, tools } from "./tools";
 
@@ -22,8 +23,6 @@ export const mcpFetch = tag<((path: string) => Promise<Response>) | null>({
   default: null,
 });
 
-export const agentSide = 1568;
-
 const fetchedImage = z.object({
   type: z.literal("image"),
   data: z.string(),
@@ -33,13 +32,14 @@ const fetchedImage = z.object({
 export const agentImage = operation({
   label: "mcp.agentImage",
   input: z.object({ bytes: z.custom<Uint8Array>((value) => value instanceof Uint8Array) }),
-  run: async (_, { input: { bytes } }) => {
+  depends: { agentSide, jpegQuality },
+  run: async ({ agentSide, jpegQuality }, { input: { bytes } }) => {
     const image = new Bun.Image(bytes, { maxPixels: maxImagePixels });
     const meta = await image.metadata();
 
     const fitted = image.resize(agentSide, agentSide, { fit: "inside", withoutEnlargement: true });
     const jpeg = meta.format === "jpeg";
-    const out = await (jpeg ? fitted.jpeg({ quality: 90 }) : fitted.png()).bytes();
+    const out = await (jpeg ? fitted.jpeg({ quality: jpegQuality }) : fitted.png()).bytes();
     const mimeType = jpeg ? ("image/jpeg" as const) : ("image/png" as const);
 
     return fetchedImage.parse({

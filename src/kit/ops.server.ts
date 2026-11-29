@@ -12,6 +12,7 @@ import { maxFixturesBytes, mergeFixtures } from "./fixtures";
 import { lookValues, mergeLook, rootBlock } from "./look.server";
 import { runtimeNamesOf } from "./runtime.server";
 import { maxAppBytes, utf8Bytes } from "./schema";
+import { textsTries } from "./settings";
 import {
   acceptRuntime,
   frameKit,
@@ -136,8 +137,6 @@ export const textsList = operation({
   },
 });
 
-const textsTries = 3;
-
 const textsChange = operation({
   label: "texts.change",
   input: kitApi["texts.set"].input,
@@ -163,8 +162,8 @@ const textsChange = operation({
 export const textsSet = operation({
   label: "texts.set.do",
   input: kitApi["texts.set"].input,
-  depends: { textsChange, saveTexts },
-  run: async ({ textsChange, saveTexts }, { input }) => {
+  depends: { textsChange, saveTexts, textsTries },
+  run: async ({ textsChange, saveTexts, textsTries }, { input }) => {
     for (let tries = 1; ; tries++) {
       const change = await textsChange.run({ input });
       if (change.kind !== "merged") return change;
@@ -214,8 +213,8 @@ const fixturesChange = operation({
 export const fixturesSet = operation({
   label: "fixtures.set.do",
   input: kitApi["fixtures.set"].input,
-  depends: { fixturesChange, saveFixtures },
-  run: async ({ fixturesChange, saveFixtures }, { input }) => {
+  depends: { fixturesChange, saveFixtures, textsTries },
+  run: async ({ fixturesChange, saveFixtures, textsTries }, { input }) => {
     for (let tries = 1; ; tries++) {
       const change = await fixturesChange.run({ input });
       if (change.kind !== "merged") return change;

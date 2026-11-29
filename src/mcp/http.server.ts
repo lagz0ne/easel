@@ -14,6 +14,7 @@ import {
   token,
 } from "./oauth.server";
 import { mcpServer } from "./server";
+import { codeLife } from "./settings";
 
 export const mcpMaxBody = socketMaxPayload;
 
@@ -99,7 +100,7 @@ export const mcpRoute = operation({
 
 export const mcpHttp = capsule({
   label: "mcp.http",
-  config: { origin, scope: mcpScope.required },
+  config: { origin, scope: mcpScope.required, codeLife },
   exports: {
     route: mcpRoute,
     resource: protectedResource,

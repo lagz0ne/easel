@@ -3,6 +3,7 @@ import type { CssColor, Visitor } from "lightningcss";
 import { z } from "zod";
 
 import { lightningcss } from "./lightningcss.server";
+import { chartWeight } from "./settings";
 
 export type Lab = { l: number; a: number; b: number };
 
@@ -214,16 +215,14 @@ export const oklab = operation({
   },
 });
 
-export const chartWeight = 2.5;
-
 export const nearestColor = operation({
   label: "kit.nearestColor",
   input: z.object({
     color: z.custom<CssColor>(),
     colors: z.custom<Array<{ name: string; lab: Lab }>>(),
   }),
-  depends: { oklab },
-  run: ({ oklab }, { input }) => {
+  depends: { oklab, chartWeight },
+  run: ({ oklab, chartWeight }, { input }) => {
     const from = oklab.run({ input: input.color }) ?? { l: 0.5, a: 0, b: 0 };
     let best = input.colors[0]?.name ?? "primary";
     let least = Infinity;

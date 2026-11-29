@@ -6,14 +6,14 @@ import { z } from "zod";
 import { digestOf } from "@/access/guards.server";
 import { isLoopback, secretBytes, users } from "@/access/store.server";
 
+import { codeLife } from "./settings";
+
 export const origin = tag<string | null>({ label: "mcp.origin", default: null });
 
 const claudeCallbacks = [
   "https://claude.ai/api/mcp/auth_callback",
   "https://claude.com/api/mcp/auth_callback",
 ];
-
-const codeLife = 60_000;
 
 const htmlHeaders = {
   "content-type": "text/html; charset=utf-8",
@@ -155,9 +155,9 @@ export const authorizationServer = operation({
 const giveCode = operation({
   label: "oauth.giveCode",
   input: z.object({ fields: ask, token: z.string() }),
-  depends: { own: ownOrigin, tokenOfAUser, signInPage, codes, bytes: secretBytes },
+  depends: { own: ownOrigin, tokenOfAUser, signInPage, codes, bytes: secretBytes, codeLife },
   run: (deps, { input: { fields, token }, clock }) => {
-    const { own, tokenOfAUser, signInPage, codes, bytes } = deps;
+    const { own, tokenOfAUser, signInPage, codes, bytes, codeLife } = deps;
     if (!tokenOfAUser.run({ input: token })) {
       return signInPage.run({ input: { status: 401, fields, wrong: true } });
     }
