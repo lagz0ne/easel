@@ -810,18 +810,21 @@ test("SPEC-cases decision 4: the States menu of a case frame marks Use the board
   await rested(at, 3);
   await expect.poll(() => axesOf("many"), { timeout: 5_000 }).toBe(manyAxes("light"));
 
-  expect(await checkedIn("many")).toContain("fixture Use the board");
-  expect(await checkedIn("many")).not.toContain("fixture many");
+  const beforeAnyPick = await checkedIn("many");
+  expect(beforeAnyPick).toContain("fixture Use the board");
+  expect(beforeAnyPick).not.toContain("fixture many");
 
   await chooseFrameState("many", "fixture", "many");
   await expect.poll(() => addressOf("f.many.fixture")).toBe("many");
-  expect(await checkedIn("many")).toContain("fixture many");
-  expect(await checkedIn("many")).not.toContain("fixture Use the board");
+  const afterThePickOfItsCase = await checkedIn("many");
+  expect(afterThePickOfItsCase).toContain("fixture many");
+  expect(afterThePickOfItsCase).not.toContain("fixture Use the board");
 
   await chooseFrameState("many", "fixture", "Use the board");
   await expect.poll(() => addressOf("f.many.fixture")).toBeNull();
-  expect(await checkedIn("many")).toContain("fixture Use the board");
-  expect(await checkedIn("many")).not.toContain("fixture many");
+  const afterUseTheBoard = await checkedIn("many");
+  expect(afterUseTheBoard).toContain("fixture Use the board");
+  expect(afterUseTheBoard).not.toContain("fixture many");
 });
 
 const drawnPost = z.object({ drawn: z.string(), me: z.number(), axes: z.string() });
