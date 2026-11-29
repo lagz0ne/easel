@@ -360,13 +360,15 @@ const askOn = operation({
     n: z.number(),
     frameId: z.string(),
     status: z.enum(["open", "closed"]),
+    x: z.number().optional(),
+    y: z.number().optional(),
   }),
   depends: {
     rows: requests.controller,
     thread: messages.controller,
     clocks: serverClock.controller,
   },
-  run: async ({ rows, thread, clocks }, { input: { n, frameId, status } }) => {
+  run: async ({ rows, thread, clocks }, { input: { n, frameId, status, x, y } }) => {
     clocks.set({ canvas, now: askedAt });
     rows.set({
       canvas,
@@ -376,8 +378,8 @@ const askOn = operation({
       frameId,
       version: 1,
       kit: 1,
-      x: 40,
-      y: 50,
+      x: x ?? 40,
+      y: y ?? 50,
       author: "Mai",
       key: `key-${n}`.padEnd(16, "-"),
       status,
@@ -418,7 +420,8 @@ const addOnCase = operation({
   run: async ({ askOn }, { input }) => {
     sentTo.push(input.frameId);
     const n = 10 + sentTo.length;
-    await askOn.run({ input: { n, frameId: input.frameId ?? sourceId, status: "open" } });
+    const at = { x: input.x ?? 40, y: input.y ?? 50 };
+    await askOn.run({ input: { n, frameId: input.frameId ?? sourceId, status: "open", ...at } });
     return { kind: "added" as const, n };
   },
 });
@@ -969,6 +972,56 @@ test("SPEC-cases decision 7: in the stack view with many on the screen, a sent r
       "dark, 0 open requests",
     ]);
   expect(pressedIn(at.host)).toEqual(["many, 2 open requests"]);
+});
+
+const pinAt = (n: number) => {
+  const pin = page.getByRole("button", { name: `Request #${n}`, exact: true }).query();
+  if (pin === null) return null;
+  const box = pin.getBoundingClientRect();
+  return { x: box.left, y: box.top };
+};
+
+const shellRect = (id: string) =>
+  page
+    .getByRole("region", { name: "Frames" })
+    .getByRole("group", { name: `Frame ${id}`, exact: true })
+    .element()
+    .getBoundingClientRect();
+
+test("SPEC-cases decision 8: a request sent in the stack view with many on the screen shows on the case frame many in the spread view, at the same point, and not on the source frame", async () => {
+  localStorage.setItem(nameKey, "Mai");
+  onTestFinished(() => localStorage.removeItem(nameKey));
+  const server = await fourCases(`?cases.${sourceId}=stack`, manyFrameId);
+  await server.run(askOn, { input: { n: 1, frameId: manyFrameId, status: "open" } });
+  const at = await tab(server);
+  await rested(at, 1);
+  await openCases(at.host);
+  await rowOf(at.host, "many, 1 open request").click();
+  await expect.poll(() => pressedIn(at.host)).toEqual(["many, 1 open request"]);
+
+  const spot = await askOnSource();
+  await userEvent.type(requestBox(), "Make it bigger");
+  await sendButton().click();
+  await expect.poll(() => at.scope.controller(drafts).get()).toBeNull();
+  expect(sentTo).toEqual([manyFrameId]);
+
+  await viewButton("Spread").click();
+  await expect.poll(() => shellsIn(at.host)).toBe(5);
+  await expect
+    .element(page.getByRole("button", { name: "Request #11", exact: true }))
+    .toBeVisible();
+  await expect.poll(() => pinAt(1)).not.toBeNull();
+  const sent = pinAt(11);
+  const seeded = pinAt(1);
+  if (sent === null || seeded === null) throw new Error("a pin is gone");
+  const many = shellRect(manyFrameId);
+  const source = shellRect(sourceId);
+  const scale = many.width / 320;
+  expect(Math.abs(sent.x - seeded.x - (spot.x - 40) * scale)).toBeLessThan(2);
+  expect(Math.abs(sent.y - seeded.y - (spot.y - 50) * scale)).toBeLessThan(2);
+  expect(sent.x).toBeGreaterThanOrEqual(many.left);
+  expect(sent.x).toBeLessThan(many.right);
+  expect(sent.x >= source.left && sent.x < source.right).toBe(false);
 });
 
 const placeOnMany = {
