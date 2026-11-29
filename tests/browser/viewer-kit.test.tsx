@@ -206,6 +206,7 @@ async function boot(
 
 async function tab(server: Scope.Handle) {
   await page.viewport(1200, 800);
+  await expect.poll(() => [innerWidth, innerHeight]).toEqual([1200, 800]);
   const clock = makeTestClock();
   const scope = await createScope({
     clock,
@@ -1193,6 +1194,7 @@ test("SPEC-speed marks: easel:open comes once, after the last frame in view show
   const at = await tab(server);
   await rested(at, 20, 12);
   await expect.poll(() => gate.held.length).toBe(12);
+  expect(new Set(gate.held.map((e) => e.source)).size).toBe(12);
 
   at.clock.advance(1_500);
   await tick();
