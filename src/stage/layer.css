@@ -1,6 +1,7 @@
 @import "../design/tokens.css";
 
 .e-stage {
+  --stage-scale: 0.4;
   min-height: 100vh;
   padding: calc(var(--e-4) * 4) var(--e-4) var(--e-4);
   background-color: var(--e-bg);
@@ -49,8 +50,8 @@
 
 .e-stage-row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--e-4);
-  overflow-x: auto;
   padding-bottom: var(--e-2);
 }
 
@@ -67,6 +68,8 @@
 
 .e-stage-box {
   position: relative;
+  width: calc(var(--w) * var(--stage-scale) * 1px);
+  height: calc(var(--h) * var(--stage-scale) * 1px);
   overflow: hidden;
   border: 1px solid var(--e-line);
   border-radius: var(--e-radius-s);
@@ -78,8 +81,17 @@
   position: absolute;
   top: 0;
   left: 0;
+  width: calc(var(--w) * 1px);
+  height: calc(var(--h) * 1px);
   border: 0;
+  transform: scale(var(--stage-scale));
   transform-origin: 0 0;
+}
+
+@media (width <= 480px) {
+  .e-stage {
+    --stage-scale: 0.3;
+  }
 }
 
 .e-stage-card {

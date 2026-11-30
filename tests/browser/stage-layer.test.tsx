@@ -219,6 +219,22 @@ test("W7: after a second stage write, the changed frame loads again and each oth
   expect(loads.get("p0.f2")).toBe(1);
 });
 
+test("at a phone width, each frame fits in the window and no row scrolls sideways", async () => {
+  await page.viewport(390, 800);
+  onTestFinished(() => page.viewport(1280, 720));
+  const seeded = [0, 1, 2].map((order) => rowOf(0, order));
+  const { client } = await serve(seeded);
+  const host = shown(client);
+
+  await expect.poll(() => host.querySelectorAll("figure").length).toBe(3);
+  const boxes = [...host.querySelectorAll(".e-stage-box")].map((one) =>
+    one.getBoundingClientRect(),
+  );
+  expect(boxes.map((box) => box.width > 0 && box.right <= innerWidth)).toEqual([true, true, true]);
+  const rows = [...host.querySelectorAll(".e-stage-row")];
+  expect(rows.map((row) => row.scrollWidth <= row.clientWidth)).toEqual([true]);
+});
+
 test("a canvas with no stage says how to make one", async () => {
   const { client } = await serve([]);
   shown(client);

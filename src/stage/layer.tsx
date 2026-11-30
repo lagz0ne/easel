@@ -1,6 +1,7 @@
 import { data, operation, resource, tag } from "@tinkered/core";
 import { useController, useData, useResource } from "@tinkered/react";
 import { memo } from "react";
+import type { CSSProperties } from "react";
 import { z } from "zod";
 
 import { stageModulePath } from "./contract";
@@ -10,8 +11,6 @@ import { stageAnswer, stageDataId } from "./reply";
 import type { StageAnswer } from "./reply";
 
 import "./layer.css";
-
-export const stageScale = 0.4;
 
 export const stageLiveCap = 12;
 
@@ -184,8 +183,10 @@ const StageFrame = memo(function StageFrame({ row }: { row: BoardFrame }) {
     return at >= 0 && at < stageLiveCap;
   });
   const doc = useData(stageFrameDoc({ module: row.module, hash: row.hash }));
-  const width = Math.round(row.width * stageScale);
-  const height = Math.round(row.height * stageScale);
+  const size: CSSProperties & Record<"--w" | "--h", number> = {
+    "--w": row.width,
+    "--h": row.height,
+  };
   const name = `${row.screen} ${row.state} as ${row.role}`;
 
   return (
@@ -193,7 +194,7 @@ const StageFrame = memo(function StageFrame({ row }: { row: BoardFrame }) {
       <figcaption>
         {row.role} · {row.state}
       </figcaption>
-      <div className="e-stage-box" style={{ width, height }}>
+      <div className="e-stage-box" style={size}>
         {live && doc ? (
           <iframe
             key={`${row.key}:${row.hash}`}
@@ -201,7 +202,6 @@ const StageFrame = memo(function StageFrame({ row }: { row: BoardFrame }) {
             sandbox={stageSandbox}
             data-key={row.key}
             srcDoc={doc}
-            style={{ width: row.width, height: row.height, transform: `scale(${stageScale})` }}
           />
         ) : (
           <p className="e-stage-card">{name}</p>
