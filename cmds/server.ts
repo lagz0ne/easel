@@ -27,6 +27,7 @@ import { drawAheadServer } from "@/frames/draw-ahead.server";
 import { imageRoute } from "@/frames/images.server";
 import { framesLoads, framesOps, mayRead } from "@/frames/ops.server";
 import { pictureRoute, picturesServer } from "@/frames/pictures.server";
+import { shareEnv } from "@/frames/share-env.server";
 import { mayName, passOps, shareOps, shareServer } from "@/frames/share.server";
 import { framesServer } from "@/frames/store.server";
 import { greet } from "@/greet";
@@ -230,7 +231,7 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
       stageServer,
       stage.api({ implement: stageOps, onStart: [user] }),
       stage.board({ serve: true, onStart: [user] }),
-      shareServer(),
+      shareServer(shareEnv.parse(env)),
       frames.viewer({ implement: shareOps }),
       frames.pass({ implement: passOps, onStart: [mayName] }),
       kit.api({ implement: kitOps, onStart: [user] }),

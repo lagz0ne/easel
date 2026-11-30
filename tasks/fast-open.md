@@ -54,6 +54,7 @@ first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`,
 ## Touching
 
 - `tasks/fast-open.md`
+- p95cold: `cmds/server.ts` (the line `shareServer(...)` and its import), `src/frames/share-env.server.ts` (new), `src/speed/side.server.ts` (the env of a side), `tests/share-env.test.ts` (new)
 - T10a: `src/home/home.tsx` (the date formats only), `tests/home-format.test.ts` (new)
 - T9: `tinker/components/telemetry/{settings,observer,index}.ts` (the tag `childSpanMs`), `cmds/browser.tsx` (its value), `tests/telemetry-child-spans.test.ts` (new); T9b: `tinker/components/telemetry/observer.ts` (`laterSpans`), `tests/telemetry-idle.test.ts` (new)
 - T8: `src/routes.tsx` (the pending options of the routes `/c/$canvas` and `/s/$link`), `tests/browser/canvas-opening.test.tsx` (new)

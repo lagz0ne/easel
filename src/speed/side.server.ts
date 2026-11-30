@@ -231,6 +231,8 @@ export const seedPages = operation({
   },
 });
 
+const gateOpensMoreThanTheShareLimit = 10_000;
+
 export const startSide = operation({
   label: "speed.startSide",
   input: z.object({
@@ -270,6 +272,7 @@ export const startSide = operation({
         EASEL_DB: join(own, "easel.db"),
         EASEL_CHROMIUM: chromium,
         OTEL_SERVICE_NAME: `easel-speed-${name}`,
+        EASEL_SHARE_OPENS_PER_MINUTE: String(gateOpensMoreThanTheShareLimit),
       },
       stdout: Bun.file(log),
       stderr: Bun.file(log),
