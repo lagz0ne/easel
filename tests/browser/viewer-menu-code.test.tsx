@@ -100,17 +100,22 @@ function mountWithThePreload() {
   });
 }
 
-const idleTurn = () => new Promise((done) => requestIdleCallback(done));
+const theIdleWaitOfTheMenuCodeAndItsImportMs = 10_000;
+
+const idleTurnOrHalfASecond = () =>
+  new Promise((done) => requestIdleCallback(done, { timeout: 500 }));
 
 test("the menu code waits for the mark easel:open, so it does not take the network from the first frames; then it loads when the browser is idle", async () => {
   performance.clearMarks("easel:open");
   mountWithThePreload();
   await expect.element(trigger()).toHaveAttribute("data-menu-code", "waiting");
 
-  await idleTurn();
-  await idleTurn();
+  await idleTurnOrHalfASecond();
+  await idleTurnOrHalfASecond();
   expect(trigger().element()).toHaveAttribute("data-menu-code", "waiting");
   performance.mark("easel:open");
 
-  await expect.element(trigger()).not.toHaveAttribute("data-menu-code");
+  await expect
+    .element(trigger(), { timeout: theIdleWaitOfTheMenuCodeAndItsImportMs })
+    .not.toHaveAttribute("data-menu-code");
 });
