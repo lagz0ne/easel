@@ -8,6 +8,7 @@ Mission page: `tasks/tests-under-load.md`. Ledger: `mission ledger easel/tests-u
 Released 2026-11-30 00:00 UTC. The person: "Whatever improvement has done, can just go release". Live build 497 (d02b4cb).
 `tinker check: OK` on a clean copy of origin/main f7d8a98 on vibea2. #10, #15 and #17 are closed. All legs are done.
 Not run: the quiet slack run of t5 (the person stopped the load tests at 21:42 UTC). The steps below stay for a later round.
+2026-11-30: the person asked for "Up to tinker latest and then let's releease". 48f50ab bumps Tinker to 0.36.4 (live build 506, gates green). It also sets the pan of speed-run back to 200 ms, because a 50 ms pan under load can get no sample.
 
 ## Done today
 
