@@ -1,8 +1,8 @@
 # Spec: queue — V1
 
 Module `queue` of [SPEC.md](SPEC.md). Depends on [access](SPEC-access.md),
-[frames](SPEC-frames.md), [ops](SPEC-ops.md) and [kit](SPEC-kit.md). The needs it meets are E4.1 to E4.3 and E4.5 in
-[epics](docs/epics.md). How the pins and the panel look is in [viewer](SPEC-viewer.md).
+[frames](SPEC-frames.md), [ops](SPEC-ops.md) and [kit](SPEC-kit.md). The needs it meets are E4.1 to E4.3 and E4.5.
+How the pins and the panel look is in [viewer](SPEC-viewer.md).
 
 ## Objective
 

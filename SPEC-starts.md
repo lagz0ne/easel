@@ -1,8 +1,8 @@
 # Spec delta: `starts`, only the person starts the work of an agent
 
 Status: implemented (f1561ca, 9ffcf17, b09e544; live on easel.vibea.dev since 2026-11-24, build
-308). Approved by the requirements of 2026-11-24 (E4.5 D11, D12 and D13 in
-[epics](docs/epics.md), and the user: "yes, work on this, do the routine. Dispatcher needed").
+308). Approved by the requirements of 2026-11-24 (E4.5 D11, D12 and D13,
+and the user: "yes, work on this, do the routine. Dispatcher needed").
 The user granted autonomy, so the decisions below are mine, with their reasons. They follow
 D11 to D13 as written.
 
@@ -83,7 +83,7 @@ Trade-offs that I took from them:
    who agreed.
 2. A request that the person adds is agreed at once. A request of a viewer or of a member has no
    agreement. A request that easel adds itself (author `easel`, as the build request of
-   [E11](docs/epics.md) after the accept of the person) is agreed at once: the accept of the
+   E11 after the accept of the person) is agreed at once: the accept of the
    person is the agreement.
 3. A write that makes a request wait again (an edit, an answer, a note, a reopen) changes the
    agreement:

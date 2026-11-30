@@ -232,9 +232,9 @@ File each issue, comment or label in a repo of `lagz0ne` as `lagz0ne`. Do not sw
 Addy Osmani's agent-skills (MIT) is vendored at one pinned commit by
 `scripts/agent-skills-sync.sh`: skills in `.claude/skills/`, their `.claude/references/`, four
 `.claude/agents/`, and the commands as `/addy-*` (`/addy-spec`, `/addy-plan`, ...). Do not edit
-them. To upgrade, change the commit in the script, run it, read the diff, and ship it. Three
-skills are the project's own, and the sync script does not touch them: `mission-lead`,
-`writing-requirements` and `epic-flow`. The skills load on their own; at these moments, make
+them. To upgrade, change the commit in the script, run it, read the diff, and ship it. Two
+skills are the project's own, and the sync script does not touch them: `mission-lead` and
+`writing-requirements`. The skills load on their own; at these moments, make
 sure the right one is loaded:
 
 | Moment                                                    | Skill                                                                     |
@@ -249,7 +249,6 @@ sure the right one is loaded:
 | A design on the Doop canvas changes                       | `bun run design:proof` until it prints OK; show its output                |
 | Docs and decisions                                        | `documentation-and-adrs`                                                  |
 | Requirements: a round, an epic, a journey, a design check | `writing-requirements` (the project's own; method in `docs/method.md`)    |
-| An agreed epic gets its design; prove it, pass by pass    | `epic-flow` (the project's own): a new reviewer each pass, 5 at most      |
 
 ### Overrides of vendored files
 

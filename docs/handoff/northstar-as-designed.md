@@ -2,7 +2,7 @@
 
 Written 2026-11-27 from the session logs (weekly limit hit). Repo: `~/dev/easel`.
 Old agents: paseo-a2cffe78 (session aab0f7ac, idle, 1 compaction, last active 2026-11-26 18:42). Do not resume them; start a new lead from this file.
-Mission page: none (`docs/northstar.md` and `docs/epics.md` row E13).
+Mission page: none (`docs/northstar.md`, E13).
 
 ## Goal
 

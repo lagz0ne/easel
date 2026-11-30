@@ -11,7 +11,7 @@ and fix, then prove fixed, with no person in the loop. A person sees the state, 
 when the agents give up or the fix is not a code change. ops holds the facts: the error groups,
 their status, the build each one was fixed in, readiness and backups. The fixer acts on them.
 
-In Round 1 ([epics](docs/epics.md#round-1-get-started)), the company runs one easel for each team,
+In Round 1, the company runs one easel for each team,
 and the fixer (E7) is deferred. So a person of the company acts on what ops shows (E6). Each check,
 copy and alarm below is for one easel, and the company has one of each for each team.
 

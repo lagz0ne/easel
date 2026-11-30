@@ -8,8 +8,7 @@ shows it, with no new frame version; `design:proof` OK).
 
 It adds to [SPEC-pieces](SPEC-pieces.md) (its base: the parts in the kit version, and rules 18 and
 19 for HTML copies), [SPEC-kit](SPEC-kit.md) (the kit version) and [SPEC-frames](SPEC-frames.md)
-(the document that a tab and a picture get). It is the design of V5 in
-[docs/epics.md](docs/epics.md#e11-the-design-and-the-app-agree).
+(the document that a tab and a picture get). It is the design of V5.
 
 ## Objective
 

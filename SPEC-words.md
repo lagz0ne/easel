@@ -7,7 +7,7 @@ as the member vibea-claude. Approved on 2026-11-24 by the requirements of the us
 not ask again.
 
 Module `words` of [MAP-round-1.md](MAP-round-1.md). Requirements: L9, L10, L11, L13 and L14 of
-[E9](docs/epics.md#e9-one-voice). It adds to [SPEC-copy.md](SPEC-copy.md) (the texts of the team by
+E9. It adds to [SPEC-copy.md](SPEC-copy.md) (the texts of the team by
 text key, built CP-1 to CP-5).
 
 ## Objective

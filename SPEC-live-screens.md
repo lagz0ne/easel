@@ -3,8 +3,7 @@
 Status: approved by the requirements of 2026-11-24 (E11, V1 to V7; the user: "yes, please work on
 this"). The user granted autonomy for this round, so the agent decided the open points below.
 
-It adds to [SPEC-design-loop](SPEC-design-loop.md) rules 3, 6 to 8 and 13. It is the design of E11
-in [docs/epics.md](docs/epics.md).
+It adds to [SPEC-design-loop](SPEC-design-loop.md) rules 3, 6 to 8 and 13. It is the design of E11.
 
 ## Objective
 

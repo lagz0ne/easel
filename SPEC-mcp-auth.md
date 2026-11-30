@@ -3,8 +3,8 @@
 Status: approved (2026-11-23). A functional subset is built first; see [Built first](#built-first).
 
 A delta of [SPEC-mcp](SPEC-mcp.md) and [SPEC-access](SPEC-access.md). Module `mcp-auth` of
-[MAP-round-1](MAP-round-1.md). It implements C1 and C2 of
-[epics.md](docs/epics.md), and the first item of SPEC-mcp "Out of Scope (Deferred)".
+[MAP-round-1](MAP-round-1.md). It implements C1 and C2,
+and the first item of SPEC-mcp "Out of Scope (Deferred)".
 
 ## Objective
 

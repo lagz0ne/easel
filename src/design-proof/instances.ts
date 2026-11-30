@@ -65,22 +65,6 @@ export const checkInstances = operation({
       return inside.length > 1 ? [{ frame: f.id, rule: "S6", what }] : [];
     };
 
-    const notes = named.map(({ i }) => ({
-      title: i.props.title ?? i.text.split(/[A-Z]\d/)[0]?.trim() ?? "",
-      ids: [...(i.props.ids ?? i.text).matchAll(/\b([A-Z]\d{1,2})\b/g)].map((m) => m[1] ?? ""),
-    }));
-
-    const trace = ({ check }: Named, at: number): Array<Finding> => {
-      const note = notes[at];
-      if (check !== "trace" || f.kind !== "sheet" || note === undefined) return [];
-
-      return note.ids.flatMap((id) => {
-        proof.shown.set(id, [...(proof.shown.get(id) ?? []), note.title]);
-        const what = `"${note.title}" names ${id}, not an ${f.epic ?? ""} ID`;
-        return proof.epic.get(id) === f.epic ? [] : [{ frame: f.id, rule: "R2", what }];
-      });
-    };
-
     named.forEach(noteRev);
     named.forEach(noteBadge);
     const columns = [
@@ -88,7 +72,6 @@ export const checkInstances = operation({
       named.map(noRef),
       named.map(composer),
       named.map(primaries),
-      named.map(trace),
     ];
     return named.flatMap((_, at) => columns.flatMap((column) => column[at] ?? []));
   },

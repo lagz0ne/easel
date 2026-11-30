@@ -19,7 +19,7 @@ Lead: <agent name>. Accepted: <date, the words of the person>. Done: <sha, date>
 
 ## Mission
 
-<What a person or an agent can do at the end, in one sentence.> (<epic and requirement IDs>)
+<What a person or an agent can do at the end, in one sentence.> (<requirement IDs>)
 
 ## Success
 

@@ -1,6 +1,6 @@
 ---- MODULE ViewerCard ----
 \* SPEC-viewer.md § Follow the requests: the card of the Requests, docked at the right edge of the
-\* view, over the canvas (docs/epics.md E4.4, decided on 2026-11-23). The card shows the list of
+\* view, over the canvas (E4.4, decided on 2026-11-23). The card shows the list of
 \* the requests, or one request (its thread). It does not move when the canvas pans, and the
 \* canvas does not move when the card opens or changes. A press on a pin opens its request in the
 \* card. A press on a row opens its request and moves the canvas to its place. Back goes to the

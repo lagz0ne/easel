@@ -1,7 +1,7 @@
 # The kit on Tailwind (A+T), made by Tailwind v4 compile()
 
 Date: 2026-11-21. Status: accepted; specified in [SPEC-kit.md](../SPEC-kit.md). Build order steps 1
-to 3 are built. It closes the design of E8 "One look, fast" ([epics](../epics.md#e8-one-look-fast)).
+to 3 are built. It closes the design of E8 "One look, fast".
 
 ## What the user said
 

@@ -6,7 +6,7 @@ Module `kit` of [SPEC.md](SPEC.md). Depends on [access](SPEC-access.md).
 
 Give the frames of one easel one look and one kit, so that agents make frames fast and alike from
 the first day, and the frames of a team do not look generic (epic
-[E8](docs/epics.md#e8-one-look-fast), K1 to K14).
+E8, K1 to K14).
 
 - The **look** is the look values of the easel: colors, fonts, type sizes, spaces, radii and
   shadows. easel keeps it in the DTCG format 2025.10 (a W3C Community Group report). Each look value is a CSS
@@ -1091,7 +1091,7 @@ The statecharts [kit-piece](docs/statecharts/kit-piece.md), [kit-look](docs/stat
 
 ## Out of Scope (Deferred)
 
-From [E8](docs/epics.md#e8-one-look-fast): a look for each canvas, a look taken from
+From E8: a look for each canvas, a look taken from
 a web site or a design file, a page that shows the kit to people, and images, icons and a team's
 own fonts kept in easel. easel holds only the two fonts of the seed (§ The seed).
 

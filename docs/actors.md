@@ -118,7 +118,7 @@ fixers run at the same time. A fixer uses an owner token. No person is in its lo
 
 ### Business actors
 
-These actors are in the rounds ([epics](epics.md#round-1-get-started)). The terms are in the
+These actors are in the rounds. The terms are in the
 [glossary](glossary.md).
 
 - **Team lead:** the person of a team who agrees the price, pays, and gets the setup code. The team

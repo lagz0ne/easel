@@ -5,7 +5,7 @@ Status: implemented (CP-1 to CP-5, 2026-11-23). Approved by the user on 2026-11-
 give the short form. This file keeps the detail.
 
 Module `copy` of [MAP-round-1.md](MAP-round-1.md). Requirements: L1, L3, L5 and L12 of
-[E9](docs/epics.md#e9-one-voice).
+E9.
 
 ## Objective
 

@@ -1,6 +1,6 @@
 # Capability map: Round 1, the rest
 
-Round 1 has one outcome ([epics.md](docs/epics.md#round-1-show-the-design)): a team shows its
+Round 1 has one outcome: a team shows its
 design on a canvas. People see it, change its states and comment on it, and agents make and change
 the design through MCP. This map lists the modules that are not built yet, and the order to build
 them in. The user approved it on 2026-11-23. Each module gets its spec, then its plan, then its

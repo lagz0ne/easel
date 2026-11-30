@@ -1,7 +1,7 @@
 # Intent: governed design spec
 
 Status: confirmed by the person on 2026-11-28, after an interview (skill `interview-me`). It extends
-the [north star](../northstar.md) and epic [E13](../epics.md#e13-hand-over-as-designed). The words
+the [north star](../northstar.md) and epic E13. The words
 come from [glossary.md](../glossary.md).
 
 ## The problem

@@ -4,8 +4,7 @@ Status: approved by the user on 2026-11-25, with both picks of the open question
 to the design on 2026-11-25: the picks D5 to D7 on the page `regroup-the-controller` of the canvas
 `product` (groups 4 and 5). This delta adds to
 [SPEC-pieces](SPEC-pieces.md) rules 10 to 16 (switches, fixtures, matrix) and to
-[SPEC-arrange](SPEC-arrange.md) (sections). It is the design of E10.3 in
-[docs/epics.md](docs/epics.md).
+[SPEC-arrange](SPEC-arrange.md) (sections). It is the design of E10.3.
 
 ## Objective
 

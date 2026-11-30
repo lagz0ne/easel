@@ -135,8 +135,7 @@ as a frame.
 
 ## Start a design for an epic
 
-1. The epic's journeys and their fit criteria are agreed in `docs/epics.md`
-   (`writing-requirements`).
+1. The epic's journeys and their fit criteria are agreed (`writing-requirements`).
 2. Find two or three products that solve the same job (Figma, Linear, Vercel, Liveblocks). Name
    them on the sheet.
 3. Make the page `Work · E<n> <epic title>` on **`product`** (`easel page new`).
@@ -145,7 +144,7 @@ as a frame.
 5. Add the sheet `E<n>.00` and the headers, and put the screens in their groups (see "An epic
    page"). Add the page key to `EPIC_PAGES` in `src/design-proof/tables.ts`
    in the same ship. The proof finds the screens (1280 × 800) and the sheets on that page.
-6. Prove the design round by round with `epic-flow`, until each ID is proven.
+6. Run `bun run design:proof` and fix each finding, until it prints `design proof: OK`.
 
 ## Migration on Doop (done, 2026-11-20)
 

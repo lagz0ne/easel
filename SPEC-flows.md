@@ -11,7 +11,7 @@ Before: approved by the requirements of 2026-11-24 (E12, J1 to J9; the user: "No
 controller, copies, i18n, screen and flows").
 
 It adds to [SPEC-frames](SPEC-frames.md), [SPEC-arrange](SPEC-arrange.md) and
-[SPEC-viewer](SPEC-viewer.md). It is the design of E12 in [docs/epics.md](docs/epics.md#e12-screens-and-flows).
+[SPEC-viewer](SPEC-viewer.md). It is the design of E12.
 
 ## Objective
 

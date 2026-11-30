@@ -1,14 +1,14 @@
 import { capsule, operation } from "@tinkered/core";
 import { z } from "zod";
 
-import { checkE8, e8Ids, epicIds, epicsText } from "./e8.server";
+import { checkE8 } from "./e8.server";
 import { framesOf, proofLogin } from "./easel.server";
 import { checkContrast, checkTokens, chooseFrames, libraryTokens } from "./frames";
 import { checkFrame } from "./instances";
 import { checkEdited, checkLive } from "./live.server";
 import { loadFrame } from "./parse.server";
-import { checkF1, checkRevs, checkTrace, partDrift, printReport, scopeLine } from "./report";
-import { configHome, epicsFile, proofOutput } from "./settings";
+import { checkF1, checkRevs, partDrift, printReport, scopeLine } from "./report";
+import { configHome, proofOutput } from "./settings";
 import { LIBRARY, PRODUCT, blocksIn, canvasIn, loginIn, tokensIn } from "./tables";
 import type { CanvasFrame, Finding, Frame, Parsed, Proof, Tokens } from "./tables";
 
@@ -104,15 +104,11 @@ export const designProofRun = operation({
   label: "designProof.run",
   depends: {
     proofLogin,
-    epicsText,
-    epicIds,
-    e8Ids,
     canvasRead,
     framesRead,
     lookChecks,
     checkE8,
     scopeLine,
-    checkTrace,
     checkF1,
     checkRevs,
     easelChecks,
@@ -126,12 +122,7 @@ export const designProofRun = operation({
 
     const login = signed.login;
     deps.output.write(`easel: ${login.server} as ${login.name}\n\n`);
-    const epics = await deps.epicsText.run();
-    if (epics.kind === "failed") return epics;
-
     const proof: Proof = {
-      epic: deps.epicIds.run({ input: epics.text }),
-      shown: new Map(),
       badgeStates: new Set(),
       revs: new Map(),
       badgeCss: "",
@@ -147,8 +138,7 @@ export const designProofRun = operation({
     const { chosen, tokens, loaded } = loads;
     const frames = chosen.frames;
     const looked = deps.lookChecks.run({ input: { proof, canvas, frames, tokens, loaded } });
-    const ids = deps.e8Ids.run({ input: epics.text });
-    const e8 = await deps.checkE8.run({ input: { canvas, login, ids } });
+    const e8 = await deps.checkE8.run({ input: { canvas, login } });
     if (e8.kind === "failed") return e8;
 
     deps.scopeLine.run({ input: { chosen, e8: e8.count } });
@@ -162,19 +152,18 @@ export const designProofRun = operation({
       ...loads.io,
       ...looked.found,
       ...e8.found,
-      ...deps.checkTrace.run({ input: proof }),
       ...deps.checkF1.run({ input: proof }),
       ...deps.checkRevs.run({ input: proof }),
       ...easel.found,
     ];
     deps.partDrift.run({ input: proof });
-    const lines = deps.printReport.run({ input: { proof, found } });
+    const lines = deps.printReport.run({ input: { found } });
     return lines === 0 ? ({ kind: "proven" } as const) : ({ kind: "findings", lines } as const);
   },
 });
 
 export const designProof = capsule({
   label: "designProof",
-  config: { output: proofOutput, home: configHome, epics: epicsFile },
+  config: { output: proofOutput, home: configHome },
   exports: { designProofRun },
 });

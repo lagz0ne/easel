@@ -2,30 +2,6 @@ import { screens } from "@/live/screens";
 
 import type { FakeEasel, FakeFrame } from "./fake-easel";
 
-export const epicsMd = `# Epics
-
-## E3: Share and look
-
-| ID  | Need          |
-| --- | ------------- |
-| S1  | Share a link  |
-| S2  | Show the look |
-
-## E4: Comment and get a change
-
-| ID  | Need            |
-| --- | --------------- |
-| N1  | Leave a comment |
-| M1  | The queue order |
-
-## E8: One look, fast
-
-| ID  | Need          |
-| --- | ------------- |
-| K1  | One look      |
-| K8  | Contrast pass |
-`;
-
 const lightTokens =
   "--e-text:#111111;--e-bg:#ffffff;--e-surface:#ffffff;--e-tint:#f5f5f5;--e-muted:#555555;--e-accent:#1d4ed8;--e-accent-bg:#eff6ff;--e-danger:#b91c1c;--e-warn:#92400e;--e-ok:#166534;--e-on-accent:#ffffff;--e-on-primary:#ffffff;--e-primary:#111111";
 

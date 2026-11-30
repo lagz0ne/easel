@@ -7,7 +7,6 @@ import { createScope } from "@tinkered/core";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { designProof } from "@/design-proof/run.server";
-import { NOT_SHOWN } from "@/design-proof/tables";
 import { liveName } from "@/live/plan";
 import { screens, takeKeys } from "@/live/screens";
 import { liveStatusHtml } from "@/live/status";
@@ -16,7 +15,7 @@ import type { LiveStatus } from "@/live/status";
 import { badLines } from "./design-proof/bad-lines";
 import { callCount, fakeEasel } from "./design-proof/fake-easel";
 import type { FakeEasel } from "./design-proof/fake-easel";
-import { badEasel, cleanEasel, epicsMd, liveFrames } from "./design-proof/fixture";
+import { badEasel, cleanEasel, liveFrames } from "./design-proof/fixture";
 
 type Cmd = typeof import("../cmds/design-proof");
 
@@ -27,13 +26,10 @@ const home = join(folder, "home");
 const nobody = join(folder, "nobody");
 const stranger = join(folder, "stranger");
 const cwd = join(folder, "repo");
-const epics = join(cwd, "docs/epics.md");
 
 mkdirSync(join(home, "easel"), { recursive: true });
 mkdirSync(join(stranger, "easel"), { recursive: true });
 mkdirSync(nobody);
-mkdirSync(join(cwd, "docs"), { recursive: true });
-writeFileSync(epics, epicsMd);
 
 const state: { now: FakeEasel } = { now: { canvases: {}, requests: [], parts: [], build: 1 } };
 const server = fakeEasel(state);
@@ -50,11 +46,11 @@ writeFileSync(join(stranger, "easel/hosts.json"), JSON.stringify(hosts(false)));
 const said: Array<string> = [];
 const output = { write: (text: string) => said.push(text) };
 
-const scopeOf = async (configHome: string, epicsPath = epics) =>
+const scopeOf = async (configHome: string) =>
   createScope({
     capsules: [
       exits({ file: process.env.TINKER_EXITS }),
-      designProof({ output, home: configHome, epics: epicsPath }),
+      designProof({ output, home: configHome }),
     ],
   }).ready;
 
@@ -155,12 +151,6 @@ test("a clean easel: each check passes, and the last line is the OK line", async
     "live: the page Live has build 7, the site serves build 7",
     "parts: each copy of a part on product shows one revision. The frames are read as a tab shows them: each linked copy has the part of the current kit version (SPEC-pieces-base, V5).",
     "",
-    "trace: 3 of 4 E3 and E4 IDs show on a state; 20 are proven elsewhere",
-    "  N1: Leave a comment",
-    "  S1: Share a link",
-    "  S2: Share a link",
-    ...Object.entries(NOT_SHOWN).map(([id, why]) => `  ${id}: (elsewhere) ${why}`),
-    "",
     "design proof: OK",
     "",
   ]);
@@ -175,7 +165,7 @@ test("an easel with faults: each rule gives its finding, and the last line count
   for (const rule of ["IO", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10"]) {
     expect(rules).toContain(rule);
   }
-  for (const rule of ["S11", "S12", "S13", "S14", "T1", "R1", "R2", "R3", "R4", "R5", "R6"]) {
+  for (const rule of ["S11", "S12", "S13", "S14", "T1", "R3", "R4", "R5", "R6"]) {
     expect(rules).toContain(rule);
   }
   for (const rule of ["K8", "V1", "V2", "V6"]) expect(rules).toContain(rule);
@@ -196,22 +186,8 @@ test("an easel with faults: each rule gives its finding, and the last line count
 
 test("an easel with faults gives the same lines as the old script, line for line", async () => {
   const proved = await runOn(badEasel(badStatus));
-  expect(proved).toEqual({ kind: "findings", lines: 101 });
+  expect(proved).toEqual({ kind: "findings", lines: 96 });
   expect(linesOf()).toEqual(badLines(origin));
-});
-
-test("the epics file comes from the scope, and a missing file stops the proof", async () => {
-  const missing = join(folder, "no-epics.md");
-  const elsewhere = await scopeOf(home, missing);
-  try {
-    state.now = cleanEasel(liveFrames(liveNames, goodStatus));
-    expect(await elsewhere.run(designProof.designProofRun)).toEqual({
-      kind: "failed",
-      said: `design proof: no file ${missing}`,
-    });
-  } finally {
-    await elsewhere.close();
-  }
 });
 
 test("no status frame on the page Live is a V1 finding", async () => {

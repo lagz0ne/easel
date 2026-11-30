@@ -48,8 +48,6 @@ export type Chosen = {
 };
 
 export type Proof = {
-  epic: Map<string, string>;
-  shown: Map<string, Array<string>>;
   badgeStates: Set<string>;
   revs: Map<string, Map<string, string>>;
   badgeCss: string;
@@ -164,29 +162,6 @@ export const COMPONENTS: Readonly<Record<string, string>> = {
   clbzalz58t: "Dock",
 };
 
-export const NOT_SHOWN: Readonly<Record<string, string>> = {
-  M1: "order of the queue: SPEC-queue, queue-lease chart",
-  M3: "what an agent gets: SPEC-queue, SPEC-mcp",
-  M4: "lease ends: SPEC-queue, queue-lease chart",
-  M5: "an agent that needs more time keeps the request: SPEC-queue, queue-lease chart",
-  M6: "a release: SPEC-queue; the viewer sees the request waiting again",
-  M7: "agent wait time: SPEC-queue",
-  M8: "scope of a change: SPEC-queue, SPEC-mcp",
-  N7: "a pin moves with its frame: SPEC-viewer",
-  F4: "time to show: SPEC-viewer live board",
-  D1: "one queue: SPEC-queue, queue-lease chart",
-  D2: "an agent that asks gets work: SPEC-queue (M7)",
-  D6: "a delivery starts an agent: SPEC-queue, queue-dispatch chart",
-  D7: "the team lead sets channels: SPEC-queue, easel channel set",
-  D8: "one outcome for each request: queue-dispatch chart",
-  D9: "the way and its cause: SPEC-queue, easel deliveries",
-  D10: "GitHub issues follow requests: SPEC-queue, queue-dispatch chart",
-  D11: "only the person starts the work of an agent: SPEC-starts, starts chart",
-  D12: "the limits of the agents: SPEC-starts, starts chart",
-  D13: "the cause of a wait or a failed start: SPEC-starts, starts chart",
-  S11: "200 frames stay smooth: tests/browser/viewer-canvas.test.tsx (p95 handler time)",
-};
-
 export const F1_STATES = [
   "waiting",
   "inwork",
@@ -204,15 +179,12 @@ export const COUNT = "cw8rv3bcji";
 
 export const BADGE = "chn7831wg0";
 
-export const CHECKS: Readonly<
-  Record<string, "badge" | "ref" | "composer" | "primaries" | "trace">
-> = {
+export const CHECKS: Readonly<Record<string, "badge" | "ref" | "composer" | "primaries">> = {
   StateBadge: "badge",
   ThreadHead: "ref",
   RequestRow: "ref",
   Composer: "composer",
   Popover: "primaries",
-  StateNote: "trace",
 };
 
 export const CONTRAST_PAIRS: ReadonlyArray<readonly [string, string]> = [

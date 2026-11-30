@@ -6,7 +6,7 @@ each round, each epic and each design review. The skill `writing-requirements`
 file is correct.
 
 Write in ASD-STE100, with the terms of [glossary.md](glossary.md). The actors are in
-[actors.md](actors.md). The epics and their requirements are in [epics.md](epics.md).
+[actors.md](actors.md).
 
 ## Contents
 
@@ -121,7 +121,7 @@ two apart.
 
 ### Epic
 
-One row in the story map of [epics.md](epics.md): ID, epic, outcome (one sentence), actors,
+One row in the story map: ID, epic, outcome (one sentence), actors,
 journeys, status, review. Then one section for the epic, with a table of its journeys.
 
 ### Journey
@@ -196,11 +196,10 @@ a proof.
 
 The loop: requirement → design → proof → review → change the requirement or the design → again.
 
-| Check  | What it proves                                                                                                                     |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Trace  | Each requirement ID shows on a state of the design, or the proof says where else it is proven. Each ID on the design is a real ID. |
-| System | Each frame uses only the components and the tokens of the canvas. Nothing is redrawn.                                              |
-| Detail | Spacing, line height, motion, shadow, grid and copy follow the rules of the design system.                                         |
+| Check  | What it proves                                                                             |
+| ------ | ------------------------------------------------------------------------------------------ |
+| System | Each frame uses only the components and the tokens of the canvas. Nothing is redrawn.      |
+| Detail | Spacing, line height, motion, shadow, grid and copy follow the rules of the design system. |
 
 - The design is on the Doop canvas [easel · Product design](https://doop.vibea.dev/c/xFJSTXA-v5),
   one page for each epic (`Work · E<n> <epic title>`). Its parts and tokens are on the library
@@ -209,7 +208,7 @@ The loop: requirement → design → proof → review → change the requirement
   [design-canvas.md](design-canvas.md).
 - The check is `bun run design:proof` (`cmds/design-proof.ts`). The design is done only when it
   prints `design proof: OK`. Each finding is one line: `<frame> <rule id> <what is there>`.
-- When a new epic gets a design, add its frames and its IDs to the proof in the same ship.
+- When a new epic gets a design, add its frames to the proof in the same ship.
 - Copy the patterns of leaders in the same field (Figma, Linear, Vercel, Liveblocks). Keep the
   design quiet.
 - Detail rules come from Emil Kowalski (emil-design-eng), the Vercel Web Interface Guidelines and

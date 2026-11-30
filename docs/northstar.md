@@ -1,7 +1,7 @@
 # North star: as designed, not only as it looks
 
 Status: accepted by the person on 2026-11-26, after two rounds of questions. It is the north star of
-epic [E13](epics.md#e13-hand-over-as-designed). The words come from [glossary.md](glossary.md). New terms are in "Words of this file".
+epic E13. The words come from [glossary.md](glossary.md). New terms are in "Words of this file".
 
 ## The problem
 
