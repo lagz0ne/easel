@@ -4,7 +4,7 @@ import { z } from "zod";
 import { queue } from "./queue";
 import { quiet, spanBody } from "./records";
 import type { Telemetry } from "./records";
-import { firstSendMark, firstSendMaxMs } from "./settings";
+import { firstSendMark, firstSendMaxMs, tabErrorSource } from "./settings";
 
 const documentTiming = z.object({
   fetchStart: z.number(),
@@ -162,8 +162,15 @@ export const pageLoadSpans = operation({
 
 export const pageLoad = resource({
   label: "telemetry.pageLoad",
-  depends: { queue, mark: firstSendMark, maxMs: firstSendMaxMs, pageLoadSpans, spanBody },
-  factory: ({ queue, mark, maxMs, pageLoadSpans, spanBody }, ctx) => {
+  depends: {
+    queue,
+    mark: firstSendMark,
+    maxMs: firstSendMaxMs,
+    source: tabErrorSource,
+    pageLoadSpans,
+    spanBody,
+  },
+  factory: ({ queue, mark, maxMs, source, pageLoadSpans, spanBody }, ctx) => {
     if (!("PerformanceNavigationTiming" in globalThis)) return;
     const timing = globalThis.performance;
     const page = timing
@@ -198,6 +205,14 @@ export const pageLoad = resource({
         }
         queue.publishQueued();
       },
+      leave(type: string) {
+        const stillShown =
+          type === "visibilitychange" && globalThis.document.visibilityState === "visible";
+        if (stillShown) return;
+
+        owned.send();
+        void queue.flush();
+      },
       later() {
         if (globalThis.requestIdleCallback) {
           globalThis.requestIdleCallback(() => owned.send(), { timeout: 1000 });
@@ -213,6 +228,9 @@ export const pageLoad = resource({
       stop.signal.addEventListener("abort", () => watch.disconnect());
       void ctx.clock.sleep(maxMs).then(() => owned.later());
     } else owned.later();
+    for (const type of ["visibilitychange", "pagehide"] as const) {
+      source?.addEventListener(type, () => owned.leave(type), { signal: stop.signal });
+    }
     ctx.defer(() => stop.abort());
 
     return owned;
