@@ -25,7 +25,7 @@ afterEach(async () => {
 
 const root = join(import.meta.dirname, "..");
 
-test("a stage frame answers each call with its recorded replies in order, then the example, else never", async () => {
+test("a stage frame answers each call with its recorded replies in order, then the decision of the stage, then the example, else never", async () => {
   const answer = {
     replies: {
       "browser.start": [
@@ -38,7 +38,11 @@ test("a stage frame answers each call with its recorded replies in order, then t
     "browser.start": { ok: true as const, value: { kind: "slow" } },
     "users.me": { ok: true as const, value: { name: "ann" } },
   };
-  const reply = scope.run(stageReplies, { input: { answer, examples } });
+  const picked = { ok: true as const, value: { kind: "picked" } };
+  const wait = (address: string) => (address === "login.start" ? Promise.resolve(picked) : null);
+  const reply = scope.run(stageReplies, { input: { answer, examples, wait } });
+
+  expect(await reply("login.start")).toEqual(picked);
 
   expect(await reply("browser.start")).toEqual({ ok: true, value: { kind: "code", code: "AB12" } });
   expect(await reply("browser.start")).toEqual({ ok: false, kind: "link", payload: null });
@@ -62,6 +66,8 @@ test("the module of a screen is named by the hash of its code, and the same code
   expect(made).toMatchObject({ cell: { name: "signInStep" }, scope: null });
   expect(made.view.endsWith("src/home/home.tsx")).toBe(true);
   expect(made.actions.length).toBeGreaterThan(0);
+  expect(Object.keys(made.examples).length).toBeGreaterThan(0);
+  expect(Object.keys(made.choices)).toEqual(expect.arrayContaining(Object.keys(made.examples)));
 
   const one = await scope.run(bundleScreen, { input: { root, screen, entry: made } });
   if (one.kind !== "built") throw new Error(one.logs);

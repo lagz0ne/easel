@@ -6,7 +6,8 @@ import { page } from "vite-plus/test/browser/context";
 import { z } from "zod";
 
 import { stageMount } from "@/stage/frame";
-import { stageDataId, stageShownMark } from "@/stage/reply";
+import { stageDataId, stageMark, stagePost, stageShownMark } from "@/stage/reply";
+import type { StagePost } from "@/stage/reply";
 
 const tool = await createScope({ capsules: [exits({ store: localStorage })] }).ready;
 
@@ -81,4 +82,47 @@ test("a stage frame starts at its value, and a click gets the recorded reply fir
 
   await page.getByRole("button", { name: "Go" }).click();
   await expect.element(page.getByRole("status")).toHaveTextContent("example");
+});
+
+test("a click on a call with no recorded reply waits for the decision of the stage: the frame tells the call and its answer kinds, a pick gives the reply of that kind, and the new state goes to the stage", async () => {
+  const host = hostWith(JSON.stringify({ value: { kind: "waiting" }, replies: {} }));
+  const choices = {
+    "fixture.stageGo": [
+      { kind: "started", reply: { ok: true as const, value: { kind: "code" } } },
+      { kind: "slow", reply: { ok: true as const, value: { kind: "slow" } } },
+    ],
+  };
+  const heard: StagePost[] = [];
+  const hear = (event: MessageEvent) => {
+    const post = stagePost.safeParse(event.data);
+    if (post.success) heard.push(post.data);
+  };
+  addEventListener("message", hear);
+  onTestFinished(() => removeEventListener("message", hear));
+
+  const input = {
+    page: document,
+    host,
+    View: Screen,
+    cell: step,
+    actions: [go],
+    examples,
+    choices,
+    to: window,
+  };
+  expect(await tool.run(stageMount, { input })).toEqual({ kind: "shown" });
+
+  await page.getByRole("button", { name: "Go" }).click();
+  await expect.poll(() => heard.find((post) => post.kind === "waits")).toBeDefined();
+  const waits = heard.find((post) => post.kind === "waits");
+  if (waits?.kind !== "waits") throw new Error("no waits");
+  const [wait] = waits.calls;
+  expect(wait).toMatchObject({ call: "fixture.stageGo", kinds: ["started", "slow"] });
+  if (!wait) throw new Error("no wait");
+
+  postMessage({ easel: stageMark, kind: "answer", id: wait.id, answer: "nothing" }, "*");
+  postMessage({ easel: stageMark, kind: "answer", id: wait.id, answer: "started" }, "*");
+  await expect.element(page.getByRole("status")).toHaveTextContent("code");
+  await expect.poll(() => heard).toContainEqual({ easel: stageMark, kind: "state", state: "code" });
+  expect(heard).toContainEqual({ easel: stageMark, kind: "waits", calls: [] });
 });
