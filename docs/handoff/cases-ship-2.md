@@ -25,7 +25,6 @@ One click changes a case group between spread and stack. In stack, the section `
 
 - The model leaves out 4 rules of the code. The reviewer listed them: the clicked case wins (cases.ts:98), the load order of the first case (switches.ts:186), the clicks out of the group (draft.ts:261), and pickBoard (switches.ts:238). Gap 2 does not show: caseGroups and openPicks read the same sections and frames.
 - caseFirstAxes ignores the board fixture. draft.ts:296 is stricter than the model, and safe.
-- The dirty `tinker.graph` in the checkout has format 1, and no mission owns it.
 
 ## Traps
 
