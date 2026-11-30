@@ -54,7 +54,7 @@ first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`,
 ## Touching
 
 - `tasks/fast-open.md`
-- T9: `tinker/components/telemetry/{settings,observer,index}.ts` (the tag `childSpanMs`), `cmds/browser.tsx` (its value), `tests/telemetry-child-spans.test.ts` (new)
+- T9: `tinker/components/telemetry/{settings,observer,index}.ts` (the tag `childSpanMs`), `cmds/browser.tsx` (its value), `tests/telemetry-child-spans.test.ts` (new); T9b: `tinker/components/telemetry/observer.ts` (`laterSpans`), `tests/telemetry-idle.test.ts` (new)
 - T8: `src/routes.tsx` (the pending options of the routes `/c/$canvas` and `/s/$link`), `tests/browser/canvas-opening.test.tsx` (new)
 - T6: `src/speed/steps.server.ts`, `cmds/speed.ts`, `tests/speed-run.test.ts`, `tinker.graph` and
   `tinker.effects` (the lines `speed.*` only)
@@ -185,8 +185,13 @@ the picture key with the lead of dark look B (eae12f93) before T1.
       telemetry `export` 140 ms (124-236): the tab exports each span, about 1000 for each open, most of
       them quick pure steps of `src/viewer/follow.ts`. T9a: the tab leaves out a child span under
       `childSpanMs` (20 ms) that did not fail; it keeps each entry span, each slow span and each failed
-      span. Prior art: tail sampling of OpenTelemetry (keep errors and slow spans). T9b, if still
-      needed: build `requestStates` once (about 30 ms more), run the first tick after the paint (79 ms).
+      span. Prior art: tail sampling of OpenTelemetry (keep errors and slow spans). T9b (the person,
+      2026-11-30: "move our telemetry off the hot path like pino, and use beacon"): the tab only keeps
+      each span in the task that ends it, and writes the records in an idle turn
+      (`requestIdleCallback`, at most 1 s), as pino writes in a worker. On `visibilitychange` to
+      hidden or `pagehide`, it sends the queue at once with a `keepalive` fetch, the mechanism of
+      `sendBeacon` (web.dev, Page Lifecycle). Tinker core needs no change: a span costs it about
+      0.2 us. T9c, if still needed: build `requestStates` once, run the first tick after the paint.
       Check: `tests/telemetry-child-spans.test.ts` red then green; live: 5 cold opens, the busy time.
 - [ ] T10 Smaller JS (after T9): the menu of `@base-ui/react` on its first open (41 KB gzip), split
       the code by route (28 KB), `zod` schemas at import 46 ms. Evidence: `~/work/tmp/2026-11-30-fast-open-verify/bundle/report.json`.

@@ -70,42 +70,47 @@ export const spanLeftOut = operation({
   },
 });
 
-export const observer = resource({
-  label: "telemetry.observer",
+export const laterSpans = resource({
+  label: "telemetry.laterSpans",
   depends: {
     queue,
     service: telemetryService,
     side: telemetrySide,
-    level: logLevel,
-    history: spanHistory,
     show: logConsole,
     showSpans: consoleSpans,
-    encodeValue,
     spanBody,
     interactionLine,
-    leftOut: spanLeftOut,
+    source: tabErrorSource,
   },
-  factory: (
-    {
-      queue,
-      service,
-      side,
-      level,
-      history,
-      show,
-      showSpans,
-      encodeValue,
-      spanBody,
-      interactionLine,
-      leftOut,
-    },
-    ctx,
-  ): Observe.Config => {
-    return {
-      history,
-      level,
-      export(span) {
-        if (leftOut.run({ input: span, ns: quiet })) return;
+  factory: ({ queue, service, side, show, showSpans, spanBody, interactionLine, source }, ctx) => {
+    const stop = new AbortController();
+    let spans: Observe.Span[] = [];
+    let waiting = false;
+
+    const owned = {
+      add(span: Observe.Span) {
+        spans.push(span);
+        if (waiting) return;
+
+        waiting = true;
+        if (globalThis.requestIdleCallback) {
+          globalThis.requestIdleCallback(() => owned.drain(), { timeout: 1000 });
+        } else void ctx.clock.sleep(0).then(() => owned.drain());
+      },
+      drain() {
+        waiting = false;
+        const taken = spans;
+        spans = [];
+        for (const span of taken) owned.write(span);
+        if (taken.length) queue.publishQueued();
+      },
+      leave() {
+        if (globalThis.document?.visibilityState === "visible") return;
+
+        owned.drain();
+        void queue.flush();
+      },
+      write(span: Observe.Span) {
         queue.addSpan(side, spanBody.run({ input: { span, encoded: false }, ns: quiet }));
 
         const record: Telemetry.Log = {
@@ -126,7 +131,53 @@ export const observer = resource({
           ns: quiet,
         });
         if (line) queue.addLog(side, line);
+      },
+    };
 
+    for (const type of ["visibilitychange", "pagehide"] as const) {
+      source?.addEventListener(type, () => owned.leave(), { signal: stop.signal });
+    }
+    ctx.defer(() => {
+      stop.abort();
+      owned.drain();
+    });
+
+    return owned;
+  },
+});
+
+export const observer = resource({
+  label: "telemetry.observer",
+  depends: {
+    queue,
+    service: telemetryService,
+    side: telemetrySide,
+    level: logLevel,
+    history: spanHistory,
+    show: logConsole,
+    encodeValue,
+    leftOut: spanLeftOut,
+    later: laterSpans,
+  },
+  factory: ({
+    queue,
+    service,
+    side,
+    level,
+    history,
+    show,
+    encodeValue,
+    leftOut,
+    later,
+  }): Observe.Config => {
+    return {
+      history,
+      level,
+      export(span) {
+        if (leftOut.run({ input: span, ns: quiet })) return;
+        if (side === "browser") return later.add(span);
+
+        later.write(span);
         queue.publishQueued();
       },
       log(entry) {
