@@ -19,6 +19,7 @@ const newConnection = {
   responseStart: 186,
   responseEnd: 188,
   domContentLoadedEventEnd: 380,
+  loadEventEnd: 0,
   nextHopProtocol: "h2",
   transferSize: 991,
   type: "navigate",
@@ -124,7 +125,7 @@ test("a page load gives one trace that a flame chart draws: the load, then the d
   expect(spans.find((span) => span.name === "page.app")).toMatchObject({ start: origin + 380 });
 });
 
-test("a page on an open connection and with no open mark leaves out the dns, connect and tls, and ends at the moment of the send", async () => {
+test("a page on an open connection and with no open mark, such as the sign-in page, leaves out the dns, connect and tls, and ends at its load event", async () => {
   const spans = await spansOf({
     ...openedPage,
     openAt: undefined,
@@ -137,6 +138,7 @@ test("a page on an open connection and with no open mark leaves out the dns, con
       secureConnectionStart: 0,
       connectEnd: 2,
       requestStart: 3,
+      loadEventEnd: 900,
     },
   });
   const [load] = spans;
@@ -149,7 +151,7 @@ test("a page on an open connection and with no open mark leaves out the dns, con
     "page.parse",
     "page.app",
   ]);
-  expect(load?.end).toBe(origin + 1300);
+  expect(load?.end).toBe(origin + 900);
   expect(load?.attributes.opened).toBe(false);
   expect(load?.events).toEqual([]);
 });

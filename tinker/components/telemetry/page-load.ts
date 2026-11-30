@@ -17,6 +17,7 @@ const documentTiming = z.object({
   responseStart: z.number(),
   responseEnd: z.number(),
   domContentLoadedEventEnd: z.number(),
+  loadEventEnd: z.number(),
   nextHopProtocol: z.string(),
   transferSize: z.number(),
   type: z.string(),
@@ -58,7 +59,7 @@ export const pageLoadSpans = operation({
   input: pageTiming,
   run: (_, { input }): Telemetry.SpanFields[] => {
     const { origin, page, mark, openAt } = input;
-    const end = openAt ?? input.endAt;
+    const end = openAt ?? (page.loadEventEnd || input.endAt);
     const at = {
       domainLookupStart: page.domainLookupStart,
       domainLookupEnd: page.domainLookupEnd,
