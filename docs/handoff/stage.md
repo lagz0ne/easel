@@ -20,6 +20,10 @@ roles. easel checks that code and shows it on a stage layer of a canvas.
   reads only its own rows; a frame asks for its answer only in view; 12 frames in view draw live
   at scale 0.4, the others show a card. Browser test `tests/browser/stage-layer.test.tsx` (68ad98f,
   live build 530).
+- T4: the stage app of easel, `src/ia/` and `cmds/stage.ts`; the canvas `easel-ia` (4755234). Forms in
+  frames (d354ebb), frames fit a narrow window (a02aa0f), the 24 frames last in view keep their
+  document (6b97b6b). W6 proven live on build 555.
+- T4b: a click shows the decision (SPEC decision 28, deb4310, live build 555).
 
 ## In flight
 
@@ -27,8 +31,9 @@ In the ledger: `mission ledger easel/stage --verify`. Nothing open in code.
 
 ## Next steps
 
-1. T4: `src/ia/` and `cmds/stage.ts`. The home page `/` has no cell: the runner needs a cell for
-   each screen now (`stage/no-cell`). Decide a cell for it, or a screen with no cell.
+1. T5: verify each success check, get `proven` from a reviewer subagent, then report.
+2. Open: a frame with no cell (the home screen) shows no decision; Approve and Deny use the
+   replies of the world.
 
 ## Waiting on the human
 
@@ -50,6 +55,14 @@ In the ledger: `mission ledger easel/stage --verify`. Nothing open in code.
 - The ship formatter can split a short `for` or `if` body onto its own line, then lint asks for
   braces. Write braces from the start.
 - A sandboxed stage iframe has an opaque origin: `/api/fonts` may need CORS for it (open).
+- Start JS has a budget (`speed.json` startJs, 237 KB on 2026-11-30). Measure it on a build of a
+  clean copy before a ship that adds client code. A lazy chunk of the stage layer made a chunk
+  cycle with the rolldown runtime (35bfa16): the page did not boot. Run the smoke before such a
+  ship.
+- An offload check run does not bring `tinker.graph` back unless you give `--pull tinker.graph`.
+  6b97b6b shipped with no graph lines and made main red (#35).
+- After `ship.sh -p`, the index can keep the staged graph lines. Check `git diff --cached`
+  before the next `git apply --cached --check`.
 
 ## Start here
 

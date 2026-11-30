@@ -86,9 +86,13 @@ the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
 - [x] T3 · The stage layer: a view of the canvas that draws the stage frames, and takes the
       delta live. Check: the browser test of
       the load counts; `bun run smoke`. Done: 68ad98f (live build 530).
-- [ ] T4 · The stage app of easel: `First visit`, its world and roles. Check: the live put to
-      `easel-ia`, two times, with `agent-browser`.
-- [ ] T4b · A click shows the decision (SPEC decision 28): the frame stops at a call, the stage
+- [x] T4 · The stage app of easel: `First visit`, its world and roles. Check: the live put to
+      `easel-ia`, two times, with `agent-browser`. Done: 4755234, d354ebb, a02aa0f, 6b97b6b (live build
+      555). W6 live: one world change gave "1 set, 0 dropped, 0 modules, 991 B", and of 9 live frames
+      only `owner.home.shown` loaded again.
+- [x] T4b · A click shows the decision (SPEC decision 28): the frame stops at a call, the stage
       shows its answers, a pick moves the cell, and the stage marks the frame of the new state.
-      Check: the browser test of decision 28; a look with `agent-browser` on `easel-ia`.
+      Check: the browser test of decision 28; a look with `agent-browser` on `easel-ia`. Done:
+      deb4310 (live build 555, gates green). Reverted twice before: 1c3dd58 (start JS over budget),
+      35bfa16 (a lazy chunk with a cycle; the page did not boot).
 - [ ] T5 · Verify and report.
