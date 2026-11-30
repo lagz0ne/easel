@@ -6,7 +6,7 @@ import { abortReasons } from "~/components/errors";
 
 import { consoleOutput } from "./console";
 import { exportHealth } from "./health";
-import { telemetryRoute } from "./ingest.server";
+import { telemetryBatchIn } from "./ingest.server";
 import { workerThreads } from "./modules.server";
 import { encodeValue, quiet } from "./records";
 import type { Telemetry } from "./records";
@@ -412,8 +412,11 @@ export const threadIngest = resource({
   }),
 });
 
-export const threadRoute = operation({
-  ...telemetryRoute,
-  label: "telemetry.threadRoute",
-  depends: { ...telemetryRoute.depends, sink: threadIngest },
+export const ringSink = operation({
+  label: "telemetry.ringSink",
+  input: telemetryBatchIn,
+  depends: { sink: threadIngest },
+  run: ({ sink }, { input }) => {
+    sink.ingest(input);
+  },
 });

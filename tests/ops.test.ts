@@ -7,10 +7,13 @@ import { join } from "node:path";
 import { bunSqlite } from "@tinkered/bun/sqlite";
 import { exits } from "@tinkered/cli/test";
 import { capsule, createScope, operation } from "@tinkered/core";
-import type { Capsule, Scope } from "@tinkered/core";
+import type { Capsule, Operation, Scope } from "@tinkered/core";
 import { makeTestClock, memory } from "@tinkered/core/testing";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { z } from "zod";
+
+import { telemetryBatchIn } from "~/components/telemetry/ingest.server";
+import type { Telemetry } from "~/components/telemetry/records";
 
 import { access } from "@/access";
 import { owner, user } from "@/access/guards.server";
@@ -32,7 +35,7 @@ import {
 import { observePanics, panic } from "@/ops/panic.server";
 import { claim, counters, fixerLease, readiness } from "@/ops/registry";
 import { opsDefaults } from "@/ops/settings";
-import { normalize, sight, sightBatch } from "@/ops/sink.server";
+import { normalize, opsTabSink, sight, sightBatch } from "@/ops/sink.server";
 import type { Sighting } from "@/ops/sink.server";
 import { release } from "@/release";
 
@@ -67,6 +70,7 @@ type Boot = {
   clock?: ReturnType<typeof makeTestClock>;
   caps?: { groups: number; retired: number };
   minFree?: number;
+  next?: Operation.Handle<void, Telemetry.Batch>;
   extra?: readonly Capsule.Installable[];
 };
 
@@ -76,6 +80,7 @@ function configOf(options: Boot) {
     database: options.database ?? file,
     caps: options.caps ?? { groups: 1000, retired: 10_000 },
     minFree: options.minFree ?? 100 * 1024 * 1024,
+    ...(options.next ? { next: options.next } : {}),
   };
 
   return { file, config };
@@ -473,6 +478,34 @@ test("a tab's batch: an error span and an error log are browser groups; ok, refu
   expect((await srv.status()).errors).toMatchObject({ open: 3, unconfirmed: 3 });
   expect(await srv.list({ side: "server" })).toEqual([]);
 });
+
+test("the tab sink gives each batch to the next sink, and an error log in it becomes a browser group", async () => {
+  const given: string[] = [];
+  const next = operation({
+    label: "test.nextSink",
+    input: telemetryBatchIn,
+    run: (_, { input }) => {
+      given.push(...input.logs.map((log) => log.msg));
+    },
+  });
+  const srv = await boot({ next });
+  const log = {
+    time: t0,
+    level: 50,
+    msg: "chunk failed to load",
+    service: "tab",
+    side: "browser" as const,
+  };
+
+  await srv.server.run(opsTabSink, { input: { traces: [], logs: [log] } });
+
+  expect(given).toEqual(["chunk failed to load"]);
+  await expect
+    .poll(async () => (await srv.list({ side: "browser" })).map((g) => g.message), {
+      timeout: 10_000,
+    })
+    .toEqual(["chunk failed to load"]);
+}, 10_000);
 
 test("OwnerResolves: resolve answers notLive before the build is live, failing once seen on it, else resolved (judged rule 7)", async () => {
   const srv = await boot({ build: 5 });

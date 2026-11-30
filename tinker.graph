@@ -878,6 +878,7 @@ ops.sightSpan exits{value} faults{} reads{} writes{} calls{ops.sight} uses{}
 ops.sightings exits{value} faults{} reads{} writes{} calls{} uses{ops.store}
 ops.stampFixer exits{value} faults{} reads{} writes{} calls{ops.writeChange} uses{ops.store}
 ops.status.do exits{value} faults{} reads{} writes{} calls{ops.fixerState,ops.runChecks,ops.runCounters,ops.sightings,release.version} uses{ops.store}
+ops.tabSink exits{value} faults{?} reads{} writes{} calls{ops.sightBatch,slot:ops.next} uses{}
 ops.writeChange exits{value} faults{} reads{} writes{} calls{} uses{?,ops.store}
 page.create.do exits{created,full,gone,taken} faults{} reads{} writes{} calls{frames.showPages,frames.writeNewPage} uses{?}
 page.delete.do exits{deleted,gone,last,notEmpty} faults{} reads{} writes{} calls{frames.dropPageRow,frames.showPages} uses{?}
@@ -1444,6 +1445,7 @@ hook accessDoor#close reads{} writes{} runs{} wraps{} uses{accessDoor.state}
 hook accessDoor#start reads{} writes{} runs{} wraps{} uses{accessDoor.closeEnded,accessDoor.state}
 hook accessServer#start reads{} writes{} runs{access.checkFile,access.checkMode,access.load} wraps{} uses{}
 hook dispatchServer#start reads{} writes{} runs{queue.makeDispatchTables,queue.makeStartTables} wraps{} uses{queue.dispatcher}
+hook frame.controlValues#start reads{?} writes{?} runs{} wraps{} uses{}
 hook framesServer#start reads{} writes{} runs{frames.load} wraps{} uses{}
 hook homeServer#start reads{} writes{} runs{} wraps{} uses{home.codesFeed,home.feed}
 hook opsServer#close reads{} writes{} runs{ops.flushStore} wraps{} uses{ops.registry}

@@ -3,7 +3,7 @@ import { capsule } from "@tinkered/core";
 import { routes } from "~/components/requests/index.server";
 
 import { consoleOutput } from "./console";
-import { telemetryOrigin, telemetryRoute } from "./ingest.server";
+import { browserSink, telemetryOrigin, telemetryRoute, telemetrySink } from "./ingest.server";
 import { queueSend, queueSink } from "./observer";
 import { quiet } from "./records";
 import {
@@ -16,7 +16,7 @@ import {
   telemetrySide,
   tracesUrl,
 } from "./settings";
-import { telemetryWorker, threadRoute, threadSink } from "./thread.server";
+import { ringSink, telemetryWorker, threadSink } from "./thread.server";
 
 export type { Telemetry } from "./records";
 export { exportHealth } from "./health";
@@ -39,16 +39,22 @@ export const telemetry = {
   server: capsule({
     label: "telemetry",
     config: { ...sends, ...records },
-    tags: [telemetrySide("server"), routes.ns({ op: telemetryRoute, ns: quiet })],
-    exports: { route: telemetryRoute },
+    tags: [telemetrySide("server")],
+    exports: { browser: browserSink },
     hooks: queueSink,
   }),
   thread: capsule({
     label: "telemetry",
     config: { ...sends, ...records, worker: telemetryWorker.required },
-    tags: [telemetrySide("server"), routes.ns({ op: threadRoute, ns: quiet })],
-    exports: { route: threadRoute },
+    tags: [telemetrySide("server")],
+    exports: { ring: ringSink },
     hooks: threadSink,
+  }),
+  tabs: capsule({
+    label: "telemetry.tabs",
+    config: { origin: telemetryOrigin, sink: telemetrySink.required },
+    tags: [routes.ns({ op: telemetryRoute, ns: quiet })],
+    exports: { route: telemetryRoute },
   }),
   worker: capsule({
     label: "telemetry",

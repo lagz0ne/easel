@@ -1,4 +1,4 @@
-import { operation, resource, tag } from "@tinkered/core";
+import { operation, resource, tag, type Operation } from "@tinkered/core";
 import { z } from "zod";
 
 import type { Errors } from "~/components/errors";
@@ -81,6 +81,23 @@ export const telemetryBody = resource({
   },
 });
 
+export const telemetryBatchIn = z.custom<Telemetry.Batch>(
+  (raw) => typeof raw === "object" && raw !== null,
+);
+
+export const browserSink = operation({
+  label: "telemetry.browserSink",
+  input: telemetryBatchIn,
+  depends: { sink: browserIngest },
+  run: ({ sink }, { input }) => {
+    sink.ingest(input);
+  },
+});
+
+export const telemetrySink = tag<Operation.Handle<void | Promise<void>, Telemetry.Batch>>({
+  label: "telemetry.sink",
+});
+
 const previewOrigin = /^http:(\/\/[^/:]+\.preview\.tini\.works)$/;
 
 export const telemetryRoute = operation({
@@ -91,7 +108,7 @@ export const telemetryRoute = operation({
     stop: requestStop.required,
     origin: telemetryOrigin,
     body: telemetryBody,
-    sink: browserIngest,
+    sink: telemetrySink,
   },
   run: async ({ request, stop, origin, body, sink }, ctx) => {
     const raise: Errors.Raise = ctx.raise;
@@ -109,7 +126,7 @@ export const telemetryRoute = operation({
     if (typeof batch === "number") return new Response(null, { status: batch });
     if (stop.aborted || ctx.signal.aborted) return raise("Cancelled", {});
 
-    sink.ingest(batch);
+    await sink.run({ input: batch });
     return new Response(null, { status: 202, headers: { "Cache-Control": "no-store" } });
   },
 });

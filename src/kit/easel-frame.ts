@@ -1,4 +1,5 @@
 import {
+  capsule,
   type Capsule,
   createScope,
   type Data,
@@ -397,6 +398,31 @@ const mountPane = (app: MountApp, place: PanePlace) => {
   hello();
 };
 
+const valueCells = tag<readonly Data.Cell<unknown>[]>({ label: "frame.valueCells" });
+
+const valueChanges = tag<EventTarget>({ label: "frame.valueChanges" });
+
+const watchedValues = {
+  role: "state",
+  explain: "Watches the value cells of the controls",
+} as const;
+
+const controlValues = capsule({
+  label: "frame.controlValues",
+  config: { cells: valueCells.required, changes: valueChanges.required },
+  hooks: {
+    async start({ config, load, closing, next }) {
+      for (const cell of config.cells) {
+        const stop = load(cell, watchedValues).watch(() =>
+          config.changes.dispatchEvent(new Event("change")),
+        );
+        closing.addEventListener("abort", stop, { once: true });
+      }
+      await next();
+    },
+  },
+});
+
 export const mount = (app: MountApp) => {
   const pane = paneShape.safeParse(document.getElementById("easel-pane")?.textContent);
   if (pane.success) return mountPane(app, pane.data.place);
@@ -413,7 +439,8 @@ export const mount = (app: MountApp) => {
     z.record(z.string(), z.unknown()).catch({}).parse(fieldOf(app.frame, "config")),
   );
   const shownControls = controlsOf(controls);
-  let watching: Array<() => void> = [];
+  const cells = Object.values(controls).flatMap((c) => (c.value ? [c.value] : []));
+  const changes = new EventTarget();
   let started = false;
   const places = app.part ? panePlace.options.filter((one) => app.panes?.[one]) : [];
   const links = new Map<PanePlace, AbortController>();
@@ -433,11 +460,10 @@ export const mount = (app: MountApp) => {
     port?.postMessage({ easel: "values", values });
   };
 
+  changes.addEventListener("change", told);
+
   const watch = (live: boolean) => {
-    for (const end of watching) end();
     started = live;
-    const cells = live ? Object.values(controls).flatMap((c) => (c.value ? [c.value] : [])) : [];
-    watching = cells.map((cell) => scope.controller(cell).watch(told));
     if (live && shownControls.length) told();
   };
 
@@ -487,6 +513,7 @@ export const mount = (app: MountApp) => {
     const own = app.frame ? [app.frame(axes.config)] : [];
     const served =
       serve && app.part ? [...app.part.serve(), portServer({ services: app.part.services })] : [];
+    const watched = serve ? [controlValues({ cells, changes })] : [];
 
     const next = createScope({
       capsules: [
@@ -495,6 +522,7 @@ export const mount = (app: MountApp) => {
         ui(),
         ...own,
         ...served,
+        ...watched,
       ],
     });
     made.scope = next;

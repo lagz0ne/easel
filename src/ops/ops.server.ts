@@ -6,7 +6,6 @@ import { capsule, operation, resource, tag } from "@tinkered/core";
 import type { Scope } from "@tinkered/core";
 import { z } from "zod";
 
-import { routes } from "~/components/requests/index.server";
 import { quiet } from "~/components/telemetry/records";
 
 import { caller } from "@/access/guards.server";
@@ -17,7 +16,7 @@ import type { Check } from "./contract";
 import { claim, counters, fixerLease, readiness } from "./registry";
 import type { CountersEntry, LeaseEntry, ReadinessEntry } from "./registry";
 import { buildCap, checkDeadline, messageCap, sampleCap, silentAfter } from "./settings";
-import { opsObserver, opsTelemetryRoute, opsThreadRoute } from "./sink.server";
+import { opsNext, opsObserver, opsTabSink } from "./sink.server";
 import { caps, flushStore, opsFlusher, opsStore, saveGroup, stampFixer } from "./store.server";
 
 type Registry = {
@@ -323,14 +322,13 @@ export const opsServer = capsule({
     messageCap,
     sampleCap,
     buildCap,
+    next: opsNext,
   },
   tags: [
     readiness({ name: "database", op: databaseCheck }),
     readiness({ name: "disk", op: diskCheck }),
-    routes.ns({ op: opsTelemetryRoute, ns: quiet }),
-    routes.ns({ op: opsThreadRoute, ns: quiet }),
   ],
-  exports: { ready, resolveError, handOff, claim },
+  exports: { ready, resolveError, handOff, claim, tabSink: opsTabSink },
   hooks: {
     async start({ config, load, session, next, tap }) {
       await load(opsStore, setup);

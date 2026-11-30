@@ -29,7 +29,9 @@ const server = createScope({ capsules: [exits({ file: process.env.TINKER_EXITS }
 let seed: Record<string, string> = {};
 
 beforeAll(async () => {
-  seed = await server.run(lookValues, { input: await server.run(seedLook) });
+  const look = await server.run(seedLook);
+  expect(look.$schema).toBe("https://www.designtokens.org/schemas/2025.10/format.json");
+  seed = await server.run(lookValues, { input: look });
 });
 
 afterAll(() => server.close());

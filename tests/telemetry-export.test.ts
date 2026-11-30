@@ -48,6 +48,7 @@ async function server(
     version: options.version,
     resource: options.resource,
   });
+  const tabs = telemetry.tabs({ sink: sink.browser });
   const scope = createScope({
     clock,
     tags: [
@@ -66,7 +67,8 @@ async function server(
     capsules: [
       exits({ file: process.env.TINKER_EXITS }),
       sink,
-      routes({ stop: stop.signal, table: { "POST /api/telemetry": sink.route } }),
+      tabs,
+      routes({ stop: stop.signal, table: { "POST /api/telemetry": tabs.route } }),
     ],
   });
   onTestFinished(async () => {

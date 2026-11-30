@@ -45,7 +45,6 @@ import { mcpFetch } from "@/mcp/server";
 import { ops } from "@/ops";
 import { opsOwnerOps, opsServer, opsUserOps, ready } from "@/ops/ops.server";
 import { observePanics } from "@/ops/panic.server";
-import { opsTelemetryRoute, opsThreadRoute } from "@/ops/sink.server";
 import { parts } from "@/parts";
 import { partsOps, partsServer } from "@/parts/ops.server";
 import { queue } from "@/queue";
@@ -89,18 +88,16 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
     console: stdout,
     origin,
   };
-  const { sink, tabs } =
-    env.NODE_ENV === "production"
-      ? {
-          sink: telemetry.thread({
-            ...sends,
-            worker: new URL("./telemetry-worker.js", import.meta.url),
-          }),
-          tabs: opsThreadRoute,
-        }
-      : { sink: telemetry.server(sends), tabs: opsTelemetryRoute };
-
   const auth = accessEnv.parse(env);
+  const sink =
+    env.NODE_ENV === "production"
+      ? telemetry.thread({ ...sends, worker: new URL("./telemetry-worker.js", import.meta.url) })
+      : telemetry.server(sends);
+  const opsSide = opsServer({
+    database: auth.file,
+    next: "ring" in sink ? sink.ring : sink.browser,
+  });
+  const tabs = telemetry.tabs({ origin, sink: opsSide.tabSink });
   const site = { mode: auth.mode, project: homeEnv.parse(env).project };
   const pages = await sitePagesOf.parseAsync({ built: files, site });
   const set = { ...defaults, ...env };
@@ -168,7 +165,7 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
       "GET /api/version": release.version,
       "GET /install.sh": release.install,
       "GET /api/ready": ready,
-      "POST /api/telemetry": tabs,
+      "POST /api/telemetry": tabs.route,
       "GET /api/pictures/{canvas}/{id}/{version}": pictureRoute,
       "GET /api/images/{canvas}/{sha}": imageRoute,
       "GET /api/runtime/{kit}/{sha}/{file}": runtimeRoute,
@@ -203,6 +200,7 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
         stdout,
       }),
       sink,
+      tabs,
       bunSqlite({ file: auth.file }),
       accessServer({
         mode: auth.mode,
@@ -243,7 +241,7 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
         origin: auth.origin,
         client: clientEntry,
       }),
-      opsServer({ database: auth.file }),
+      opsSide,
       ops.user({ implement: opsUserOps, onStart: [user] }),
       ops.owner({ implement: opsOwnerOps, onStart: [user, owner] }),
       greet.api({ implement: greetOps }),

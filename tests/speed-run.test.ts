@@ -57,7 +57,7 @@ const scopeOf = (budgetTests: string[]) =>
         env: process.env,
         runs: 1,
         panRuns: 1,
-        panMs: 50,
+        panMs: 200,
         settleMs: 0,
         budgetTests,
       }),

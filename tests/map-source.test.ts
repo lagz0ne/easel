@@ -45,6 +45,7 @@ test("each finding of a map gets the file and the line that a person must change
     input: { root, findings, checked, designed },
   });
 
+  expect(placed.map((each) => each.rule)).toEqual(findings.map((each) => each.rule));
   expect(new Set(placed.map((each) => each.rule))).toEqual(
     new Set(["map/gone", "map/state", "map/answer"]),
   );

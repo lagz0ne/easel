@@ -23,12 +23,17 @@ const sends = {
 };
 
 const sinks = {
-  server: () => telemetry.server(sends),
-  thread: () =>
-    telemetry.thread({
+  server: () => {
+    const side = telemetry.server(sends);
+    return [side, telemetry.tabs({ sink: side.browser })] as const;
+  },
+  thread: () => {
+    const side = telemetry.thread({
       ...sends,
       worker: new URL("../cmds/telemetry-worker.ts", import.meta.url),
-    }),
+    });
+    return [side, telemetry.tabs({ sink: side.ring })] as const;
+  },
 };
 
 const tabLine = { time: Date.now(), level: 30, msg: "tab line", service: "tab", side: "browser" };
@@ -43,13 +48,14 @@ afterAll(async () => {
 
 for (const [name, make] of Object.entries(sinks)) {
   test(`${name}: a tab batch posted to /api/telemetry makes no server span or log line`, async () => {
-    const sink = make();
+    const [sink, tabs] = make();
     const stop = new AbortController();
     const app = await createScope({
       capsules: [
         exits({ file: process.env.TINKER_EXITS }),
         sink,
-        routes({ stop: stop.signal, table: { "POST /api/telemetry": sink.route } }),
+        tabs,
+        routes({ stop: stop.signal, table: { "POST /api/telemetry": tabs.route } }),
       ],
     }).ready;
     const post = () =>

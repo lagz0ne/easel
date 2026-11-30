@@ -45,8 +45,12 @@ let n = 0;
 
 const team = async () => {
   const teamId = `T${++n}`;
-  await ana.run(issues.api["team.create"], { input: { teamId } });
-  await ana.run(issues.api["team.add"], { input: { teamId, userId: "bo" } });
+  expect(await ana.run(issues.api["team.create"], { input: { teamId } })).toEqual({
+    kind: "created",
+  });
+  expect(await ana.run(issues.api["team.add"], { input: { teamId, userId: "bo" } })).toEqual({
+    kind: "added",
+  });
   return teamId;
 };
 
@@ -118,7 +122,9 @@ test("comments: a part of their own, read by team and issue", async () => {
   const thread = bo.resolve(issues.board.comments.where({ teamId, issueId }));
   thread.watch(() => undefined);
 
-  await ana.run(issues.api["comment.add"], { input: { teamId, issueId, text: "Looks good" } });
+  expect(
+    await ana.run(issues.api["comment.add"], { input: { teamId, issueId, text: "Looks good" } }),
+  ).toEqual({ kind: "added" });
   await until(() => thread.get().length === 1);
 
   expect(thread.get()[0]).toMatchObject({ author: "ana", text: "Looks good" });
@@ -128,6 +134,8 @@ test("a tab with no `who` is refused; so is a member of no team, on calls and on
   const teamId = await team();
   const peek = read(cy, teamId);
   const ghost = await open("");
+  expect(await ana.run(whoMeta)).toEqual({ who: "ana" });
+  expect(await ghost.run(whoMeta)).toEqual({});
   await ana.run(issues.api["issue.create"], { input: { teamId, title: "Secret" } });
 
   expect(await cy.run(issues.api["issue.create"], { input: { teamId, title: "x" } })).toEqual({

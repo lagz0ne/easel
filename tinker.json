@@ -38,7 +38,7 @@
         "frameControls": "@easel/frame's API for frame code (SPEC-kit \u00a7 The capsules, \"The controls in the viewer\"): a frame calls it as a plain function at module level; no easel graph runs it.",
         "controlsOf": "A step of mount: it lists the controls that the panel can draw, in the frame's iframe, outside easel's graph.",
         "told": "A step of mount: it posts the values of the controls on the port, in the frame's iframe, outside easel's graph.",
-        "watch": "A step of mount: it watches the value cells of the scope on screen, in the frame's iframe, outside easel's graph.",
+        "watch": "A step of mount: it marks the scope on screen as live or not, and posts the values of its controls, in the frame's iframe, outside easel's graph.",
         "runControl": "A step of mount: it runs a control's operation in the scope on screen, in the frame's iframe, outside easel's graph.",
         "framePart": "@easel/frame's API for frame code (SPEC-kit \u00a7 The capsules, \"A control in its own scope\"): a frame calls it as a plain function at module level; no easel graph runs it.",
         "framePanes": "@easel/frame's API for frame code (SPEC-kit \u00a7 The capsules, \"A control in its own scope\"): a frame calls it as a plain function at module level; no easel graph runs it.",

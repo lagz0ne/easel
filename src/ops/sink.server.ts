@@ -1,14 +1,13 @@
 import { createHash } from "node:crypto";
 
-import { LEVELS, operation, resource } from "@tinkered/core";
-import type { Observe } from "@tinkered/core";
+import { LEVELS, operation, resource, tag } from "@tinkered/core";
+import type { Observe, Operation } from "@tinkered/core";
 import { z } from "zod";
 
-import { telemetryRoute, browserIngest } from "~/components/telemetry/ingest.server";
+import { browserSink, telemetryBatchIn } from "~/components/telemetry/ingest.server";
 import { quiet } from "~/components/telemetry/records";
 import type { Telemetry } from "~/components/telemetry/records";
 import { logRecord, span } from "~/components/telemetry/records.server";
-import { threadIngest } from "~/components/telemetry/thread.server";
 
 import { release } from "@/release";
 
@@ -342,42 +341,19 @@ export const sightBatch = operation({
   },
 });
 
-const opsBrowserIngest = resource({
-  label: "ops.browserIngest",
-  target: "namespace",
-  depends: { next: browserIngest, sightBatch: sightBatch.controller },
-  factory: ({ next, sightBatch }) => ({
-    ingest(this: void, batch: Telemetry.Batch) {
-      void Promise.resolve()
-        .then(() => sightBatch.run({ input: batch }))
-        .catch(() => undefined);
-      next.ingest(batch);
-    },
-  }),
+export const opsNext = tag<Operation.Handle<void | Promise<void>, Telemetry.Batch>>({
+  label: "ops.next",
+  default: browserSink,
 });
 
-const opsThreadIngest = resource({
-  label: "ops.threadIngest",
-  target: "namespace",
-  depends: { next: threadIngest, sightBatch: sightBatch.controller },
-  factory: ({ next, sightBatch }) => ({
-    ingest(this: void, batch: Telemetry.Batch) {
-      void Promise.resolve()
-        .then(() => sightBatch.run({ input: batch }))
-        .catch(() => undefined);
-      next.ingest(batch);
-    },
-  }),
-});
-
-export const opsTelemetryRoute = operation({
-  ...telemetryRoute,
-  label: "ops.telemetryRoute",
-  depends: { ...telemetryRoute.depends, sink: opsBrowserIngest },
-});
-
-export const opsThreadRoute = operation({
-  ...telemetryRoute,
-  label: "ops.threadRoute",
-  depends: { ...telemetryRoute.depends, sink: opsThreadIngest },
+export const opsTabSink = operation({
+  label: "ops.tabSink",
+  input: telemetryBatchIn,
+  depends: { next: opsNext, sightBatch: sightBatch.controller },
+  run: async ({ next, sightBatch }, { input }) => {
+    void Promise.resolve()
+      .then(() => sightBatch.run({ input }))
+      .catch(() => undefined);
+    await next.run({ input });
+  },
 });
