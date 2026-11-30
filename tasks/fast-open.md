@@ -1,6 +1,6 @@
 # Mission: fast open
 
-Lead: easel-5c (paseo 531533d8, `m: fast open`). Accepted: 2026-11-26, "Accept the top of tasks/fast-open.md with Store + draw ahead." Done: open.
+Lead: easel-5c (paseo 531533d8, `m: fast open`). Accepted: 2026-11-26, "Accept the top of tasks/fast-open.md with Store + draw ahead." Done: bd15442, b4f64ff, 5961be9, 5a1e4ea, a7d03b6, a1bfb1f, 1594be0, 2a905bf; 2026-11-30 (live build 532).
 
 ## Mission
 
@@ -53,20 +53,7 @@ first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`,
 
 ## Touching
 
-- `tasks/fast-open.md`
-- p95cold: `cmds/server.ts` (the line `shareServer(...)` and its import), `src/frames/share-env.server.ts` (new), `src/speed/side.server.ts` (the env of a side), `tests/share-env.test.ts` (new)
-- T10a: `src/home/home.tsx` (the date formats only), `tests/home-format.test.ts` (new)
-- T9: `tinker/components/telemetry/{settings,observer,index}.ts` (the tag `childSpanMs`), `cmds/browser.tsx` (its value), `tests/telemetry-child-spans.test.ts` (new); T9b: `tinker/components/telemetry/observer.ts` (`laterSpans`), `tests/telemetry-idle.test.ts` (new)
-- T8: `src/routes.tsx` (the pending options of the routes `/c/$canvas` and `/s/$link`), `tests/browser/canvas-opening.test.tsx` (new)
-- T6: `src/speed/steps.server.ts`, `cmds/speed.ts`, `tests/speed-run.test.ts`, `tinker.graph` and
-  `tinker.effects` (the lines `speed.*` only)
-- T2 (shipped, bd15442): `src/frames/draw-ahead.server.ts` (new), `src/frames/pictures.server.ts`, `src/frames/settings.ts`
-  (new tags), `src/frames/ops.server.ts` (`savePut` only), `cmds/server.ts`, `tests/draw-ahead.test.ts` (new),
-  `tinker.graph` (the lines `pictures.*`, `frames.savePut` and `hook drawAheadServer` only; ship them by patch)
-- T1 (shipped): `src/frames/pictures.server.ts`, `src/frames/picture-store.server.ts` (new),
-  `src/frames/settings.ts` (new tags only), `cmds/server.ts` (the config of `picturesServer`
-  only), `tests/pictures.test.ts`, `tests/picture-store.test.ts` (new), `tinker.graph` (the
-  lines `pictures.*` only; dark look B has the lines `kit.*`)
+- none: the mission is done (2026-11-30). The T-lines of the plan name the paths of each ship.
 
 Agreed with m: tests under load (easel-e4, 2026-11-26): it does not edit `tests/pictures.test.ts`
 before T1 ships; it owns `cmds/speed.ts` and its verdict code until it says it is done, and T6 asks
