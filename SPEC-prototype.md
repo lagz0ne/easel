@@ -75,9 +75,11 @@ hand. This delta copies no fact by hand.
 3. **The states are the kinds of one cell.** A screen shows one cell of the code (here
    `home.signInStep`). A state is the `kind` of its value. Each value of a state that the run sees
    first is the sample of that state: ship 2 shows the state with it.
-4. **The actions of a state come from the view, read with oxc.** `tinker.graph` has no line for a
-   view ([lagz0ne/tinkered#58](https://github.com/lagz0ne/tinkered/issues/58)). Until it has one,
-   easel parses the view with oxc, which it already uses for the texts and the places. The view is
+4. **The actions of a state come from the view, read with oxc.** Since Tinker 0.34.10,
+   `tinker.graph` has a `view` line for each view, with the cells that it reads and the
+   operations that it runs ([lagz0ne/tinkered#58](https://github.com/lagz0ne/tinkered/issues/58)).
+   The line does not tell which case of a `switch` runs which operation. So easel parses the view
+   with oxc, which it already uses for the texts and the places. The view is
    the `.tsx` file that reads the cell with `useData` and has a `switch` on its `kind`. For each
    case, easel follows the components that the case draws in the same file, and keeps each
    operation of a `useRun` (a press) and each resource of a `useData` (an open). An imported name
@@ -87,23 +89,28 @@ hand. This delta copies no fact by hand.
      switch, and the map says so.
    - A list of the actions of each state, written by hand. It drifts.
 5. **The calls come from the `depends` of each action.** The run walks `depends` at run time. A
-   call is an operation whose capsule lists its label in `addresses`. `tinker.graph` shows `?` for
-   these calls ([lagz0ne/tinkered#59](https://github.com/lagz0ne/tinkered/issues/59)), so the run
-   does not read the graph for them.
+   call is an operation whose capsule lists its label in `addresses`. Since Tinker 0.34.9,
+   `tinker.graph` names a contract member that a capsule exports, such as
+   `access.user/users.me` ([lagz0ne/tinkered#59](https://github.com/lagz0ne/tinkered/issues/59)).
+   It still shows `?` for a call of a bare `rpc(...)` const, such as `browserApi`, so the run
+   does not read the graph for the calls.
 6. **The answers of a call come from the output schema of its contract, in the order of the
-   contract.** `rpc()` does not keep its contracts at run time
+   contract.** Before Tinker 0.34.9, `rpc()` did not keep its contracts at run time
    ([lagz0ne/tinkered#54](https://github.com/lagz0ne/tinkered/issues/54)). The workaround of that
    issue: the contract file exports its literal (`browserContracts`), as `ownerContracts` and
    `queueContracts` do now. The run finds the literal in the exports of the modules that the
    actions import. Each answer gets a sample made from the JSON Schema of its variant. A sample
    must parse as the input of a later call, so an output field that a later input checks uses the
    same schema (`browser.start` gives a `request` of the `request` schema). This is the one fact
-   that a person adds by hand: the export of the literal. #54 removes it.
-7. **The run forces one fault of each call, `link`.** A lost connection is a fault, not an answer,
-   and `tinker.graph` does not list faults
-   ([lagz0ne/tinkered#60](https://github.com/lagz0ne/tinkered/issues/60)). The state `lost` of the
-   sign-in comes only from it. Tinker has 7 faults; a screen of easel treats them the same, so the
-   run forces one. With #60, the run forces each fault that the graph lists.
+   that a person adds by hand: the export of the literal. Since 0.34.9, `api.contracts` holds the
+   contracts at run time, so the run can read them there and the export can go. That change is
+   open.
+7. **The run forces one fault of each call, `link`.** A lost connection is a fault, not an answer.
+   The state `lost` of the sign-in comes only from it. Tinker has 7 faults; a screen of easel
+   treats them the same, so the run forces one. Since Tinker 0.34.10, each op line of
+   `tinker.graph` lists its faults in `faults{}`
+   ([lagz0ne/tinkered#60](https://github.com/lagz0ne/tinkered/issues/60)). A call of a bare
+   `rpc(...)` const gives `faults{?}`, so the run still forces `link` only.
 8. **A trial runs the real code in its own scope.** The scope has the test clock of Tinker, which
    never moves: a wait ends the trial, with no host time. The rpc capsules of the action get a
    backend that answers by a script. Each tag in the `depends` of the action gets a recorder that

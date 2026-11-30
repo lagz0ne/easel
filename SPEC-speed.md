@@ -46,7 +46,10 @@ Prior art:
    other code for the measure.
 2. **The run.** `cmds/speed.ts` starts a built binary with a seed of 20 and of 200 frames,
    opens Chromium (with the flags of canvas-speed.md "How to measure"), and does each step 5
-   times (the pan also 5 times: one pan of 2 s gives ~120 frames). The base and the tree start
+   times (the pan also 5 times: one pan of 2 s gives ~120 frames). After a zoom and after each
+   pan, the run waits 500 ms, so that the live documents load before the next measure. The
+   setting `speed.settleMs` holds this wait; the test of the run sets it to 0, because its fake
+   server has no live documents. The base and the tree start
    at once, and are measured in turn. It reads the marks and prints one line for each step: p50,
    p95 and the budget. (Changed on 2026-11-23 from 7 runs and a start in turn: the gate took
    ~150 s; the user asked for speed.)

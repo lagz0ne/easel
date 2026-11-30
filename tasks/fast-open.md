@@ -1,0 +1,167 @@
+# Mission: fast open
+
+Lead: easel-5c (paseo 531533d8, `m: fast open`). Accepted: 2026-11-26, "Accept the top of tasks/fast-open.md with Store + draw ahead." Done: open.
+
+## Mission
+
+A person who opens a canvas page in a new browser sees each frame in view in 2 s, also on the
+first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`, cold.)
+
+## Evidence (2026-11-26, VictoriaTraces, service `easel`)
+
+- The open of `/c/product?page=map-sign-in` at 01:54:24Z sent 94 picture requests in 35 s.
+  69 of them got a refusal (503, no free draw slot after 5 s), and the tab asked again.
+- The server keeps no drawn picture. Each new browser asks for each picture, and Chromium draws it
+  again: `pictures.drawPage` took 0.7 to 15.9 s, with 2 draws at once (`drawsAtOnce`).
+- The picture address holds the kit version, so a new look makes each picture of each canvas cold.
+- The speed gate measures `open` warm ("Measure warm, report cold"), so it did not see this.
+
+## Success
+
+- A new browser profile opens `/c/product?page=map-sign-in` on the live easel. `easel:open`
+  comes in 2 s or less, p50 of 5 runs, each run with a new profile.
+- On that open, no picture request gets a 503, and each `pictures.route` span of a stored picture
+  is 50 ms or less (VictoriaTraces).
+- After one `put_frame` of a frame on that page, the next cold open shows its new version in
+  2 s or less, with no wait for a draw.
+- After a new look version, the first cold open of that page comes in 2 s or less.
+- A restart or a deploy of easel keeps each stored picture: the first open after it draws nothing.
+- The speed gate measures a cold `open` (new profile, no stored picture is lost) and fails it
+  over 2 s.
+
+## Nono
+
+- Not in: a picture at the size of each zoom (SPD-9). Back when the throttled open comes near 2 s.
+- Not in: a CDN or a shared cache outside easel. Back when one easel cannot serve its teams.
+- Not in: the speed of pan, `change` and `ask`, which the gate holds now. Back when one is over budget.
+- Must not: change the pixels of a picture, or the look of a frame.
+- Must not: give a picture to a person with no access. A stored picture keeps the check of today
+  (key `k`, `gen`, the access of the canvas).
+- Must not: take more CPU from the live apps of vibea than the draws of today (2 at once).
+- Must not: change a frame, its version, or the record of a request.
+
+## Verify
+
+- `offload -- bun --bun vp test` on the tests of the store and the draw ahead passes, and
+  `bun run check:plain` prints `tinker check: OK`.
+- `offload -- bun run speed` prints the cold `open` at 20 and 200 frames, at most 2000 ms.
+- A cold open with `agent-browser` (new profile, 5 runs) of the live page: the time of
+  `easel:open`, and the spans of the open in VictoriaTraces (no 503, route 50 ms or less).
+- The same after one put, after one new look version, and after one deploy.
+- A new reviewer subagent that did not build the work gives `proven` for each success check.
+- Live: `/api/version` shows the ship. Confirms: the person opens the page in a new browser.
+
+## Touching
+
+- `tasks/fast-open.md`
+- T2: `src/frames/draw-ahead.server.ts` (new), `src/frames/pictures.server.ts`, `src/frames/settings.ts`
+  (new tags), `src/frames/ops.server.ts` (`savePut` only), `cmds/server.ts`, `tests/draw-ahead.test.ts` (new)
+- T1 (shipped): `src/frames/pictures.server.ts`, `src/frames/picture-store.server.ts` (new),
+  `src/frames/settings.ts` (new tags only), `cmds/server.ts` (the config of `picturesServer`
+  only), `tests/pictures.test.ts`, `tests/picture-store.test.ts` (new), `tinker.graph` (the
+  lines `pictures.*` only; dark look B has the lines `kit.*`)
+
+Agreed with m: tests under load (easel-e4, 2026-11-26): it does not edit `tests/pictures.test.ts`
+before T1 ships; it owns `cmds/speed.ts` and its verdict code until it says it is done, and T6 asks
+first. Done on 2026-11-26 (5bf6fe6): T6 starts on top of it. Its note: an absolute budget does not
+hold on a busy host (open at 200 frames 2444 ms at load 30), so measure on CI or a quiet host.
+
+Told m: cases ship 2 (easel-95, 2026-11-26): T1b may need one hunk in `src/viewer/canvas.tsx`
+(its path); ask it first. `src/frames/ops.server.ts` is shared: its hunk is near `markReady`, my T2
+hunk is in `savePut`; each ships its own hunks with `ship.sh -p`.
+
+## Decisions
+
+- D1 (2026-11-26): the stored pictures go in their own SQLite file next to `EASEL_DB`, not in the
+  main file. They are a cache that a draw makes again, so a lost file loses no data. The main file
+  keeps `synchronous = FULL` and its backups stay small. Prior art: MapProxy and MBTiles keep a
+  tile cache in its own SQLite file.
+- D2: the store key is canvas, id, version, kit, scale, region, w, h and a draw code version. The
+  read checks `live` and `gen` as today, so a deleted frame or an ended link gives 404. A resize
+  keeps the version, so w and h are in the key.
+- D3 (agreed with easel-d7, the lead of dark look B, 2026-11-26): `theme` (light | dark, default
+  light) goes in `pictureKey`, the address and the store key, and `drawPage` draws with that
+  color-scheme. T1b does it right after T1, so the key changes one time.
+- D4: the draw ahead uses the same slots. It draws only when each slot is free and no person asked
+  for a draw for 2 s, and a draw that a person asks for stops it.
+
+## Prior art: the doop fork (lagz0ne/doop)
+
+The team tuned doop in the fork lagz0ne/doop. Doop is AGPL-3.0, so we take only the ideas and the
+numbers, from `docs/history.md` and the commit messages (clean room, `docs/canvas-speed.md`).
+We did not open its patches or scripts. Easel has the ideas of 0001, 0007, 0008, 0009, 0019, 0033
+and 0041 already. These ideas easel does not have:
+
+- 0003: keep the drawn version next to each picture, so a restart does not draw all again.
+- 0057: record a picture under the version that the draw read, not the version at its end.
+- 0058: a design key (a hash of the html, the width and the height), so a move keeps the picture.
+- 0059: draw the smallest level in the background 4 s after the last change, one at a time, after
+  2 s with no draw that a person waits for. First look after an edit, new visitor: 5.99 s to 1.61 s.
+- 0060: a placeholder under a picture that is late (300 ms), not a white box.
+- 0048: no live document before the camera of a page rests the first time.
+- 0049: permessage-deflate on the socket. The first message of 459 frames: 5.7 MB to 0.3 MB.
+  `@tinkered/bun` does not turn it on today (`dist/index.mjs`, the `websocket` options).
+
+## Baseline (T0, 2026-11-26, build 412)
+
+- A cold open with no DevTools: `easel:open` at 5.3-5.5 s. Load 0.5-0.6 s, the frames data at
+  about 0.8 s, the first picture ask at 1.4-1.5 s, the last picture at 5.3-5.5 s (72% of the open).
+- Each open drew all 21 pictures again: route p50 1.6-1.9 s, mostly a wait for a slot; drawPage
+  p50 0.27-0.34 s. No 503 with one browser at a time.
+- With DevTools connected: 8.1-9.1 s. The telemetry observer writes each browser span to the
+  console: 4.4 s in one task (lagz0ne/tinker-app#66). The speed gate uses Playwright, so it sees it.
+- The socket has no compression; one message holds the HTML of all 21 frames, 520 KB
+  (lagz0ne/tinkered#62).
+- Evidence: `~/work/tmp/2026-11-26-fast-open-t0/`.
+- After a new look (kit 20, 04:57:33Z), with T1 and no T2: the first cold open 6296 ms (22 draws,
+  route up to 4.7 s); the next two 1412 and 2266 ms from the store (`~/work/tmp/2026-11-26-fast-open-newlook/`).
+
+## Plan
+
+Rules from the other leads (2026-11-26): each new constant in `src/frames/settings.ts` is a tag
+with its default, in the depends of its unit and in the config of `framesServer` (tinker-packages).
+Keep the tags of c7b50ee (share link, password, picture limits) and of f52936d (`frameGap`,
+`sectionSpace`, `clearance`, `touchSpace`). Agree the theme in
+the picture key with the lead of dark look B (eae12f93) before T1.
+
+- [x] T0 Measure: a cold open of the live page with `agent-browser`, 5 runs; the split between
+      the client, the socket (the size of the first messages) and the pictures. The baseline for
+      each success check.
+- [x] T1 Store (0003, 0057), d9fb0cc (live build 420). Live check: cold open p50 1646-1894 ms,
+      0 of 189 503, a stored route 1-7 ms, a restart kept the store (`~/work/tmp/2026-11-26-fast-open-t1-verify/`).: a drawn picture goes into a table, keyed by canvas, frame, the
+      version that the draw read, gen, kit, scale and region. `pictures.route` answers from it
+      before it draws. Paths: `src/frames/pictures.server.ts`, `src/frames/store.server.ts`, tests.
+- [x] T1b Theme (D3), 6f3e769: `theme` in the picture address (`src/viewer/picture.tsx`), `pictureKey`, the
+      store key and `drawPage`. A dark board shows dark pictures. Read the theme from the resource
+      `frameScheme` (`viewer.frameScheme`, `src/viewer/canvas.tsx:217`); null means `light`.
+- [ ] T2 Draw ahead (0059): 4 s after the last put of a frame, and after a new look version, a
+      queue draws its smallest level, one at a time, only after 2 s with no draw that a person
+      waits for.
+- [ ] T3 Design key (0058), if T0 shows that a move or a new name makes a new version: the
+      picture stays while the html and the size stay.
+- [ ] T3b Look key: the store key holds a hash of what the look gives to a draw (root, css, texts,
+      pieces), not the kit version, so a look write with the same values (kit 21 = kit 19 on
+      2026-11-26) or a fixtures or runtime change keeps each picture.
+- [ ] T4 Placeholder (0060), if the viewer shows a white box for a late picture.
+- [ ] T5 Socket compression (0049): Tinker 0.34.11 has it (#62, on by default); easel-ac bumps
+      @tinkered/* (2026-11-26). The bump pins @tinkered/bun at 0.34.10: 0.34.11 has a regression (a 413 on /mcp over 16 MiB
+      stalls; easel-ac brings a Tinker issue). T5 waits for a fixed @tinkered/bun.
+      Old text:, if T0 shows a large first message: a change in
+      `@tinkered/bun`, so an issue to Tinker first (a gate: outside the repo).
+- [ ] T6 Gate: the speed run adds a cold `open` (new profile) to `speed.json`.
+- [x] T7 Console, 3d8d542: our copy `tinker/components/telemetry/observer.ts` writes no browser span to
+      the console in production (lagz0ne/tinker-app#66).
+
+## Paused (2026-11-26 05:45Z)
+
+The person paused all easel work ("let's pause all easel work for now so we can 100% focus on
+create"). Where the mission stopped:
+
+- Live: T1 (d9fb0cc), T7 (3d8d542), T1b (6f3e769). Cold open p50 1646-1894 ms with a stored
+  picture; the first open after a new look 6296 ms.
+- T2 (draw ahead): its worker was stopped in the middle. Its dirty files (not shipped, not
+  reviewed): M cmds/server.ts; M src/frames/ops.server.ts; M src/frames/pictures.server.ts; M src/frames/settings.ts; ?? src/frames/draw-ahead.server.ts; ?? tests/draw-ahead.test.ts. On resume: read
+  the diff, then finish T2 or start it again within 1 hour (AGENTS.md, Trunk).
+- Open: T2, T3b, T5 (waits for a fixed @tinkered/bun), T6, the final reviewer, the report.
+- Offload rules of the hub (2026-11-26): vitest, Playwright and check:* only through offload, one
+  run at a time, a short --timeout for a short check; tell each worker the same.

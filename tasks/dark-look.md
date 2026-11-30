@@ -2,6 +2,10 @@
 
 Lead: easel-d7 (paseo 2e4e4b8a, `m: dark look B`; easel-da stopped before the accept). Accepted: 2026-11-26 02:29 UTC, "Accept the top of tasks/dark-look.md." Done: open.
 
+Paused: 2026-11-26 05:43Z, by the person ("pause all easel work"). Where it stopped: the code is live
+(a6a5363, a0503ae, 8d9cf7a, c36b5be); the live look is light only (rev 3, kit 21); step 4 waits
+for the pick of the person (A, B or C, below). No job runs.
+
 ## Mission
 
 Each frame of easel that takes `theme` shows the dark look B, "lifted grey", when its theme is
