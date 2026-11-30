@@ -18,6 +18,8 @@ import { Opening, Viewer } from "@/viewer/viewer";
 import { readTextsPage } from "@/words/page-data";
 import { TextsPage } from "@/words/texts";
 
+export const openingNoHold = { pendingComponent: Opening, pendingMs: 0, pendingMinMs: 0 } as const;
+
 const root = createRootRouteWithContext<{ scope: Scope.Handle }>()({ component: Outlet });
 
 const index = createRoute({
@@ -41,8 +43,7 @@ const canvas = createRoute({
   path: "/c/$canvas",
   loader: ({ context, abortController }) =>
     context.scope.run(readHome, { input: { stop: abortController.signal } }),
-  pendingComponent: Opening,
-  pendingMs: 0,
+  ...openingNoHold,
   component: () => {
     const { who, site } = canvas.useLoaderData();
     const key = canvas.useParams().canvas;
@@ -94,8 +95,7 @@ const share = createRoute({
   path: "/s/$link",
   loader: ({ context, params, abortController }) =>
     context.scope.run(openPage, { input: { link: params.link, stop: abortController.signal } }),
-  pendingComponent: Opening,
-  pendingMs: 0,
+  ...openingNoHold,
   component: () => <Viewer link={share.useParams().link} />,
 });
 

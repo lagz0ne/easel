@@ -54,6 +54,7 @@ first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`,
 ## Touching
 
 - `tasks/fast-open.md`
+- T8: `src/routes.tsx` (the pending options of the routes `/c/$canvas` and `/s/$link`), `tests/browser/canvas-opening.test.tsx` (new)
 - T6: `src/speed/steps.server.ts`, `cmds/speed.ts`, `tests/speed-run.test.ts`, `tinker.graph` and
   `tinker.effects` (the lines `speed.*` only)
 - T2 (shipped, bd15442): `src/frames/draw-ahead.server.ts` (new), `src/frames/pictures.server.ts`, `src/frames/settings.ts`
@@ -172,6 +173,14 @@ the picture key with the lead of dark look B (eae12f93) before T1.
       `tinker.graph` (lines `speed.*`), `tinker.effects` (lines `speed.*`).
 - [x] T7 Console, 3d8d542: our copy `tinker/components/telemetry/observer.ts` writes no browser span to
       the console in production (lagz0ne/tinker-app#66).
+
+- [ ] T8 No hold on Opening (2026-11-30, from the person: "why the whole page is so slow to load"):
+      TanStack Router holds a pending view for `defaultPendingMinMs` 500 ms. A profile of 4 cold opens
+      shows the page idle for about 440 ms after `me`, until that timer fires. The routes `/c/$canvas`
+      and `/s/$link` get `pendingMinMs: 0`. Check: `tests/browser/canvas-opening.test.tsx` red then
+      green; live: cold open of map-sign-in at load below 8, p50 lower than 1538 ms.
+- [ ] T9 Smaller JS (after T8): load the menu of `@base-ui/react` on its first open (41 KB gzip),
+      split the code by route (28 KB), `zod/mini` (27 KB). Evidence: `~/work/tmp/2026-11-30-fast-open-verify/bundle/report.json`.
 
 ## Paused (2026-11-26 05:45Z)
 
