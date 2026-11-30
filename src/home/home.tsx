@@ -19,9 +19,7 @@ import type { OpenLink, Site, Who } from "./signin";
 
 import "./home.css";
 
-const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-const until = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
+const formatsMadeOnFirstUse: { when?: Intl.DateTimeFormat; until?: Intl.DateTimeFormat } = {};
 
 const signedOut = z.object({ signIn: z.literal(true) });
 
@@ -105,6 +103,9 @@ type CodeProps = { code: string; expiresAt: number; single: boolean };
 
 function CodeStep({ code, expiresAt, single }: CodeProps) {
   const text = single ? approveText.single : approveText.team;
+  const until = (formatsMadeOnFirstUse.until ??= new Intl.DateTimeFormat(undefined, {
+    timeStyle: "short",
+  }));
 
   return (
     <div role="status" className="e-home-code">
@@ -249,6 +250,10 @@ export function OpenPage({ link }: { link: OpenLink }) {
 function Row({ row }: { row: HomeRow }) {
   const frames = `${row.frames} ${row.frames === 1 ? "frame" : "frames"}`;
   const pages = `${row.pages} ${row.pages === 1 ? "page" : "pages"}`;
+  const when = (formatsMadeOnFirstUse.when ??= new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }));
 
   return (
     <li>
@@ -318,6 +323,9 @@ function CodeRow({ row, me }: { row: WaitingCode; me: string }) {
   const busy = approve.isPending || deny.isPending;
   const who = row.name || "a browser";
   const from = row.browser ? "a browser" : "the CLI";
+  const until = (formatsMadeOnFirstUse.until ??= new Intl.DateTimeFormat(undefined, {
+    timeStyle: "short",
+  }));
 
   return (
     <li className="e-home-wait">

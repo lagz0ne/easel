@@ -54,6 +54,7 @@ first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`,
 ## Touching
 
 - `tasks/fast-open.md`
+- T10a: `src/home/home.tsx` (the date formats only), `tests/home-format.test.ts` (new)
 - T9: `tinker/components/telemetry/{settings,observer,index}.ts` (the tag `childSpanMs`), `cmds/browser.tsx` (its value), `tests/telemetry-child-spans.test.ts` (new); T9b: `tinker/components/telemetry/observer.ts` (`laterSpans`), `tests/telemetry-idle.test.ts` (new)
 - T8: `src/routes.tsx` (the pending options of the routes `/c/$canvas` and `/s/$link`), `tests/browser/canvas-opening.test.tsx` (new)
 - T6: `src/speed/steps.server.ts`, `cmds/speed.ts`, `tests/speed-run.test.ts`, `tinker.graph` and
@@ -193,8 +194,12 @@ the picture key with the lead of dark look B (eae12f93) before T1.
       `sendBeacon` (web.dev, Page Lifecycle). Tinker core needs no change: a span costs it about
       0.2 us. T9c, if still needed: build `requestStates` once, run the first tick after the paint.
       Check: `tests/telemetry-child-spans.test.ts` red then green; live: 5 cold opens, the busy time.
-- [ ] T10 Smaller JS (after T9): the menu of `@base-ui/react` on its first open (41 KB gzip), split
-      the code by route (28 KB), `zod` schemas at import 46 ms. Evidence: `~/work/tmp/2026-11-30-fast-open-verify/bundle/report.json`.
+- [ ] T10 Less JS work before the socket opens (2026-11-30; the person: "Go sure win": only the
+      parts that a check shows as a sure gain). The check of the run 7 profiles (NOTES.md "T10 check"):
+      T10a: `src/home/home.tsx` made 2 `Intl.DateTimeFormat` at module load, about 21 ms on each open
+      (node 24: 20.7-22.9 ms cold); now on first use. T10b: load the menu of `@base-ui/react` on its
+      first open: 37-137 ms in each run (46 KB gzip, 18 ms main thread). Cut: the split by route (6.5 KB
+      gzip, most of its gain is T10a) and `zod/mini`.
 
 ## Paused (2026-11-26 05:45Z)
 
