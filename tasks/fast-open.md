@@ -1,6 +1,6 @@
 # Mission: fast open
 
-Lead: easel-5c (paseo 531533d8, `m: fast open`). Accepted: 2026-11-26, "Accept the top of tasks/fast-open.md with Store + draw ahead." Done: bd15442, b4f64ff, 5961be9, 5a1e4ea, a7d03b6, a1bfb1f, 1594be0, 2a905bf, 56ca724, a0a745a, 0b7cb64; 2026-11-30 (live build 536).
+Lead: easel-5c (paseo 531533d8, `m: fast open`). Accepted: 2026-11-26, "Accept the top of tasks/fast-open.md with Store + draw ahead." Done: open again for T12 (the person, 2026-11-30). Ships before T12: bd15442, b4f64ff, 5961be9, 5a1e4ea, a7d03b6, a1bfb1f, 1594be0, 2a905bf, 56ca724, a0a745a, 0b7cb64, 9f43198; 2026-11-30 (live build 536).
 
 ## Mission
 
@@ -53,7 +53,9 @@ first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`,
 
 ## Touching
 
-- none: the mission is done (2026-11-30). The T-lines of the plan name the paths of each ship.
+- `tasks/fast-open.md`
+- T12a: files under `~/work/tmp/` only (the phone profile script)
+- T12b: `src/speed/start-js.server.ts` (new), `src/speed/budget.ts` (`startJs`), `src/speed/run.server.ts` (the report line and step), `speed.json` (`startJs`), `tests/speed-start-js.test.ts` (new), `tests/speed-run.test.ts` (the budgets fixture)
 
 Agreed with m: tests under load (easel-e4, 2026-11-26): it does not edit `tests/pictures.test.ts`
 before T1 ships; it owns `cmds/speed.ts` and its verdict code until it says it is done, and T6 asks
@@ -196,6 +198,20 @@ the picture key with the lead of dark look B (eae12f93) before T1.
       instrumentation. Paths: `tinker/components/telemetry/page-load.ts` (new), `observer.ts` (the load in
       `tabSink`), `tests/telemetry-page-load.test.ts` (new), `tests/browser/telemetry-page-load.test.tsx` (new).
       Check: the tests pass, and VictoriaTraces holds a `page.load` trace of the live easel.
+
+- [ ] T12 Cut the JS before the page is ready, and keep it cut (2026-11-30; the person: "Cut js for longevity,
+      caching for later state closer to production"). The phone of the person: `page.parse` 940 ms, first byte
+      226-537 ms (trace 52517b8e). The open path loads about 276 KB gzip: react-dom 63, src/viewer 47.6,
+      @base-ui + @floating-ui 46, @tinkered/core 32.7, zod 26.6, router 25.
+  - T12a Baseline at a phone profile (Lighthouse mobile: CPU 4x slower, slow 4G): `page.parse`, `page.app`,
+    the open, on vibea2 at low load. Check: 5 runs, the median of each.
+  - T12b A JS budget that fails the gate when the gzip bytes of the open path grow (prior art: size-limit,
+    Lighthouse CI budgets). The budget is the size of today; each cut lowers it.
+  - T12c Menus on interaction: each menu trigger draws at once as a plain button; the menu code
+    (@base-ui, @floating-ui) loads on the first pointer or focus. T10b failed because the triggers showed late.
+  - T12d The next cut by measured cost, then the phone profile again.
+    Not in: HTML at the Cloudflare edge (back when easel comes near production, the person); zod/mini (147
+    client files import zod; back when the budget needs it).
 
 ## Paused (2026-11-26 05:45Z)
 

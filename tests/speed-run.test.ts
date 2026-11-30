@@ -13,7 +13,7 @@ import type { Budgets } from "@/speed/steps.server";
 const folder = mkdtempSync(join(tmpdir(), "speed-run-"));
 const fake = join(import.meta.dirname, "support/fake-easel-server.ts");
 
-const budgets: Budgets & { hotPath: never[] } = {
+const budgets: Budgets & { hotPath: never[]; startJs: { kb: number; reason: string } } = {
   alert: 0.1,
   floor: 0.05,
   budgets: {
@@ -24,6 +24,7 @@ const budgets: Budgets & { hotPath: never[] } = {
     panHandler: { ms: 60_000, of: "p95" },
   },
   hotPath: [],
+  startJs: { kb: 1000, reason: "a fake tree has no client build" },
 };
 
 const fakeTree = (name: string) => {

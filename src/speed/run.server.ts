@@ -26,6 +26,7 @@ import {
 } from "./settings";
 import { baseTree, buildTree, startSide, stopSide } from "./side.server";
 import type { Side } from "./side.server";
+import { startJs } from "./start-js.server";
 import { measureStep, msTexts, overBudget, rowLine, speedSteps } from "./steps.server";
 import type { Got, Row } from "./steps.server";
 import {
@@ -246,6 +247,8 @@ const speedReport = operation({
     limit: quietLoad,
     viewport: speedViewport,
     output: speedOutput,
+    startJs,
+    root: speedRoot,
   },
   run: async (deps, { input: { sides, browser, budgets, gate, chromium } }) => {
     const tree = sides.at(-1);
@@ -265,6 +268,9 @@ const speedReport = operation({
 
     const notes = [...opened.notes, ...measured.notes];
     const hot = deps.hotPathLines.run({ input: { requests: opened.requests, budgets } });
+    const js = deps.startJs.run({
+      input: { client: join(deps.root, "dist/client"), kb: budgets.startJs.kb },
+    });
     const { width, height } = deps.viewport;
     const [atFirst, atLast] = [first, last].map((n) => n.toFixed(1));
     const lines = [
@@ -273,11 +279,12 @@ const speedReport = operation({
       ...shown.lines,
       ...notes.filter((n) => !n.includes("live")).map((n) => `speed: ${n}  (report only)`),
       ...hot.lines,
+      js.line,
       `speed: host load ${atFirst} at the start, ${atLast} at the end; a fixed budget counts only below a load of ${deps.limit}`,
     ];
     deps.output.write(lines.map((line) => `${line}\n`).join(""));
 
-    const steps = [...shown.verdicts, onServer];
+    const steps = [...shown.verdicts, onServer, ...js.steps];
     const verdict = deps.speedGate.run({ input: { steps, findings: hot.findings } }).kind;
     const alert = `speed: alert, slower than the base by more than ${budgets.alert * 100}% and ${budgets.floor * 100}% of the budget: ${shown.alerts.join("; ")}\n`;
     if (verdict === "alert") deps.output.write(alert);

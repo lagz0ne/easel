@@ -23,6 +23,10 @@
       "of": "p95"
     }
   },
+  "startJs": {
+    "kb": 278,
+    "reason": "The gzip size of the JS that the page loads before it runs (fast-open T12). On a phone at slow 4G, 287 KB took until 2.1 s to load (median of 5, 2026-11-30). Lower it with each cut; raise it only with a reason in the commit."
+  },
   "hotPath": [
     {
       "kind": "request",

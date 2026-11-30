@@ -1151,7 +1151,7 @@ speed.pan exits{value} faults{} reads{} writes{} calls{} uses{}
 speed.panRunner exits{value} faults{} reads{} writes{} calls{speed.opened,speed.pan,speed.shownAt,speed.zoomTo} uses{}
 speed.putChange exits{value} faults{} reads{} writes{} calls{speed.frameDoc,speed.markOf,speed.toolCall} uses{}
 speed.rankGroups exits{value} faults{} reads{} writes{} calls{} uses{}
-speed.report exits{value} faults{} reads{} writes{} calls{speed.gate,speed.hostLoad,speed.hotPathLines,speed.inconclusiveAlert,speed.measuredSteps,speed.openNotes,speed.serverBudgets,speed.serverStep,speed.stepLines} uses{}
+speed.report exits{value} faults{} reads{} writes{} calls{speed.gate,speed.hostLoad,speed.hotPathLines,speed.inconclusiveAlert,speed.measuredSteps,speed.openNotes,speed.serverBudgets,speed.serverStep,speed.startJs,speed.stepLines} uses{}
 speed.rowLine exits{value} faults{} reads{} writes{} calls{speed.rowTimes} uses{}
 speed.rowTimes exits{inTime,inconclusive,overBudget,slowerThanBase} faults{} reads{} writes{} calls{speed.baseStat,speed.comparedOf,speed.msText,speed.rowVerdict} uses{}
 speed.rowVerdict exits{inTime,inconclusive,overBudget,slowerThanBase} faults{} reads{} writes{} calls{speed.verdict} uses{}
@@ -1165,6 +1165,7 @@ speed.shownAt exits{value} faults{} reads{} writes{} calls{} uses{}
 speed.sidesOf exits{value} faults{} reads{} writes{} calls{speed.startSide} uses{}
 speed.signIn exits{value} faults{} reads{} writes{} calls{} uses{}
 speed.slowerByChance exits{value} faults{} reads{} writes{} calls{speed.exactRankChance,speed.normalRankChance} uses{}
+speed.startJs exits{inTime,noBuild,overBudget} faults{} reads{} writes{} calls{} uses{}
 speed.startSide exits{value} faults{} reads{} writes{} calls{speed.seedCanvas,speed.seedPages,speed.serverUp,speed.signIn,speed.warmUp} uses{}
 speed.stats exits{value} faults{} reads{} writes{} calls{} uses{}
 speed.stepLines exits{value} faults{} reads{} writes{} calls{speed.rowLine} uses{}

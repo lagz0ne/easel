@@ -1878,6 +1878,9 @@ speed.shownAt value writes{}
 speed.sidesOf value writes{}
 speed.signIn value writes{}
 speed.slowerByChance value writes{}
+speed.startJs inTime writes{}
+speed.startJs noBuild writes{}
+speed.startJs overBudget writes{}
 speed.startSide value writes{}
 speed.stats value writes{}
 speed.stepLines value writes{}

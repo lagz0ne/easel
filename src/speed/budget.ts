@@ -12,5 +12,6 @@ export const speedFile = z.object({
   alert: z.number().positive(),
   floor: z.number().nonnegative(),
   budgets: z.object({ open: budget, change: budget, ask: budget, pan: budget, panHandler: budget }),
+  startJs: z.object({ kb: z.number().positive(), reason: z.string().min(1) }),
   hotPath: z.array(hotItem),
 });
