@@ -62,6 +62,12 @@ export const healthSpans = tag<string[]>({
   parse: z.array(z.string()),
 });
 
+export const childSpanMs = tag({
+  label: "telemetry.childSpanMs",
+  default: 0,
+  parse: z.number().int().min(0),
+});
+
 export const healthSlowMs = tag({
   label: "telemetry.healthSlowMs",
   default: 250,

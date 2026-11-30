@@ -54,6 +54,7 @@ first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`,
 ## Touching
 
 - `tasks/fast-open.md`
+- T9: `tinker/components/telemetry/{settings,observer,index}.ts` (the tag `childSpanMs`), `cmds/browser.tsx` (its value), `tests/telemetry-child-spans.test.ts` (new)
 - T8: `src/routes.tsx` (the pending options of the routes `/c/$canvas` and `/s/$link`), `tests/browser/canvas-opening.test.tsx` (new)
 - T6: `src/speed/steps.server.ts`, `cmds/speed.ts`, `tests/speed-run.test.ts`, `tinker.graph` and
   `tinker.effects` (the lines `speed.*` only)
@@ -179,8 +180,16 @@ the picture key with the lead of dark look B (eae12f93) before T1.
       shows the page idle for about 440 ms after `me`, until that timer fires. The routes `/c/$canvas`
       and `/s/$link` get `pendingMinMs: 0`. Check: `tests/browser/canvas-opening.test.tsx` red then
       green; live: cold open of map-sign-in at load below 8, p50 lower than 1538 ms.
-- [ ] T9 Smaller JS (after T8): load the menu of `@base-ui/react` on its first open (41 KB gzip),
-      split the code by route (28 KB), `zod/mini` (27 KB). Evidence: `~/work/tmp/2026-11-30-fast-open-verify/bundle/report.json`.
+- [ ] T9 Less work on the main thread after `me` (2026-11-30): after T8, the main thread is busy
+      322-593 ms from `me` to the first picture request. The profiles rs1-rs5 (build 519) give the
+      telemetry `export` 140 ms (124-236): the tab exports each span, about 1000 for each open, most of
+      them quick pure steps of `src/viewer/follow.ts`. T9a: the tab leaves out a child span under
+      `childSpanMs` (20 ms) that did not fail; it keeps each entry span, each slow span and each failed
+      span. Prior art: tail sampling of OpenTelemetry (keep errors and slow spans). T9b, if still
+      needed: build `requestStates` once (about 30 ms more), run the first tick after the paint (79 ms).
+      Check: `tests/telemetry-child-spans.test.ts` red then green; live: 5 cold opens, the busy time.
+- [ ] T10 Smaller JS (after T9): the menu of `@base-ui/react` on its first open (41 KB gzip), split
+      the code by route (28 KB), `zod` schemas at import 46 ms. Evidence: `~/work/tmp/2026-11-30-fast-open-verify/bundle/report.json`.
 
 ## Paused (2026-11-26 05:45Z)
 

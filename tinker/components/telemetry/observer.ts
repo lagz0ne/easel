@@ -1,11 +1,13 @@
 import { LEVELS, operation, resource } from "@tinkered/core";
 import type { Capsule, Observe } from "@tinkered/core";
+import { z } from "zod";
 
 import { consoleSpans, logConsole } from "./console";
 import { queue } from "./queue";
 import { encodeValue, interactionLine, quiet, spanBody } from "./records";
 import type { Telemetry } from "./records";
 import {
+  childSpanMs,
   healthSlowMs,
   healthSpans,
   logLevel,
@@ -55,6 +57,19 @@ export const queueSink: Capsule.Hooks = {
   },
 };
 
+export const spanLeftOut = operation({
+  label: "telemetry.spanLeftOut",
+  input: z.custom<Observe.Span>(),
+  depends: { healthSpans, slowMs: healthSlowMs, childMs: childSpanMs },
+  run: ({ healthSpans, slowMs, childMs }, { input: span }) => {
+    const ms = Number(span.end) - span.start;
+    if (span.status === "failed") return false;
+    if (ms < slowMs && healthSpans.includes(span.name)) return true;
+
+    return span.parentId !== undefined && ms < childMs;
+  },
+});
+
 export const observer = resource({
   label: "telemetry.observer",
   depends: {
@@ -68,8 +83,7 @@ export const observer = resource({
     encodeValue,
     spanBody,
     interactionLine,
-    healthSpans,
-    slowMs: healthSlowMs,
+    leftOut: spanLeftOut,
   },
   factory: (
     {
@@ -83,18 +97,15 @@ export const observer = resource({
       encodeValue,
       spanBody,
       interactionLine,
-      healthSpans,
-      slowMs,
+      leftOut,
     },
     ctx,
   ): Observe.Config => {
-    const health = new Set(healthSpans);
     return {
       history,
       level,
       export(span) {
-        const fast = Number(span.end) - span.start < slowMs;
-        if (fast && span.status !== "failed" && health.has(span.name)) return;
+        if (leftOut.run({ input: span, ns: quiet })) return;
         queue.addSpan(side, spanBody.run({ input: { span, encoded: false }, ns: quiet }));
 
         const record: Telemetry.Log = {

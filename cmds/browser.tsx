@@ -28,6 +28,7 @@ const app = createScope({
       service: "easel-web",
       console,
       firstSendMark: "easel:open",
+      childSpanMs: 20,
       errors: window,
     }),
     ws.client({ url: `${location.origin.replace(/^http/, "ws")}/rpc`, meta: tabMeta }),
