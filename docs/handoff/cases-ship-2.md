@@ -1,6 +1,6 @@
 # Handoff: cases-ship-2
 
-Written 2026-11-29 21:45Z by the lead paseo-a6a8457. Repo: `~/dev/easel`. Mission page: `tasks/cases-ship-2.md`.
+Written 2026-11-30 00:20Z by the lead paseo-a6a8457. Repo: `~/dev/easel`. Mission page: `tasks/cases-ship-2.md`.
 Leads so far: paseo-a639d46b, paseo-a44befd, paseo-d62004f, paseo-a6a8457. Do not resume them.
 
 ## Goal
@@ -14,10 +14,12 @@ One click changes a case group between spread and stack. In stack, the section `
 - Reviewer opus/high on d02b4cb: S1, S2, S3 and S5 are proven. S4 is proven by tests, not live. No Nono item is broken.
 - Verify run in a clean clone through offload: 79 of 79 tests pass. `scripts/statecharts.sh --check` is ok.
 - Live look 4 on build 496: the stack address shows `empty · 1 of 4`, and the row `empty` is marked. Shot: `~/work/tmp/cases-ship-2-live4/`.
+- The person confirmed S4 live on 2026-11-29: a send in the stack view adds 1 to the count of the row `many`.
+- T10 (52b7c21, ff28499), live in build 504: below a zoom of 25%, the head of a case group gets smaller with its frames. It stays in its section and covers no frame label. Shots: `~/work/tmp/cases-ship-2-live5/`.
 
 ## Waiting on the human
 
-- Leg `confirm`: on the live page `regroup-the-controller`, the person sends a request in the stack view with `many` on the screen. The count of the row `many` must go up by 1. Agents send no request on the live page, because a send writes live data.
+- Nothing for the work. The person runs `mission retire easel/cases-ship-2` when the report is accepted.
 
 ## Open, minor (in the report, no work planned)
 
@@ -35,4 +37,4 @@ One click changes a case group between spread and stack. In stack, the section `
 
 1. Read this file and the mission page.
 2. Run `mission ledger easel/cases-ship-2 --verify`. A FAIL or DO line is your first job.
-3. Run `mission road easel/cases-ship-2`. If the person confirmed, close the mission with the report.
+3. Run `mission road easel/cases-ship-2`. Each leg is done; only the retire of the person stays.
