@@ -10,12 +10,14 @@ open after a put or a new look.
 
 ## Done
 
-- The mission is done. Ships: bd15442, b4f64ff, 5961be9, 5a1e4ea, a7d03b6, a1bfb1f, 1594be0, 2a905bf; 2026-11-30 (live build 532).
+- The mission is done. Ships: bd15442, b4f64ff, 5961be9, 5a1e4ea, a7d03b6, a1bfb1f, 1594be0, 2a905bf, 56ca724, a0a745a, 0b7cb64; 2026-11-30 (live build 536).
 - T1 picture store (d9fb0cc), T1b theme in the key (6f3e769), T2 draw ahead (bd15442), T5 socket deflate.
 - T6 cold open in the speed gate (b4f64ff). T7 no browser span to the console (3d8d542).
 - T8 no router hold on `/c/$canvas` and `/s/$link` (5a1e4ea): 500 ms less.
 - T9 telemetry off the hot path (a7d03b6, a1bfb1f): short child spans left out; browser spans in idle time.
 - T10a home date formats on first use (1594be0). T10b (lazy menu) cut: the menu showed late.
+- T11 page load flame chart (56ca724, a0a745a, 0b7cb64): one trace `page.load` for each page open, service
+  `easel-web`, with `page.document` (dns, connect, tls, firstByte, download), `page.file`, `page.parse`, `page.app`.
 - p95cold: the speed gate sets `EASEL_SHARE_OPENS_PER_MINUTE` (2a905bf). CI cold 200: p95 1733 ms.
 - Final review (build 532): success checks 1, 3, 4, 5, 6 proven; check 2 partly (2 of 105 routes
   at 69 and 106 ms, no draw, busy host). Evidence: `~/work/tmp/2026-11-30-fast-open-verify/NOTES.md`.
@@ -31,8 +33,8 @@ Nothing. `mission ledger easel/fast-open --verify` shows no open stream.
 
 ## Waiting on the human
 
-- Confirm the open in a new browser (the last line of Verify).
-- End the cookie session of vibea-claude that the verify runs used. Pick: end it (`easel users end <session>`, owner).
+- Confirm the open in a new browser (the last line of Verify). Then read its `page.load` trace in Grafana.
+- none other. The 10 vibea-claude sessions of the verify runs are ended (2026-11-30).
 
 ## Traps
 
@@ -41,6 +43,8 @@ Nothing. `mission ledger easel/fast-open --verify` shows no open stream.
 - Browser telemetry runs in `requestIdleCallback`; a test must wait for idle, or hide the tab.
 - Measure live only at a load below 8. At load 30 a cold open takes 2-4 s for reasons outside the code.
 - A `limit` over 1000 in a VictoriaTraces query fails.
+- Zod can give back a browser timing object as it is; a spread of it copies no fields. Read each field.
+- A cold Chrome on vibea spent 0.8-1.1 s in TLS to Cloudflare; curl took 13 ms. Use the person's trace, not vibea.
 
 ## Start here
 
