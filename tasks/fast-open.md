@@ -55,7 +55,8 @@ first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`,
 
 - `tasks/fast-open.md`
 - T2: `src/frames/draw-ahead.server.ts` (new), `src/frames/pictures.server.ts`, `src/frames/settings.ts`
-  (new tags), `src/frames/ops.server.ts` (`savePut` only), `cmds/server.ts`, `tests/draw-ahead.test.ts` (new)
+  (new tags), `src/frames/ops.server.ts` (`savePut` only), `cmds/server.ts`, `tests/draw-ahead.test.ts` (new),
+  `tinker.graph` (the lines `pictures.*`, `frames.savePut` and `hook drawAheadServer` only; ship them by patch)
 - T1 (shipped): `src/frames/pictures.server.ts`, `src/frames/picture-store.server.ts` (new),
   `src/frames/settings.ts` (new tags only), `cmds/server.ts` (the config of `picturesServer`
   only), `tests/pictures.test.ts`, `tests/picture-store.test.ts` (new), `tinker.graph` (the
@@ -84,6 +85,12 @@ hunk is in `savePut`; each ships its own hunks with `ship.sh -p`.
   color-scheme. T1b does it right after T1, so the key changes one time.
 - D4: the draw ahead uses the same slots. It draws only when each slot is free and no person asked
   for a draw for 2 s, and a draw that a person asks for stops it.
+- D5 (2026-11-30, from the T2 review): a background draw that gets no picture (a 503: past
+  `drawLimitMs`, or a stop by a person) counts as a try. After `drawAheadTries` (2) tries, the
+  frame leaves the queue, so one slow frame does not block the queue. A person still gets it on ask.
+- D6 (2026-11-30, from the T2 review): the viewer picks the theme for each frame (`themeSwitch`), so
+  the draw ahead keeps the asked themes for each frame. A frame with no ask in 24 h takes the last
+  theme asked on its canvas. One dark frame does not double the draws of its canvas.
 
 ## Prior art: the doop fork (lagz0ne/doop)
 

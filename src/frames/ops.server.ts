@@ -36,6 +36,7 @@ import {
   putInput,
 } from "./contract";
 import { deleteCanvas } from "./delete.server";
+import { drawAheadAdd } from "./draw-ahead.server";
 import { imageAddress, imageDoc, readImage, sanitizedImage } from "./images.server";
 import { createPage, deletePage, listPages, orderPages, renamePage } from "./pages.server";
 import { shotFrame } from "./pictures.server";
@@ -351,8 +352,8 @@ const madeOf = operation({
 const savePut = operation({
   label: "frames.savePut",
   input: frameWrite,
-  depends: { saveFrame, publishFrom, invalidate: framesBoard.invalidate },
-  run: async ({ saveFrame, publishFrom, invalidate }, { input: write }) => {
+  depends: { saveFrame, publishFrom, invalidate: framesBoard.invalidate, drawAheadAdd },
+  run: async ({ saveFrame, publishFrom, invalidate, drawAheadAdd }, { input: write }) => {
     const answer = await saveFrame.run({ input: write });
     if (!("cases" in answer)) return answer;
 
@@ -363,6 +364,7 @@ const savePut = operation({
     await Promise.all(
       ids.map((id) => invalidate.run({ input: { docs: { canvas: write.canvas, id } } })),
     );
+    drawAheadAdd.run({ input: { canvas: write.canvas, ids } });
     await publishFrom.run({ input: { canvas: write.canvas, id: rest.id } });
     return rest;
   },

@@ -26,7 +26,18 @@ import {
   pictureState,
 } from "./keys.server";
 import { pictureTheme, readStoredPicture, storePicture } from "./picture-store.server";
-import { drawLimitMs, drawsAtOnce, proxyHeadBytes, proxyWaitMs, slotWaitMs } from "./settings";
+import {
+  drawAheadAskedMs,
+  drawAheadDelayMs,
+  drawAheadQuietMs,
+  drawAheadTickMs,
+  drawAheadTries,
+  drawLimitMs,
+  drawsAtOnce,
+  proxyHeadBytes,
+  proxyWaitMs,
+  slotWaitMs,
+} from "./settings";
 import { readPicture, readStill } from "./store.server";
 
 const noStore = { "Cache-Control": "no-store" } as const;
@@ -378,17 +389,67 @@ export const drawSlots = resource({
   depends: { drawsAtOnce },
   factory: ({
     drawsAtOnce,
-  }): { free: number; queue: Array<{ given: boolean; give: () => void }> } => ({
+  }): {
+    free: number;
+    queue: Array<{ given: boolean; give: () => void }>;
+    ahead: AbortController | null;
+    personAt: number;
+  } => ({
     free: drawsAtOnce,
     queue: [],
+    ahead: null,
+    personAt: Number.NEGATIVE_INFINITY,
   }),
+});
+
+export const slotsIdle = operation({
+  label: "pictures.slotsIdle",
+  depends: { slots: drawSlots, drawsAtOnce, drawAheadQuietMs },
+  run: ({ slots, drawsAtOnce, drawAheadQuietMs }, { clock }) =>
+    slots.free === drawsAtOnce &&
+    slots.queue.length === 0 &&
+    clock.currentTimeMillis() - slots.personAt >= drawAheadQuietMs,
+});
+
+const admitDraw = operation({
+  label: "pictures.admit",
+  input: z.boolean(),
+  depends: { slots: drawSlots, slotsIdle },
+  run: ({ slots, slotsIdle }, { input: background, clock, obs }) => {
+    const quit = new AbortController();
+    if (background && !slotsIdle.run()) return null;
+    if (background) {
+      obs.event("pictures.drawAhead");
+      slots.ahead = quit;
+      return quit;
+    }
+
+    slots.personAt = clock.currentTimeMillis();
+    slots.ahead?.abort();
+    return quit;
+  },
+});
+
+const renderInput = drawInput.extend({ ahead: z.boolean().optional() });
+
+const aheadReady = operation({
+  label: "pictures.aheadReady",
+  input: z.boolean().optional(),
+  depends: { slotsIdle },
+  run: ({ slotsIdle }, { input: ahead }) => ahead !== true || slotsIdle.run(),
 });
 
 export const render = operation({
   label: "pictures.render",
-  input: drawInput,
-  depends: { slots: drawSlots, drawPage, slotWaitMs, drawLimitMs },
-  run: async ({ slots, drawPage, slotWaitMs, drawLimitMs }, { input, clock, signal }) => {
+  input: renderInput,
+  depends: { slots: drawSlots, drawPage, admitDraw, slotWaitMs, drawLimitMs },
+  run: async (units, { input: asked, clock, signal }) => {
+    const { slots, drawPage, admitDraw, slotWaitMs, drawLimitMs } = units;
+    const { ahead, ...input } = asked;
+    const background = ahead === true;
+    const quit = admitDraw.run({ input: background });
+    if (quit === null) return { kind: "busy" as const };
+
     if (slots.free > 0) {
       slots.free -= 1;
     } else {
@@ -412,11 +473,12 @@ export const render = operation({
       }
     }
 
-    const quit = new AbortController();
     const drawing = Promise.resolve(
       drawPage.settle({ input, signal: AbortSignal.any([quit.signal, signal]) }),
     );
     void drawing.finally(() => {
+      if (slots.ahead === quit) slots.ahead = null;
+      if (!background) slots.personAt = clock.currentTimeMillis();
       const next = slots.queue.shift();
       if (next) {
         next.given = true;
@@ -530,7 +592,7 @@ const pictureBox = operation({
 
 const numberQuery = /^[1-9]\d{0,8}$/;
 
-const kitNow = operation({
+export const kitNow = operation({
   label: "pictures.kitNow",
   depends: { readKit },
   run: async ({ readKit }) => {
@@ -648,7 +710,7 @@ const placePicture = operation({
   },
 });
 
-const findPicture = operation({
+export const findPicture = operation({
   label: "pictures.find",
   input: askedPicture,
   depends: {
@@ -724,7 +786,7 @@ const pictureDoc = operation({
   },
 });
 
-const drawPicture = operation({
+export const drawPicture = operation({
   label: "pictures.draw",
   input: z.object({
     canvas: z.string(),
@@ -745,10 +807,22 @@ const drawPicture = operation({
     scale: z.number(),
     region: box.nullable(),
     theme: pictureTheme,
+    ahead: z.boolean().optional(),
   }),
-  depends: { readStill, render, pictureBox, refusal, pictureDoc, inlineFonts, storePicture },
+  depends: {
+    readStill,
+    render,
+    pictureBox,
+    refusal,
+    pictureDoc,
+    inlineFonts,
+    storePicture,
+    aheadReady,
+  },
   run: async (units, { input }) => {
     const { readStill, render, pictureBox, refusal, pictureDoc, inlineFonts } = units;
+    if (!units.aheadReady.run({ input: input.ahead })) return refusal.run({ input: 503 });
+
     const region = pictureBox.run({ input });
     if (region === null) return refusal.run({ input: 400 });
 
@@ -767,6 +841,7 @@ const drawPicture = operation({
         scale: input.scale,
         region,
         theme: input.theme,
+        ahead: input.ahead,
       },
     });
     switch (drawn.kind) {
@@ -789,15 +864,47 @@ const drawPicture = operation({
   },
 });
 
+type FrameAsks = { light: number | null; dark: number | null };
+
+type CanvasAsks = {
+  at: number;
+  theme: z.infer<typeof pictureTheme>;
+  frames: Map<string, FrameAsks>;
+};
+
+export const drawAsks = resource({
+  label: "pictures.asks",
+  target: "scope",
+  factory: (): { canvases: Map<string, CanvasAsks> } => ({ canvases: new Map() }),
+});
+
+const noteAsk = operation({
+  label: "pictures.noteAsk",
+  input: z.object({ canvas: z.string(), id: z.string(), theme: pictureTheme }),
+  depends: { asks: drawAsks },
+  run: ({ asks }, { input, clock }) => {
+    const at = clock.currentTimeMillis();
+    const { canvas, id, theme } = input;
+    const frames = asks.canvases.get(canvas)?.frames ?? new Map<string, FrameAsks>();
+    const asked = frames.get(id) ?? { light: null, dark: null };
+    frames.set(id, { ...asked, [theme]: at });
+
+    asks.canvases.delete(canvas);
+    asks.canvases.set(canvas, { at, theme, frames });
+  },
+});
+
 export const pictureRoute = operation({
   label: "pictures.route",
   input: routeInput,
-  depends: { readAsk, findPicture, drawPicture, refusal },
-  run: async ({ readAsk, findPicture, drawPicture, refusal }, { input }) => {
+  depends: { readAsk, findPicture, noteAsk, drawPicture, refusal },
+  run: async ({ readAsk, findPicture, noteAsk, drawPicture, refusal }, { input }) => {
     const ask = readAsk.run({ input });
     if (ask === null) return refusal.run({ input: 400 });
 
     const found = await findPicture.run({ input: { ...input, ...ask } });
+    const keyed = !(found instanceof Response) || found.status === 200;
+    if (keyed) noteAsk.run({ input: { canvas: input.canvas, id: input.id, theme: ask.theme } });
     if (found instanceof Response) return found;
 
     const at = { canvas: input.canvas, id: input.id, ...ask };
@@ -850,6 +957,11 @@ export const picturesServer = capsule({
     drawLimitMs,
     proxyWaitMs,
     proxyHeadBytes,
+    drawAheadDelayMs,
+    drawAheadQuietMs,
+    drawAheadTickMs,
+    drawAheadAskedMs,
+    drawAheadTries,
   },
   tags: [readiness({ name: "chromium", op: chromiumCheck })],
   hooks: {

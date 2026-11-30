@@ -23,6 +23,7 @@ import { accessServer } from "@/access/store.server";
 import { ownerOps, renameOps, userOps } from "@/access/users.server";
 import { frames } from "@/frames";
 import { socketMaxPayload } from "@/frames/contract";
+import { drawAheadServer } from "@/frames/draw-ahead.server";
 import { imageRoute } from "@/frames/images.server";
 import { framesLoads, framesOps, mayRead } from "@/frames/ops.server";
 import { pictureRoute, picturesServer } from "@/frames/pictures.server";
@@ -217,6 +218,7 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
       access.rename({ implement: renameOps, onStart: [user, owner] }),
       picturesServer({ chromium: env.EASEL_CHROMIUM, database: auth.file }),
       framesServer({ stdout, runtime }),
+      drawAheadServer,
       frames.api({ implement: framesOps, onStart: [user] }),
       frames.board({ serve: true, load: framesLoads, onStart: [mayRead] }),
       shareServer(),
