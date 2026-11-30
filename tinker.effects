@@ -423,6 +423,7 @@ cli.run value writes{frames.frames,frames.pages,frames.sections}
 cli.run value writes{kit.kit}
 cli.run value writes{}
 cli.runStageApp value writes{}
+cli.runTinkerCheck value writes{}
 cli.say value writes{}
 cli.sayPending value writes{}
 cli.section value writes{frames.frames,frames.sections}
@@ -477,6 +478,7 @@ cli.stage value writes{stage.frames,stage.pages}
 cli.stage value writes{}
 cli.stageApplyText value writes{}
 cli.stageCheck value writes{}
+cli.stageLastKeys value writes{}
 cli.stagePut value writes{stage.frames,stage.pages}
 cli.stagePut value writes{}
 cli.stageWrite value writes{}
@@ -1944,6 +1946,9 @@ stage.plan planned writes{}
 stage.planApply value writes{}
 stage.planScreen finding writes{}
 stage.planScreen planned writes{}
+stage.readLastKeys bad writes{}
+stage.readLastKeys none writes{}
+stage.readLastKeys read writes{}
 stage.recordFrames value writes{}
 stage.recordReplies value writes{}
 stage.recordWatch value writes{}

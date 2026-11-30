@@ -156,9 +156,9 @@ export const layoutOf = operation({
 
 export const planStage = operation({
   label: "stage.plan",
-  input: z.object({ root: z.string(), app: stageApp }),
+  input: z.object({ root: z.string(), app: stageApp, lastKeys: z.array(z.string()).nullable() }),
   depends: { deriveScreens, cellRefusal, layoutOf, stageCheck },
-  run: async (deps, { input: { root, app } }) => {
+  run: async (deps, { input: { root, app, lastKeys } }) => {
     const { planned, findings } = await deps.deriveScreens.run({
       input: { root, screens: app.screens },
     });
@@ -181,7 +181,7 @@ export const planStage = operation({
         one.cell ? [[one.screen.name, deps.cellRefusal.run({ input: one.cell })]] : [],
       ),
     );
-    const given = { layout: made.layout, screens, roles, skip: app.skip, refusals, lastKeys: null };
+    const given = { layout: made.layout, screens, roles, skip: app.skip, refusals, lastKeys };
     const found = deps.stageCheck.run({ input: given });
     if (found.length) return { kind: "findings", findings: found } as const;
     return { kind: "planned", layout: made.layout, planned } as const;
@@ -277,10 +277,10 @@ export const answersOf = operation({
 
 export const stageRun = operation({
   label: "stage.run",
-  input: z.object({ root: z.string(), app: stageApp }),
+  input: z.object({ root: z.string(), app: stageApp, lastKeys: z.array(z.string()).nullable() }),
   depends: { planStage, bundleScreens, answersOf, membersOf },
-  run: async (deps, { input: { root, app } }) => {
-    const plan = await deps.planStage.run({ input: { root, app } });
+  run: async (deps, { input: { root, app, lastKeys } }) => {
+    const plan = await deps.planStage.run({ input: { root, app, lastKeys } });
     if (plan.kind === "findings") return plan;
 
     const { layout, planned } = plan;
@@ -314,18 +314,50 @@ export const writeOut = operation({
   },
 });
 
-const mainArgs = z.object({ out: z.string().min(1) });
+const mainArgs = z.object({ out: z.string().min(1), last: z.string().min(1).optional() });
+
+const lastKeysFile = z.array(z.string());
+
+export const readLastKeys = operation({
+  label: "stage.readLastKeys",
+  input: z.string().optional(),
+  run: async (_, { input: path }) => {
+    if (path === undefined) return { kind: "none", keys: null } as const;
+
+    const read = await Bun.file(path)
+      .json()
+      .then(
+        (value: unknown) => lastKeysFile.safeParse(value),
+        () => null,
+      );
+    return read?.success
+      ? ({ kind: "read", keys: read.data } as const)
+      : ({ kind: "bad", path } as const);
+  },
+});
 
 export const stageMain = operation({
   label: "stage.main",
   input: z.object({ root: z.string(), app: stageApp, argv: z.array(z.string()) }),
-  depends: { stageRun, findingText, writeOut },
+  depends: { stageRun, findingText, writeOut, readLastKeys },
   run: async (deps, { input: { root, app, argv } }) => {
-    const at = argv.indexOf("--out");
-    const args = mainArgs.safeParse({ out: at === -1 ? undefined : argv[at + 1] });
-    if (!args.success) return { exit: 2, text: "Usage: bun cmds/stage.ts --out <dir>" } as const;
+    const [out, lastPath] = ["--out", "--last"].map((flag) =>
+      argv.includes(flag) ? argv[argv.indexOf(flag) + 1] : undefined,
+    );
+    const args = mainArgs.safeParse({ out, last: lastPath });
+    if (!args.success) {
+      return {
+        exit: 2,
+        text: "Usage: bun cmds/stage.ts --out <dir> [--last <keys.json>]",
+      } as const;
+    }
 
-    const ran = await deps.stageRun.run({ input: { root, app } });
+    const last = await deps.readLastKeys.run({ input: args.data.last });
+    if (last.kind === "bad") {
+      return { exit: 2, text: `stage: ${last.path} is not a JSON list of stage keys` } as const;
+    }
+
+    const ran = await deps.stageRun.run({ input: { root, app, lastKeys: last.keys } });
     if (ran.kind === "findings") {
       return { exit: 1, text: deps.findingText.run({ input: ran.findings }) } as const;
     }

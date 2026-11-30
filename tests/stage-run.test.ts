@@ -64,8 +64,36 @@ test("a stage run records the replies of each role from the world and writes the
 test("a stage run with no --out prints the usage and exits 2", async () => {
   const argv: string[] = [];
   const ran = await scope.run(stageMain, { input: { root, app: app(), argv } });
-  expect(ran).toEqual({ exit: 2, text: "Usage: bun cmds/stage.ts --out <dir>" });
+  expect(ran).toEqual({
+    exit: 2,
+    text: "Usage: bun cmds/stage.ts --out <dir> [--last <keys.json>]",
+  });
 });
+
+test("with --last, each stage key of the last write that the layout has no more gives stage/key-gone; a --last file that is not a list of keys exits 2", async () => {
+  const dir = await outDir();
+  const last = join(dir, "last.json");
+  await Bun.write(last, JSON.stringify(["owner.gone.state"]));
+  const gone = await scope.run(stageMain, {
+    input: { root, app: app(), argv: ["--out", dir, "--last", last] },
+  });
+  expect(gone.exit).toBe(1);
+  expect(gone.text).toContain(
+    "owner.gone.state stage/key-gone this stage key is on the canvas, and not in this layout",
+  );
+
+  await Bun.write(last, JSON.stringify({ keys: 1 }));
+  const bad = await scope.run(stageMain, {
+    input: { root, app: app(), argv: ["--out", dir, "--last", last] },
+  });
+  expect(bad).toEqual({ exit: 2, text: `stage: ${last} is not a JSON list of stage keys` });
+
+  const missing = join(dir, "no-such.json");
+  const none = await scope.run(stageMain, {
+    input: { root, app: app(), argv: ["--out", dir, "--last", missing] },
+  });
+  expect(none.exit).toBe(2);
+}, 120_000);
 
 test("a screen with no cell, a layout that is not one, a failed world and a view that does not build each give a finding", async () => {
   const dir = await outDir();

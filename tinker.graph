@@ -253,6 +253,7 @@ cli.revoke exits{value} faults{?} reads{} writes{} calls{?,cli.deadline,cli.exit
 cli.rm exits{value} faults{?} reads{} writes{} calls{?,cli.framesDeadline,cli.framesExitOf,cli.framesFault,cli.say} uses{}
 cli.run exits{value} faults{} reads{} writes{} calls{cli.canvasRun,cli.kitRun,cli.mcp,cli.open,cli.shell,cli.stage,cli.workRun} uses{}
 cli.runStageApp exits{value} faults{} reads{} writes{} calls{} uses{}
+cli.runTinkerCheck exits{value} faults{} reads{} writes{} calls{} uses{}
 cli.say exits{value} faults{} reads{} writes{} calls{} uses{}
 cli.sayPending exits{value} faults{} reads{} writes{} calls{cli.say} uses{}
 cli.section exits{value} faults{?} reads{} writes{} calls{?,cli.framesDeadline,cli.framesExitOf,cli.framesFault,cli.framesUsage,cli.layoutFindings,cli.say,cli.sectionSent,cli.sectionText} uses{}
@@ -275,7 +276,8 @@ cli.signedIn exits{value} faults{} reads{} writes{} calls{cli.exitOf,cli.hosts.s
 cli.sinceAt exits{value} faults{} reads{} writes{} calls{} uses{}
 cli.stage exits{value} faults{} reads{} writes{} calls{cli.stageCheck,cli.stagePut} uses{}
 cli.stageApplyText exits{value} faults{} reads{} writes{} calls{stage.writeText} uses{}
-cli.stageCheck exits{value} faults{} reads{} writes{} calls{cli.runStageApp,cli.say} uses{}
+cli.stageCheck exits{value} faults{} reads{} writes{} calls{cli.runStageApp,cli.runTinkerCheck,cli.say,cli.stageLastKeys} uses{}
+cli.stageLastKeys exits{value} faults{?} reads{} writes{} calls{?} uses{}
 cli.stagePut exits{value} faults{?} reads{} writes{} calls{?,cli.runStageApp,cli.say,cli.stageApplyText,cli.stageWrite} uses{}
 cli.stageWrite exits{value} faults{?} reads{} writes{} calls{?,stage.delta} uses{}
 cli.startLogin exits{value} faults{decode,encode,failed,invalid,link,missing,refused} reads{} writes{} calls{access.login/login.start,cli.deadline,cli.faultExit,cli.keepGranted,cli.no,cli.pendingLogin,cli.startRefusal} uses{}
@@ -1207,7 +1209,7 @@ stage.heard exits{state,waits} faults{} reads{stage.talk.get} writes{stage.marke
 stage.keyFindings exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.knownModules exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.layoutOf exits{layout,refused} faults{} reads{} writes{} calls{} uses{}
-stage.main exits{value} faults{} reads{} writes{} calls{stage.findingText,stage.run,stage.writeOut} uses{}
+stage.main exits{value} faults{} reads{} writes{} calls{stage.findingText,stage.readLastKeys,stage.run,stage.writeOut} uses{}
 stage.memberHashOf exits{value} faults{} reads{} writes{} calls{stage.canonicalJson,stage.sha256Of} uses{}
 stage.membersOf exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.missing.do exits{value} faults{} reads{} writes{} calls{stage.knownModules} uses{?}
@@ -1221,6 +1223,7 @@ stage.plainEntry exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.plan exits{findings,planned} faults{} reads{} writes{} calls{stage.cellRefusal,stage.check,stage.deriveScreens,stage.layoutOf} uses{}
 stage.planApply exits{value} faults{} reads{} writes{} calls{stage.changesOf,stage.pagesOf,stage.refusalOf,stage.rev,stage.stored,stage.write} uses{}
 stage.planScreen exits{finding,planned} faults{} reads{} writes{} calls{map.deriveOf,stage.cellEntry,stage.plainEntry} uses{}
+stage.readLastKeys exits{bad,none,read} faults{} reads{} writes{} calls{} uses{}
 stage.recordFrames exits{value} faults{} reads{} writes{} calls{stage.recordReplies} uses{}
 stage.recordReplies exits{value} faults{} reads{} writes{} calls{stage.recordWatch} uses{}
 stage.recordWatch exits{value} faults{} reads{} writes{} calls{} uses{}

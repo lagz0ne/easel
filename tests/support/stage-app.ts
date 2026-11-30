@@ -144,7 +144,11 @@ export const app = (extra: Partial<StageApp> = {}): StageApp => ({
 
 if (import.meta.main) {
   const ran = await createScope().run(stageMain, {
-    input: { root: process.cwd(), app: app(), argv: Bun.argv.slice(2) },
+    input: {
+      root: process.cwd(),
+      app: app(Bun.env.STAGE_APP_ROLES === "owner" ? { roles: { owner: "ann" } } : {}),
+      argv: Bun.argv.slice(2),
+    },
   });
   console.log(ran.text);
   process.exit(ran.exit);

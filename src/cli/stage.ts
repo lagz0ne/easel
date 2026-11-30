@@ -14,7 +14,7 @@ import { exits } from "./exit";
 import { say } from "./output";
 
 export const stageCommand = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("check") }),
+  z.object({ kind: z.literal("check"), canvas: canvasKey.optional() }),
   z.object({ kind: z.literal("put"), canvas: canvasKey, allowDrop: z.boolean() }),
 ]);
 
@@ -25,12 +25,37 @@ export const stageRunner = tag<{ command: readonly string[]; cwd: string }>({
   default: { command: ["bun", "cmds/stage.ts"], cwd: "." },
 });
 
+export const stageTinker = tag<{ command: readonly string[]; cwd: string }>({
+  label: "cli.stageTinker",
+  default: { command: ["bun", "--bun", "tinker", "check"], cwd: "." },
+});
+
+export const runTinkerCheck = operation({
+  label: "cli.runTinkerCheck",
+  depends: { stageTinker },
+  run: async ({ stageTinker }) => {
+    const ran = Bun.spawn([...stageTinker.command], {
+      cwd: stageTinker.cwd,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [text, errors, exit] = await Promise.all([
+      new Response(ran.stdout).text(),
+      new Response(ran.stderr).text(),
+      ran.exited,
+    ]);
+    return { exit, text: `${text}${errors}`.trimEnd() };
+  },
+});
+
 export const runStageApp = operation({
   label: "cli.runStageApp",
+  input: z.object({ last: z.string().optional() }),
   depends: { stageRunner },
-  run: async ({ stageRunner }) => {
+  run: async ({ stageRunner }, { input: { last } }) => {
     const out = await mkdtemp(join(tmpdir(), "easel-stage-"));
-    const ran = Bun.spawn([...stageRunner.command, "--out", out], {
+    const lastArgs = last === undefined ? [] : ["--last", last];
+    const ran = Bun.spawn([...stageRunner.command, "--out", out, ...lastArgs], {
       cwd: stageRunner.cwd,
       stdout: "pipe",
       stderr: "pipe",
@@ -45,12 +70,35 @@ export const runStageApp = operation({
   },
 });
 
+export const lastKeysOf = operation({
+  label: "cli.stageLastKeys",
+  input: z.object({ canvas: canvasKey, dir: z.string() }),
+  depends: { heads: stage.api["stage.heads"] },
+  run: async ({ heads }, { input: { canvas, dir } }) => {
+    const { hashes } = await heads.run({ input: { canvas } });
+    const path = join(dir, "last.json");
+    await Bun.write(path, JSON.stringify(Object.keys(hashes)));
+    return path;
+  },
+});
+
 export const stageCheckRun = operation({
   label: "cli.stageCheck",
-  depends: { runStageApp, say },
-  run: async ({ runStageApp, say }) => {
-    const ran = await runStageApp.run();
+  input: z.object({ canvas: canvasKey.optional() }),
+  depends: { runTinkerCheck, runStageApp, lastKeysOf, say },
+  run: async ({ runTinkerCheck, runStageApp, lastKeysOf, say }, { input: { canvas } }) => {
+    const tinker = await runTinkerCheck.run();
+    if (tinker.exit !== 0) {
+      say.run({ input: { json: tinker, text: tinker.text, error: true } });
+      return exits.no;
+    }
+
+    const dir = await mkdtemp(join(tmpdir(), "easel-stage-last-"));
+    const last =
+      canvas === undefined ? undefined : await lastKeysOf.run({ input: { canvas, dir } });
+    const ran = await runStageApp.run({ input: { last } });
     await rm(ran.out, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true });
 
     const ok = ran.exit === 0;
     say.run({ input: { json: { exit: ran.exit, text: ran.text }, text: ran.text, error: !ok } });
@@ -122,7 +170,7 @@ export const stagePutRun = operation({
   input: z.object({ canvas: canvasKey, allowDrop: z.boolean() }),
   depends: { runStageApp, stageWrite, apply: stage.api["stage.apply"], applyText, say },
   run: async (deps, { input: { canvas, allowDrop } }) => {
-    const ran = await deps.runStageApp.run();
+    const ran = await deps.runStageApp.run({ input: {} });
     if (ran.exit !== 0) {
       await rm(ran.out, { recursive: true, force: true });
       deps.say.run({
@@ -151,7 +199,7 @@ export const stageRun = operation({
   run: ({ stageCheckRun, stagePutRun }, { input }) => {
     switch (input.kind) {
       case "check":
-        return stageCheckRun.run();
+        return stageCheckRun.run({ input });
       case "put":
         return stagePutRun.run({ input });
     }

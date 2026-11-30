@@ -15,7 +15,7 @@ import { pictureFetch, stdinText } from "@/cli/frames";
 import { hostsAt } from "@/cli/hosts";
 import { browserOpener } from "@/cli/open";
 import { since } from "@/cli/ops";
-import { stageRunner } from "@/cli/stage";
+import { stageRunner, stageTinker } from "@/cli/stage";
 import { frames } from "@/frames";
 import { kit } from "@/kit";
 import { mcpLink } from "@/mcp/server";
@@ -120,7 +120,9 @@ const help = `easel: the canvas CLI. Every command takes --json (one JSON value 
                                                    a copy, linked or edited
   easel parts publish <canvas>                     publish each main of the canvas as a part; each linked copy shows it
   easel parts show <canvas> <id> [-o <file>]       the document of a frame as a tab gets it, with its parts
-  easel stage check                                run the stage app of this repo (bun cmds/stage.ts): its findings, or OK
+  easel stage check [<canvas>]                     run tinker check, then the stage app of this repo (bun cmds/stage.ts):
+                                                   its findings, or OK; with a canvas, also each stage key of its last
+                                                   write that the layout has no more
   easel stage put <canvas> [--allow-drop]          run the stage app, then send the changed stage frames and modules only;
                                                    --allow-drop lets the write drop stage keys that the app has no more
   easel next [--canvas <k>] [--n <n>] [--wait <s>] [--lease <s>]
@@ -907,12 +909,15 @@ const partsInvocations = [
 const stageInvocations = [
   z
     .object({
-      positionals: z.tuple([z.literal("stage"), z.literal("check")]),
+      positionals: z.union([
+        z.tuple([z.literal("stage"), z.literal("check")]),
+        z.tuple([z.literal("stage"), z.literal("check"), z.string()]),
+      ]),
       values: z.strictObject(common),
     })
-    .transform(({ values }): unknown => ({
+    .transform(({ positionals: [, , canvas], values }): unknown => ({
       at: values.server,
-      command: { kind: "stage", act: { kind: "check" } },
+      command: { kind: "stage", act: { kind: "check", canvas } },
     })),
   z
     .object({
@@ -1301,6 +1306,7 @@ const main = defineMain(async (ctx) => {
     tags: [
       stdinText(() => Bun.stdin.text()),
       stageRunner({ command: ["bun", "cmds/stage.ts"], cwd }),
+      stageTinker({ command: ["bun", "--bun", "tinker", "check"], cwd }),
       pictureFetch((request) => fetch(request)),
       browserOpener(async (url) => {
         const desktop = process.platform !== "linux" || !!(env.DISPLAY || env.WAYLAND_DISPLAY);

@@ -15,7 +15,7 @@ import { loginOps } from "@/access/login.server";
 import { accessServer } from "@/access/store.server";
 import { userOps } from "@/access/users.server";
 import { cli } from "@/cli";
-import { applyText, stageRun, stageRunner } from "@/cli/stage";
+import { applyText, stageRun, stageRunner, stageTinker } from "@/cli/stage";
 import type { StageCommand } from "@/cli/stage";
 import { frames } from "@/frames";
 import { framesOps } from "@/frames/ops.server";
@@ -59,7 +59,9 @@ async function boot() {
   return { server, clock, setupCode: () => /setup code: (\S+)/.exec(out.join(""))?.[1] ?? "" };
 }
 
-async function easel(runner = stageApp) {
+const tinkerOk = { command: ["bun", "-e", "console.log('tinker check: OK')"], cwd: root };
+
+async function easel(runner = stageApp, tinker = tinkerOk) {
   const srv = await boot();
   const dir = mkdtempSync(join(tmpdir(), "easel-cli-stage-"));
   closers.push(() => rmSync(dir, { recursive: true, force: true }));
@@ -67,7 +69,7 @@ async function easel(runner = stageApp) {
   const err: string[] = [];
   const scope = await createScope({
     clock: srv.clock,
-    tags: [stageRunner(runner)],
+    tags: [stageRunner(runner), stageTinker(tinker)],
     capsules: [
       exits({ file: process.env.TINKER_EXITS }),
       memory.client({
@@ -118,6 +120,36 @@ test("easel stage check prints the result of the stage app and exits 0 when it i
   expect(await a.run({ kind: "check" })).toBe(0);
   expect(a.out()).toMatch(/^stage check: OK\n/);
 }, 120_000);
+
+test("easel stage check runs tinker check first: a red tinker check stops it with its text, and the stage app does not run", async () => {
+  const red = {
+    command: ["bun", "-e", "console.log('src/a.ts:1 tinker/plain a helper'); process.exit(1)"],
+    cwd: root,
+  };
+  const loud = { command: ["bun", "-e", "console.log('the stage app ran')"], cwd: root };
+  const a = await easel(loud, red);
+
+  expect(await a.run({ kind: "check" })).toBe(1);
+  expect(a.err()).toBe("src/a.ts:1 tinker/plain a helper\n");
+  expect(a.out()).toBe("");
+}, 120_000);
+
+test("easel stage check <canvas> gives the stage app the keys of the last write, so each key that the layout has no more is a finding", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "easel-cli-stage-flag-"));
+  closers.push(() => rmSync(dir, { recursive: true, force: true }));
+  const ownerOnly = join(dir, "owner-only");
+  const script = `if [ -e "${ownerOnly}" ]; then export STAGE_APP_ROLES=owner; fi; exec bun tests/support/stage-app.ts "$@"`;
+  const a = await easel({ command: ["bash", "-c", script, "stage-app"], cwd: root });
+
+  expect(await a.run({ kind: "put", canvas: "ia", allowDrop: false })).toBe(0);
+  a.out();
+  expect(await a.run({ kind: "check", canvas: "ia" })).toBe(0);
+  expect(a.out()).toMatch(/^stage check: OK\n/);
+
+  await Bun.write(ownerOnly, "");
+  expect(await a.run({ kind: "check", canvas: "ia" })).toBe(1);
+  expect(a.err()).toMatch(/^nobody\.sign-in\.\S+ stage\/key-gone this stage key is on the canvas/m);
+}, 240_000);
 
 test("a stage app that fails stops check and put, with its text, and sends nothing", async () => {
   const failing = {
@@ -186,6 +218,7 @@ test("the easel command reads stage check and stage put <canvas> --allow-drop; -
   const noServer = `${JSON.stringify({ usage: "no server: run `easel login <server> --name <name>`, or pass --server" })}\n`;
   for (const args of [
     ["stage", "check"],
+    ["stage", "check", "ia"],
     ["stage", "put", "ia"],
     ["stage", "put", "ia", "--allow-drop"],
   ]) {
@@ -197,6 +230,6 @@ test("the easel command reads stage check and stage put <canvas> --allow-drop; -
   });
 
   const help = (await command(["--help"])).out;
-  expect(help).toContain("  easel stage check  ");
+  expect(help).toContain("  easel stage check [<canvas>]  ");
   expect(help).toContain("  easel stage put <canvas> [--allow-drop]  ");
 });
