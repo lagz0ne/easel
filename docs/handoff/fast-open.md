@@ -1,48 +1,60 @@
 # Handoff: m: fast open (make the app run really fast)
 
-Written 2026-11-27 from the session logs (weekly limit hit). Repo: `~/dev/easel`.
-Old agents: paseo-531533d8 (session d75bcb36, idle, last active 2026-11-26 06:34; lead name easel-5c). Do not resume them; start a new lead from this file.
-Mission page: `tasks/fast-open.md` (untracked in git status: NOT committed. Copy it before anything else).
+Written 2026-11-30 by lead ae25d4d (paseo). Repo: `~/dev/easel`. Mission page: `tasks/fast-open.md`.
+Leads so far: paseo-531533d8 (easel-5c), ae25d4d. Do not resume them.
 
 ## Goal
 
-A person opens a canvas page in a new browser and sees each frame in view in 2 s, also on the first open after a put or a new look (Q1, S8). Start: the human said `/c/product?page=map-sign-in` took about a minute to load.
-Accepted 2026-11-26: "Accept the top of tasks/fast-open.md with Store + draw ahead." The human also asked: "also open what's needed to tinker issues" (status unknown).
+A person opens a canvas page in a new browser and sees each frame in view in 2 s, also on the first
+open after a put or a new look (Q1, S8).
 
 ## Done
 
-- T0 baseline. T1 d9fb0cc: stored pictures in a separate SQLite file (`src/frames/picture-store.server.ts`), live-checked. T1b 6f3e769: a picture has a theme. T7 3d8d542: `consoleSpans` tag in telemetry.
-- Decisions D1 (separate SQLite file), D2 (store key), D3 (theme in key, agreed with easel-d7), D4 (draw ahead uses same slots, only when idle).
-- Evidence: `~/work/tmp/2026-11-26-fast-open-t0/`, `...-t1-verify/NOTES.md`, `...-newlook/`; ship logs `/tmp/fast-open/`.
+- T1 d9fb0cc (picture store), T1b 6f3e769 (theme), T7 3d8d542 (console).
+- T2 bd15442: draw ahead (D4, D5 tries, D6 theme per frame). Live build 511, CI green.
+- D7 5961be9: after a new look, only the frames asked in 24 h, newest ask first. Live build 514.
+- T6 b4f64ff: the speed gate measures a cold open at 20 and 200 frames. CI: 811 ms, 1389 ms.
+- T5: live socket has permessage-deflate (Tinker 0.36.4, 48f50ab).
+- Cut: T3 (a move keeps the version), T4 (the card has a background), T3b (see Traps).
+- Live verify (build 514): 5 cold opens at load below 8, p50 1406 ms, route max 5 ms, no 503, no draw;
+  the first open after the deploy drew nothing; a put was drawn ahead 4.3 s later.
+  Evidence: `~/work/tmp/2026-11-30-fast-open-verify/NOTES.md`, `~/work/tmp/2026-11-30-fast-open-t2-verify/NOTES.md`.
 
-## In flight when it stopped
+## In flight
 
-- T2 (draw ahead) worker stopped after "Tests pass on offload. Now I wait for the full check on the copy." Dirty, unreviewed: new `src/frames/draw-ahead.server.ts`, `tests/draw-ahead.test.ts`; modified `src/frames/pictures.server.ts`, `src/frames/settings.ts`, `src/frames/ops.server.ts`, `cmds/server.ts`.
-- `tinker.graph` in the checkout is about 236 lines short; my `pictures.*` lines shipped by patch `/tmp/fast-open/t1-graph.patch`.
+In the ledger: `mission ledger easel/fast-open --verify`. Take the road leg `newlook` first: it waits on
+the person.
 
 ## Next steps
 
-1. Ask if easel is resumed. Save `tasks/fast-open.md` (ship it).
-2. Review the T2 diff with a new reviewer subagent. Run offload `check:plain` with a short `--timeout` and `--pull`. Ship with `ship.sh -p` for shared hunks.
-3. T3 (design key) only if needed. T3b (look key as a content hash). T4 (placeholder) may not be needed. T5 waits for a fixed `@tinkered/bun`.
-4. T6: cold-open speed gate (fail a cold `open` over 2 s).
-5. Verify: 5 cold opens with agent-browser, p50 of `easel:open` 2 s or less; no 503; `pictures.route` 50 ms or less; same after a put, a new look and a deploy.
-6. Tell easel-95 before changing `canvas.tsx`.
+1. When the person answers `newlook`: A = change one look token with `easel look set`, then
+   `easel look undo` at once, wait for the draw ahead, then 1 cold open of map-sign-in and its spans.
+2. Read the verdicts of the final reviewer subagent; close the gaps it names.
+3. Report to the person: each success check with its evidence. Empty "Touching", fill "Done".
 
 ## Waiting on the human
 
-- Resume of easel work.
+- `newlook`: may the lead make a live look version and undo it (pick A)? B: wait for a real look
+  change. C: prove it in the speed gate only.
+- The browser session of vibea-claude that a verify subagent used: its cookie showed in a tool
+  output. Pick: end it (`easel users end <session>`, owner).
 
 ## Traps
 
-- Nono: do not change pixels; keep `k`, `gen` and access checks; no more than 2 draws at once; no change to a frame, version or request.
-- The kit is global: a new kit version makes every picture cold.
-- Clean room: upstream doop is AGPL-3.0. Read only its notes, commit messages and numbers. Never open its patches or source.
-- Live host changed on 2026-11-26 07:28Z: easel.vibea.dev runs `dist/server` on vibea in a sandbox, not Dokploy. Pictures links were reset (new `easel-pictures.secret`). Check `work easel-host status`.
-- `ops.server.ts` is shared: my hunk is in `savePut`, theirs near `markReady`.
+- Run vitest and check:* only on offload, one run at a time. `ship.sh --full` runs check:plain on
+  vibea: instead, build the exact tree (temp index, `git archive`) and run
+  `offload --dir <tree> -- bun run check:plain`; `tinker check --write` there writes `tinker.effects`.
+- tinker.graph has dirty texts-speed lines: ship your lines with a patch built from `git diff -U0`.
+- tests: no fixed sleep or short poll (`tests/waits-static.test.ts`); use `tests/support/wait.ts`.
+- A cold open on vibea above load 10 is client-bound (p50 4.1 s at load 15): measure below load 8.
+- T3b parked (`~/work/tmp/2026-11-30-fast-open-t3b-parked.patch`): a hash of the kit row misses the
+  design parts of `fillAt`/`designAt` (wrong pixels risk), and two equal looks hashed differently.
+- A look set with the same values answers `unchanged`: no new kit version.
+- Clean room: do not open the source of upstream doop (AGPL-3.0).
 
 ## Start here
 
 1. Read this file and the mission page.
-2. Run `git -C ~/dev/easel log --oneline -10` and `git status --short`.
-3. Run `git -C ~/dev/easel diff --stat -- src/frames cmds/server.ts` and `curl -s https://easel.vibea.dev/api/version`.
+2. Run `mission ledger easel/fast-open --verify` and `mission road easel/fast-open`.
+3. Run `git log --oneline -10` and `git status --short`.
+4. Run `curl -s https://easel.vibea.dev/api/version`.
