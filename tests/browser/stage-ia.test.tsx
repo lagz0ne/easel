@@ -6,7 +6,8 @@ import { page } from "vite-plus/test/browser/context";
 import { HomeShown, OpenShown, homeScope, openScope } from "@/ia/frames";
 import { exampleCall } from "@/map/trial";
 import { stageMount, stageWatch, watchedOf } from "@/stage/frame";
-import { stageDataId, stageShownMark } from "@/stage/reply";
+import { stageDataId, stageMark, stagePost, stageShownMark } from "@/stage/reply";
+import type { StagePost } from "@/stage/reply";
 
 const tool = await createScope({ capsules: [exits({ store: localStorage })] }).ready;
 
@@ -72,6 +73,53 @@ test("a home frame of the owner draws the canvases and the code that waits from 
     .element(page.getByRole("button", { name: "Approve BXJM-NJBL of eve" }))
     .toBeVisible();
   await expect.element(page.getByText("ann (owner)")).toBeVisible();
+});
+
+test("in a home frame of the owner, Approve waits for the decision of the stage: the frame tells users.approve and its answer kinds, and a pick gives it the reply", async () => {
+  const answer = {
+    replies: {
+      "users.me": [{ ok: true, value: { kind: "me", name: "ann", owner: true } }],
+      rows: [{ ok: true, value: where }],
+      "rows.ask": [{ ok: true, value: [shop] }],
+      codes: [{ ok: true, value: where }],
+      "codes.ask": [{ ok: true, value: [waiting] }],
+    },
+  };
+  const approved = { ok: true as const, value: { kind: "approved", name: "eve", owner: false } };
+  const choices = { "users.approve": [{ kind: "approved", reply: approved }] };
+  const heard: StagePost[] = [];
+  const hear = (event: MessageEvent) => {
+    const post = stagePost.safeParse(event.data);
+    if (post.success) heard.push(post.data);
+  };
+  addEventListener("message", hear);
+  onTestFinished(() => removeEventListener("message", hear));
+
+  const host = hostWith(answer);
+  const input = {
+    page: document,
+    host,
+    View: HomeShown,
+    frameScope: homeScope,
+    actions: [],
+    examples: {},
+    choices,
+    to: window,
+  };
+  expect(await tool.run(stageMount, { input })).toEqual({ kind: "shown" });
+
+  await page.getByRole("button", { name: "Approve BXJM-NJBL of eve" }).click();
+  await expect
+    .poll(() => heard.find((post) => post.kind === "waits" && post.calls.length > 0))
+    .toBeDefined();
+  const waits = heard.find((post) => post.kind === "waits" && post.calls.length > 0);
+  if (waits?.kind !== "waits") throw new Error("no waits");
+  const [wait] = waits.calls;
+  expect(wait).toMatchObject({ call: "users.approve", kinds: ["approved"] });
+  if (!wait) throw new Error("no wait");
+
+  postMessage({ easel: stageMark, kind: "answer", id: wait.id, answer: "approved" }, "*");
+  await expect.poll(() => heard.at(-1)).toEqual({ easel: stageMark, kind: "waits", calls: [] });
 });
 
 test("an open frame shows the page of a sign-in link that does not work, with no change to the address of the page", async () => {

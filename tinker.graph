@@ -1219,7 +1219,7 @@ stage.moduleRoute exits{value} faults{} reads{} writes{} calls{} uses{?}
 stage.mount exits{noAnswer,shown} faults{} reads{} writes{} calls{stage.frameExtra,stage.frameScope} uses{stage.decider}
 stage.pagesOf exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.pick exits{gone,sent} faults{} reads{} writes{} calls{} uses{stage.ears}
-stage.plainEntry exits{value} faults{} reads{} writes{} calls{} uses{}
+stage.plainEntry exits{value} faults{} reads{} writes{} calls{map.walkReplies} uses{}
 stage.plan exits{findings,planned} faults{} reads{} writes{} calls{stage.cellRefusal,stage.check,stage.deriveScreens,stage.layoutOf} uses{}
 stage.planApply exits{value} faults{} reads{} writes{} calls{stage.changesOf,stage.pagesOf,stage.refusalOf,stage.rev,stage.stored,stage.write} uses{}
 stage.planScreen exits{finding,planned} faults{} reads{} writes{} calls{map.deriveOf,stage.cellEntry,stage.plainEntry} uses{}

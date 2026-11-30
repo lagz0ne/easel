@@ -19,6 +19,7 @@ export const plainScreen = z.object({
   name: z.string(),
   view: screenView.extend({ file: z.string() }),
   scope: unitRef,
+  contracts: z.array(z.record(z.string(), z.unknown())).optional(),
 });
 
 export const stageScreen = z.union([cellScreen, plainScreen]);
@@ -69,13 +70,14 @@ export const cellEntry = operation({
 export const plainEntry = operation({
   label: "stage.plainEntry",
   input: z.object({ root: z.string(), screen: plainScreen }),
-  run: (_, { input: { root, screen } }): FrameEntry => ({
+  depends: { walkReplies },
+  run: ({ walkReplies }, { input: { root, screen } }): FrameEntry => ({
     view: join(root, screen.view.file),
     cell: null,
     actions: [],
     scope: { name: screen.scope.name, file: join(root, screen.scope.file) },
     examples: {},
-    choices: {},
+    choices: walkReplies.run({ input: screen.contracts ?? [] }),
   }),
 });
 

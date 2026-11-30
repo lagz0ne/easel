@@ -1,3 +1,4 @@
+import { ownerContracts } from "@/access/contract";
 import type { StageApp } from "@/stage/run";
 
 import { iaLayout } from "./layout";
@@ -22,6 +23,7 @@ export const iaApp: StageApp = {
       name: "home",
       view: { name: "HomeShown", props: {}, file: frames },
       scope: { name: "homeScope", file: frames },
+      contracts: [ownerContracts],
       calls: [
         { call: "users.me", input: null },
         { call: "rows.ask", input: { read: "where", part: {} } },

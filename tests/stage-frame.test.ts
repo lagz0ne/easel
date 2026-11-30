@@ -5,9 +5,10 @@ import { createScope } from "@tinkered/core";
 import type { Scope } from "@tinkered/core";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 
+import { ownerContracts } from "@/access/contract";
 import { maps } from "@/live/screens";
 import { deriveOf } from "@/map/source.server";
-import { bundleScreen, cellEntry } from "@/stage/bundle.server";
+import { bundleScreen, cellEntry, plainEntry } from "@/stage/bundle.server";
 import { stageReplies } from "@/stage/frame";
 import { sha256Of } from "@/stage/hash";
 
@@ -79,6 +80,24 @@ test("the module of a screen is named by the hash of its code, and the same code
   const two = await scope.run(bundleScreen, { input: { root, screen, entry: made } });
   expect(two.kind === "built" && two.name).toBe(one.name);
 }, 120_000);
+
+test("a screen with no cell gets the answer kinds of the contracts that it names, so a click on it waits for the decision of the stage", () => {
+  const screen = {
+    name: "home",
+    view: { name: "HomeShown", props: {}, file: "src/ia/frames.tsx" },
+    scope: { name: "homeScope", file: "src/ia/frames.tsx" },
+    contracts: [ownerContracts],
+  };
+  const made = scope.run(plainEntry, { input: { root, screen } });
+  expect(made).toMatchObject({ cell: null, examples: {} });
+  expect(made.choices["users.approve"]?.map((choice) => choice.kind)).toContain("approved");
+  expect(made.choices["users.deny"]?.map((choice) => choice.kind)).toContain("denied");
+
+  const bare = scope.run(plainEntry, {
+    input: { root, screen: { ...screen, contracts: undefined } },
+  });
+  expect(bare.choices).toEqual({});
+});
 
 test("a screen whose view does not build gives failed, with the log", async () => {
   const [entry] = maps;
