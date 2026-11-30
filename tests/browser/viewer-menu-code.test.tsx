@@ -1,11 +1,11 @@
 import { exits } from "@tinkered/cli/test";
 import { createScope } from "@tinkered/core";
-import { ScopeProvider } from "@tinkered/react";
+import { ScopeProvider, useResource } from "@tinkered/react";
 import { createRoot } from "react-dom/client";
 import { expect, onTestFinished, test } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 
-import { MenuShell } from "@/viewer/menu-code";
+import { MenuShell, menuCode } from "@/viewer/menu-code";
 
 function mountZoomMenu(top = 0) {
   const scope = createScope({ capsules: [exits({ store: localStorage })] });
@@ -67,4 +67,50 @@ test("keyboard focus on a trigger moves to the real trigger when the menu code c
     .toBe("Zoom 100%");
   await userEvent.keyboard("{Enter}");
   await expect.element(page.getByRole("menuitem", { name: "Zoom to fit" })).toBeVisible();
+});
+
+function OpenCanvasStand() {
+  useResource(menuCode);
+  return null;
+}
+
+function mountWithThePreload() {
+  const scope = createScope({ capsules: [exits({ store: localStorage })] });
+  const host = document.createElement("div");
+  host.style.marginTop = `${awayFromTheLastPointerPx}px`;
+  document.body.append(host);
+
+  const root = createRoot(host);
+  root.render(
+    <ScopeProvider scope={scope}>
+      <OpenCanvasStand />
+      <MenuShell
+        id="zoom"
+        trigger={{ className: "e-dock-btn", "aria-label": "Zoom 100%" }}
+        face="100%"
+      >
+        {(Menu) => <Menu.Positioner />}
+      </MenuShell>
+    </ScopeProvider>,
+  );
+  onTestFinished(async () => {
+    root.unmount();
+    host.remove();
+    await scope.close();
+  });
+}
+
+const idleTurn = () => new Promise((done) => requestIdleCallback(done));
+
+test("the menu code waits for the mark easel:open, so it does not take the network from the first frames; then it loads when the browser is idle", async () => {
+  performance.clearMarks("easel:open");
+  mountWithThePreload();
+  await expect.element(trigger()).toHaveAttribute("data-menu-code", "waiting");
+
+  await idleTurn();
+  await idleTurn();
+  expect(trigger().element()).toHaveAttribute("data-menu-code", "waiting");
+  performance.mark("easel:open");
+
+  await expect.element(trigger()).not.toHaveAttribute("data-menu-code");
 });

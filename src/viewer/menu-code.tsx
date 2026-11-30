@@ -13,21 +13,25 @@ const asked = data<{ id: string; open: boolean } | null>({
   initial: null,
 });
 
+const openMark = "easel:open";
+
 const loadWhenIdleWithinMs = 4000;
+
+const loadLatestWithNoOpenMs = 10_000;
 
 export const menuCode = resource({
   label: "viewer.menuCode",
   target: "scope",
   depends: { parts: parts.controller },
   factory: ({ parts }, ctx) => {
-    const state = { loading: false, closed: false };
+    const state = { loading: false, closed: false, asked: false };
     ctx.defer(() => {
       state.closed = true;
     });
 
     const owned = {
       load() {
-        if (state.loading || parts.get()) return;
+        if (state.loading || state.closed || parts.get()) return;
 
         state.loading = true;
         void import("@base-ui/react/menu").then(
@@ -37,12 +41,25 @@ export const menuCode = resource({
           },
         );
       },
+      whenIdle() {
+        if (state.asked) return;
+
+        state.asked = true;
+        const idle = globalThis.requestIdleCallback;
+        if (!idle) return owned.load();
+
+        const id = idle(() => owned.load(), { timeout: loadWhenIdleWithinMs });
+        ctx.defer(() => globalThis.cancelIdleCallback(id));
+      },
+      opened: () => performance.getEntriesByName(openMark, "mark").length > 0,
     };
 
-    const idle = globalThis.requestIdleCallback;
-    if (idle) {
-      const id = idle(() => owned.load(), { timeout: loadWhenIdleWithinMs });
-      ctx.defer(() => globalThis.cancelIdleCallback(id));
+    if (owned.opened()) owned.whenIdle();
+    else {
+      const watch = new PerformanceObserver(() => owned.opened() && owned.whenIdle());
+      watch.observe({ type: "mark" });
+      ctx.defer(() => watch.disconnect());
+      void ctx.clock.sleep(loadLatestWithNoOpenMs).then(() => owned.whenIdle());
     }
 
     return owned;
