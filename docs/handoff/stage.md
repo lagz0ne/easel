@@ -16,6 +16,10 @@ roles. easel checks that code and shows it on a stage layer of a canvas.
 - T2 fixes for red main #32: browser test of the frame (8536303), effects lines (9b9f1ca).
 - T2c: the runner `src/stage/run.ts`, the record `src/stage/record.server.ts`, the CLI
   `easel stage check | put <canvas> [--allow-drop]` (4aa3db8, live build 527).
+- T3: the stage layer `/c/<canvas>?layer=stage` (`src/stage/layer.tsx`, `src/stage/switch.tsx`). A page
+  reads only its own rows; a frame asks for its answer only in view; 12 frames in view draw live
+  at scale 0.4, the others show a card. Browser test `tests/browser/stage-layer.test.tsx` (68ad98f,
+  live build 530).
 
 ## In flight
 
@@ -23,11 +27,7 @@ In the ledger: `mission ledger easel/stage --verify`. Nothing open in code.
 
 ## Next steps
 
-1. T3: the stage layer. A view of the canvas reads `stagePages`, then the light `stageFrames` rows
-   of the open page, then `stage.answer` for each frame in view only. Each frame is a sandboxed
-   iframe that loads `/api/stage/m/<name>` and the answer as JSON in `#easel-stage`.
-2. The browser test of the load counts (success 4 and 6), then `bun run smoke`.
-3. T4: `src/ia/` and `cmds/stage.ts`. The home page `/` has no cell: the runner needs a cell for
+1. T4: `src/ia/` and `cmds/stage.ts`. The home page `/` has no cell: the runner needs a cell for
    each screen now (`stage/no-cell`). Decide a cell for it, or a screen with no cell.
 
 ## Waiting on the human
@@ -45,6 +45,11 @@ In the ledger: `mission ledger easel/stage --verify`. Nothing open in code.
   line of a shared op (such as `cli.run`) must replace its old line.
 - `createScope()` with no capsules gives the scope at once; `.ready` is not the scope.
 - The memory client sends the role headers as call meta; `headers` alone does not sign in.
+- `tests/ops.test.ts` refuses the word `sight` (and other sink op names) as a whole word outside
+  `src/ops/`. A label such as `stage.sight` fails it.
+- The ship formatter can split a short `for` or `if` body onto its own line, then lint asks for
+  braces. Write braces from the start.
+- A sandboxed stage iframe has an opaque origin: `/api/fonts` may need CORS for it (open).
 
 ## Start here
 

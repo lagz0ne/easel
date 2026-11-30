@@ -81,9 +81,9 @@ the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
 - [x] T2 · The CLI: `easel stage check | put`, with the stage check, the map, the world in
       memory, the bundle by hash, and the delta. Check: `tests/cli-stage.test.ts`. Done: 799d503,
       8536303, 9b9f1ca, 4aa3db8 (live build 527).
-- [ ] T3 · The stage layer: a view of the canvas that draws the stage frames, and takes the
+- [x] T3 · The stage layer: a view of the canvas that draws the stage frames, and takes the
       delta live. Check: the browser test of
-      the load counts; `bun run smoke`.
+      the load counts; `bun run smoke`. Done: 68ad98f (live build 530).
 - [ ] T4 · The stage app of easel: `First visit`, its world and roles. Check: the live put to
       `easel-ia`, two times, with `agent-browser`.
 - [ ] T5 · Verify and report.
