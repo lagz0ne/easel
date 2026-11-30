@@ -18,18 +18,25 @@ open after a put or a new look.
 - T10a home date formats on first use (1594be0). T10b (lazy menu) cut: the menu showed late.
 - T11 page load flame chart (56ca724, a0a745a, 0b7cb64): one trace `page.load` for each page open, service
   `easel-web`, with `page.document` (dns, connect, tls, firstByte, download), `page.file`, `page.parse`, `page.app`.
+- T12b start JS budget in the speed gate (9b99203): `startJs` in `speed.json`.
+- T12c menu code in the resource `viewer.menuCode` (827d0b3 + 94c9c27, 4915566, 5b853f1, 9b81203; build 553):
+  `MenuShell` draws a plain trigger until `@base-ui/react/menu` comes, after `easel:open` and idle, or at the
+  first pointer, focus or click. Start JS 277.4 to 235 KB gzip; `startJs` 237.
 - p95cold: the speed gate sets `EASEL_SHARE_OPENS_PER_MINUTE` (2a905bf). CI cold 200: p95 1733 ms.
 - Final review (build 532): success checks 1, 3, 4, 5, 6 proven; check 2 partly (2 of 105 routes
   at 69 and 106 ms, no draw, busy host). Evidence: `~/work/tmp/2026-11-30-fast-open-verify/NOTES.md`.
 
 ## In flight
 
-Nothing. `mission ledger easel/fast-open --verify` shows no open stream.
+T12d: the next JS cut by measured cost, then the phone profile again (5 runs at load below 8, compare with
+T12a: open 4759 ms median). The phone runs on build 548 were not valid: the vendor file took 4-19 s.
 
 ## Next steps
 
-1. The person opens `/c/product?page=map-sign-in` in a new browser and confirms.
-2. The person runs `mission retire easel/fast-open`.
+1. T12d: find the next cut (vendor 154 KB: react-dom, @tinkered/core, zod, router; index 80.6 KB).
+2. Run the phone profile again: `~/work/tmp/2026-11-30-fast-open-verify/phone/phone-diag.ts`.
+3. The person opens `/c/product?page=map-sign-in` in a new browser and confirms.
+4. The person runs `mission retire easel/fast-open`.
 
 ## Waiting on the human
 
@@ -39,7 +46,12 @@ Nothing. `mission ledger easel/fast-open --verify` shows no open stream.
 ## Traps
 
 - The share link allows 30 opens a minute for each address. A test that opens one link more often gets `slow`.
-- A lazy menu part (T10b) made the menu triggers show late: 6 browser tests failed. Do not try it again.
+- A lazy menu part (T10b) made the menu triggers show late. T12c draws each trigger at once (`MenuShell`).
+- A browser test must wait for a menu after a click: the menu code can come after the click.
+- `ctx.defer` in a resource throws `Disposed` after the build ends. Register each end in the build.
+- `tinker/plain` flags a helper on a resource's object that returns a value and is called by name.
+- The speed gate fails on each request before `easel:open` that is not on the hot path list.
+- A ship can land on a red main when the red issue opens after the ship starts. Check CI before you ship.
 - Browser telemetry runs in `requestIdleCallback`; a test must wait for idle, or hide the tab.
 - Measure live only at a load below 8. At load 30 a cold open takes 2-4 s for reasons outside the code.
 - A `limit` over 1000 in a VictoriaTraces query fails.

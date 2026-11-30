@@ -212,6 +212,9 @@ the picture key with the lead of dark look B (eae12f93) before T1.
     (@base-ui, @floating-ui) loads on the first pointer or focus. T10b failed because the triggers showed late.
     The person (2026-11-30): "Those libraries should also be loaded within resource". So the resource
     `viewer.menuCode` holds the dynamic import, and also starts it when the browser is idle.
+    Done: 827d0b3, then fixes 94c9c27, 4915566, 5b853f1, 9b81203 (live build 553). The import waits for
+    the mark `easel:open`, then idle (at most 10 s with no mark). Start JS 277.4 to 235 KB gzip; `startJs` 237.
+    CI gates 46456898889 green. 827d0b3 made the speed gate red (the menu file came before `easel:open`; #37).
   - T12d The next cut by measured cost, then the phone profile again.
     Not in: HTML at the Cloudflare edge (back when easel comes near production, the person); zod/mini (147
     client files import zod; back when the budget needs it).
