@@ -1181,12 +1181,11 @@ stage.answer.do exits{found,gone} faults{} reads{} writes{} calls{} uses{?}
 stage.answersOf exits{answers,findings} faults{} reads{} writes{} calls{stage.framesOfLayout,stage.recordFrames,stage.worldOf} uses{}
 stage.apply.do exits{applied,badModule,changed,keyGone,noCanvas,noModule,same} faults{} reads{} writes{stage.frames.delete,stage.frames.set,stage.pages.delete,stage.pages.set} calls{stage.planApply} uses{?}
 stage.askAnswer exits{kept,skipped} faults{?} reads{stage.answers.get,stage.asking.get} writes{stage.answers.set,stage.asking.set} calls{?} uses{}
-stage.back exits{value} faults{} reads{stage.talk.get} writes{stage.marked.set,stage.talk.set} calls{} uses{}
 stage.bundleScreen exits{built,failed} faults{} reads{} writes{} calls{stage.frameEntrySource,stage.moduleCode,stage.sha256Of} uses{}
 stage.bundleScreens exits{value} faults{} reads{} writes{} calls{stage.bundleScreen} uses{}
 stage.canonicalJson exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.canvasExists exits{value} faults{} reads{} writes{} calls{} uses{}
-stage.cellEntry exits{value} faults{} reads{} writes{} calls{map.walkReplies,stage.screenExamples} uses{}
+stage.cellEntry exits{value} faults{} reads{} writes{} calls{stage.screenExamples} uses{}
 stage.cellRefusal exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.changesOf exits{value} faults{} reads{} writes{} calls{stage.memberHashOf} uses{}
 stage.check exits{value} faults{} reads{} writes{} calls{stage.coverFindings,stage.frameFindings,stage.framesOfLayout,stage.keyFindings} uses{}
@@ -1199,11 +1198,10 @@ stage.frameEntrySource exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.frameExtra exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.frameFindings exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.frameReplies exits{value} faults{} reads{} writes{} calls{} uses{}
-stage.frameScope exits{value} faults{} reads{} writes{} calls{stage.frameReplies,stage.frameWatched} uses{map.unitReader,stage.decider}
+stage.frameScope exits{value} faults{} reads{} writes{} calls{stage.frameReplies,stage.frameWatched} uses{map.unitReader}
 stage.frameWatched exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.framesOfLayout exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.heads.do exits{value} faults{} reads{} writes{} calls{stage.rev,stage.stored} uses{?}
-stage.heard exits{state,waits} faults{} reads{stage.talk.get} writes{stage.marked.set,stage.talk.set} calls{} uses{}
 stage.keyFindings exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.knownModules exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.layoutOf exits{layout,refused} faults{} reads{} writes{} calls{} uses{}
@@ -1214,9 +1212,8 @@ stage.missing.do exits{value} faults{} reads{} writes{} calls{stage.knownModules
 stage.missingModules exits{value} faults{} reads{} writes{} calls{stage.knownModules} uses{}
 stage.moduleCode exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.moduleRoute exits{value} faults{} reads{} writes{} calls{} uses{?}
-stage.mount exits{noAnswer,shown} faults{} reads{} writes{} calls{stage.frameExtra,stage.frameScope} uses{stage.decider}
+stage.mount exits{noAnswer,shown} faults{} reads{} writes{} calls{stage.frameExtra,stage.frameScope} uses{}
 stage.pagesOf exits{value} faults{} reads{} writes{} calls{} uses{}
-stage.pick exits{gone,sent} faults{} reads{} writes{} calls{} uses{stage.ears}
 stage.plainEntry exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.plan exits{findings,planned} faults{} reads{} writes{} calls{stage.cellRefusal,stage.check,stage.deriveScreens,stage.layoutOf} uses{}
 stage.planApply exits{value} faults{} reads{} writes{} calls{stage.changesOf,stage.pagesOf,stage.refusalOf,stage.rev,stage.stored,stage.write} uses{}
@@ -1436,8 +1433,7 @@ view src/issues/board.tsx#Board reads{?} runs{?}
 view src/issues/board.tsx#Card reads{} runs{?}
 view src/issues/board.tsx#IssuesHome reads{issues.me.get} runs{?,issues.signIn}
 view src/issues/board.tsx#Thread reads{?} runs{?}
-view src/stage/layer.tsx#StageDecision reads{} runs{stage.back,stage.pick}
-view src/stage/layer.tsx#StageFrame reads{?,stage.kept.get,stage.marked.get,stage.talk.get} runs{}
+view src/stage/layer.tsx#StageFrame reads{?,stage.kept.get} runs{}
 view src/stage/layer.tsx#StageLayer reads{?,stage.openPage.get} runs{}
 view src/stage/layer.tsx#StagePage reads{?} runs{}
 view src/stage/switch.tsx#LayerSwitch reads{?} runs{}

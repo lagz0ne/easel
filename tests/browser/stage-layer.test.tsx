@@ -11,8 +11,7 @@ import { z } from "zod";
 import { stage } from "@/stage";
 import { stageFrames, stagePages, stageContracts } from "@/stage/contract";
 import type { BoardFrame } from "@/stage/contract";
-import { StageLayer, askAnswer, stageFormPolicy, stagePick, stageSandbox } from "@/stage/layer";
-import { stageMark } from "@/stage/reply";
+import { StageLayer, askAnswer, stageFormPolicy, stageSandbox } from "@/stage/layer";
 
 const canvas = "ia";
 
@@ -258,61 +257,6 @@ test("a frame that leaves the view and comes back keeps its document and does no
   scrollTo(0, 0);
   await expect.poll(() => document.querySelector('figure[data-key="p0.f0"] iframe')).not.toBeNull();
   expect(loads.get("p0.f0")).toBe(1);
-});
-
-test("a frame that waits on a call shows the decision: the call and its answer kinds; its new state marks the frame of that state; Back loads the frame again", async () => {
-  const small = { width: 200, height: 150 };
-  const seeded = [
-    { ...rowOf(0, 0, small), state: "name" },
-    { ...rowOf(0, 1, small), state: "code" },
-  ];
-  const { client } = await serve(seeded);
-
-  const loads = new Map<string, number>();
-  const heard = (event: Event) => {
-    const key = event.target instanceof HTMLIFrameElement ? event.target.dataset.key : undefined;
-    if (key) loads.set(key, (loads.get(key) ?? 0) + 1);
-  };
-  document.addEventListener("load", heard, true);
-  onTestFinished(() => document.removeEventListener("load", heard, true));
-  const host = shown(client);
-
-  await expect.poll(() => [...loads.values()]).toEqual([1, 1]);
-  const frame = host.querySelector('iframe[data-key="p0.f0"]');
-  if (!(frame instanceof HTMLIFrameElement)) throw new Error("no frame p0.f0");
-  const from = frame.contentWindow;
-  const tell = (data: unknown) =>
-    dispatchEvent(new MessageEvent("message", { data, source: from }));
-
-  tell({
-    easel: stageMark,
-    kind: "waits",
-    calls: [{ id: 3, call: "login.start", kinds: ["started", "refused"] }],
-  });
-  const decision = page.getByLabelText("Decision of p0.f0");
-  const said = () => host.querySelector('[aria-label="Decision of p0.f0"]')?.textContent ?? "";
-  await expect.poll(said).toContain("login.start");
-  await expect.element(decision.getByRole("button", { name: "refused" })).toBeVisible();
-  await decision.getByRole("button", { name: "started" }).click();
-
-  expect(client.run(stagePick, { input: { key: "p0.f0", id: 3, answer: "started" } })).toEqual({
-    kind: "sent",
-  });
-  expect(client.run(stagePick, { input: { key: "p9.f9", id: 3, answer: "started" } })).toEqual({
-    kind: "gone",
-  });
-
-  tell({ easel: stageMark, kind: "waits", calls: [] });
-  tell({ easel: stageMark, kind: "state", state: "code" });
-  await expect.poll(said).toContain("→ code");
-  await expect
-    .poll(() => host.querySelector('figure[data-key="p0.f1"]')?.hasAttribute("data-marked"))
-    .toBe(true);
-
-  await decision.getByRole("button", { name: "Back" }).click();
-  await expect.poll(() => loads.get("p0.f0")).toBe(2);
-  expect(host.querySelector("[data-marked]")).toBeNull();
-  expect(loads.get("p0.f1")).toBe(1);
 });
 
 test("a canvas with no stage says how to make one", async () => {

@@ -16,9 +16,7 @@ the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
   state that the map finds (J6), for each role of the world. The world is made by the
   operations of easel (users, canvases, requests), not by literal fixtures.
 - Each frame draws the real View of its screen with the answers of its state, and a click in a
-  frame runs the real operation of the screen (for example, a new email in the sign-in). A click
-  that calls an operation shows the decision: each answer of the call, and, after a pick, the
-  frame of the state that the code goes to (the person, 2026-11-30).
+  frame runs the real operation of the screen (for example, a new email in the sign-in).
 - `easel stage check` runs `tinker check`, then the rules of the stage. A state with no frame,
   an answer that the state refuses, a key on two frames, and a key of the last stage write that is gone
   each print one line with its fix, and the exit is 1.
@@ -88,7 +86,4 @@ the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
       the load counts; `bun run smoke`. Done: 68ad98f (live build 530).
 - [ ] T4 · The stage app of easel: `First visit`, its world and roles. Check: the live put to
       `easel-ia`, two times, with `agent-browser`.
-- [ ] T4b · A click shows the decision (SPEC decision 28): the frame stops at a call, the stage
-      shows its answers, a pick moves the cell, and the stage marks the frame of the new state.
-      Check: the browser test of decision 28; a look with `agent-browser` on `easel-ia`.
 - [ ] T5 · Verify and report.
