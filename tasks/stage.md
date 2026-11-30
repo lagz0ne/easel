@@ -25,6 +25,9 @@ the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
   the changed frames draw again, with no reload.
 - The server refuses a put that drops a key with no `--allow-drop` (`keyGone`), and a put on an
   old rev (`changed`). A put with no change keeps the rev.
+- The stage grows with no wait (the person, 2026-11-30: a lazy load rule). A canvas with 1000
+  stage frames on 20 pages opens its first page as fast as one with 20. A page reads only its
+  own frames, and a frame asks for its answers only in view.
 - A deploy of easel keeps the stage version: the page shows the same frames, and the next put
   sends 0 members.
 

@@ -22,6 +22,7 @@ After this delta:
 - easel checks that app: `tinker check`, then the rules of the stage, each finding with its fix (W3);
 - easel shows the result on the stage layer of a canvas, each frame as the real view of its screen (W4, W5);
 - a second write sends only what changed, and an open page draws only the changed frames (W6, W7);
+- a stage can grow far: each level loads only what the level above it shows (W9);
 - easel keeps the stage data across a deploy (W8).
 
 ## Requirement: W, the IA of a product as code
@@ -35,16 +36,17 @@ After this delta:
 - **Failure end:** the check prints each finding with its fix, and the canvas keeps the last good
   stage.
 
-| ID  | Requirement                                                                                       | Fit criterion                                                                                                                                              |
-| --- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| W1  | The agent says in code which pages, sections and frames the IA has.                               | A change of one line of the stage app changes the page that a person sees, after one command.                                                              |
-| W2  | The agent makes the data of each role with the operations of the product, not with copied values. | A frame of the role "newcomer" shows no canvas. A frame of the role "owner" shows the canvases of the world.                                               |
-| W3  | The agent learns what is wrong with the IA before a person sees it.                               | A state of a screen with no frame, a frame twice, and a frame that the screen cannot show each print one line with its fix. Nothing changes on the canvas. |
-| W4  | A person sees each frame as the real screen of the product.                                       | The frame looks the same as the live page of the product in the same state.                                                                                |
-| W5  | A person can use a frame.                                                                         | A click on a button of a frame changes the frame as the product does.                                                                                      |
-| W6  | The agent waits only for what changed.                                                            | After one change, the command says "1 frame" and a size in kilobytes, not the full size.                                                                   |
-| W7  | A person with the page open sees the change with no reload.                                       | Only the changed frame draws again. The other frames do not blink.                                                                                         |
-| W8  | The stage stays after a deploy of easel.                                                          | After a deploy, the page shows the same frames, and the next command sends nothing.                                                                        |
+| ID  | Requirement                                                                                           | Fit criterion                                                                                                                                              |
+| --- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W1  | The agent says in code which pages, sections and frames the IA has.                                   | A change of one line of the stage app changes the page that a person sees, after one command.                                                              |
+| W2  | The agent makes the data of each role with the operations of the product, not with copied values.     | A frame of the role "newcomer" shows no canvas. A frame of the role "owner" shows the canvases of the world.                                               |
+| W3  | The agent learns what is wrong with the IA before a person sees it.                                   | A state of a screen with no frame, a frame twice, and a frame that the screen cannot show each print one line with its fix. Nothing changes on the canvas. |
+| W4  | A person sees each frame as the real screen of the product.                                           | The frame looks the same as the live page of the product in the same state.                                                                                |
+| W5  | A person can use a frame.                                                                             | A click on a button of a frame changes the frame as the product does.                                                                                      |
+| W6  | The agent waits only for what changed.                                                                | After one change, the command says "1 frame" and a size in kilobytes, not the full size.                                                                   |
+| W7  | A person with the page open sees the change with no reload.                                           | Only the changed frame draws again. The other frames do not blink.                                                                                         |
+| W8  | The stage stays after a deploy of easel.                                                              | After a deploy, the page shows the same frames, and the next command sends nothing.                                                                        |
+| W9  | The IA can grow to many screens, roles and pages, and a person still opens and walks it with no wait. | A canvas with 1000 stage frames on 20 pages opens its first page as fast as a canvas with 20 frames. A page shows only its own frames.                     |
 
 Decided:
 
@@ -159,12 +161,23 @@ hand. This delta copies no fact by hand.
        server does not have.
     3. `stage.apply({canvas, base, set, drop, allowDrop, modules})` sends the changed members, the
        stage keys to drop, and the missing modules only.
-13. **`stage.apply` is one SQLite transaction.** Its answers:
-    - `applied {rev}`: the stage changed; the rev is one more.
-    - `same {rev}`: nothing changed; the rev stays (POC 2 bumped it: fixed here).
-    - `changed {rev}`: `base` is not the stage rev now. Nothing changes.
-    - `keyGone {keys}`: the write drops a stage key with no `allowDrop`. Nothing changes.
-    - `noModule {names}`: a member names a module that the server does not have. Nothing changes.
+13. **`stage.apply` is one SQLite transaction.** It checks in this order, and each refusal
+    changes nothing:
+    - `noCanvas {canvas}`: no canvas has that canvas key.
+    - `changed {rev}`: `base` is not the stage rev now.
+    - `badModule {names}`: the name of a sent module is not the SHA-256 of its code. A module
+      is immutable at its name, so no user can put other code at a name.
+    - `keyGone {keys}`: the write drops a stage key that the stage has, with no `allowDrop`.
+    - `noModule {names}`: a member names a module that the server does not have, and the write
+      does not send it.
+
+    Then the server makes the member hash of each member in `set`. A member with the same hash
+    as the stored one is not written. Its answers:
+    - `same {rev}`: no member changed and no stage key was dropped; the rev stays (POC 2 bumped
+      it: fixed here).
+    - `applied {rev, set, dropped, modules}`: the stage changed; the rev is one more. The
+      counts are the members written, the stage keys dropped and the modules sent.
+
 14. **The CLI prints one line for each stage write:** the rev, the members set and dropped, the
     modules sent, and the bytes. Example: `stage easel-ia rev 4: 1 set, 0 dropped, 0 modules, 442 B`.
 15. **A user can write the stage of a canvas that the user can change.** An owner and a member
@@ -175,13 +188,14 @@ hand. This delta copies no fact by hand.
 16. **The stage keeps its own tables.** `stage_members` (canvas, stage key, member hash, JSON),
     `stage_heads` (canvas, stage rev), `stage_modules` (name, bytes). It does not change
     `frames_*`, pages, sections, versions or requests (Nono).
-17. **A keyed cell holds the members of a canvas.** `stage.members` is keyed by canvas and stage
-    key. The board `stageBoard` sends each changed member to each open page. A start hook can not
+17. **A keyed cell holds the members of a canvas.** `stageFrames` and `stagePages` hold the light rows of the
+    stage (decisions 23 and 24). The board `stageBoard` sends each changed member to each open page. A start hook can not
     yet write a keyed cell ([lagz0ne/tinkered#100](https://github.com/lagz0ne/tinkered/issues/100)),
     so the operation `stage.restore` reads the tables at start, and the hook runs it.
-18. **A stage module is served at `/m/<name>`.** It is immutable: `Cache-Control: public,
-max-age=31536000, immutable`. The frame is a sandboxed iframe with no same origin, so the
-    answer has `Access-Control-Allow-Origin: *`.
+18. **A stage module is served at `/api/stage/m/<name>`.** It is immutable: `Cache-Control:
+public, max-age=31536000, immutable`. The frame is a sandboxed iframe with no same origin,
+    so the answer has `Access-Control-Allow-Origin: *`. A name that is not 64 hex characters,
+    or that the server does not have, gives 404.
 
 ### The stage layer
 
@@ -197,6 +211,31 @@ max-age=31536000, immutable`. The frame is a sandboxed iframe with no same origi
     deferred).
 22. **A changed member draws only its own frame again.** The page keys each iframe by the stage
     key and the member hash. A member that did not change keeps its iframe (W7).
+
+### The lazy load rule (W9)
+
+The person on 2026-11-30: "we'll need a lazy load rule so we can expand the application quite far
+without burden useability". The prior art: the on-demand stories of Storybook 7 (a light index
+of each story, and the story module only when it shows), the dynamic page load of Figma (a page
+loads when a person opens it), and the cull of tldraw (a shape out of view does not draw). The
+rule: **each level loads only what the level above it shows.**
+
+23. **Level 1, the page list.** The cell `stagePages` holds one row for each page of a canvas:
+    its name, its order and its count of frames. The stage layer reads it first. It holds no
+    frame.
+24. **Level 2, the frames of the open page.** The cell `stageFrames` is keyed by canvas, page
+    and stage key. The stage layer reads `where({ canvas, page })` for the open page only. A
+    row is light: the place, the size, the names and the hashes. It has no value and no replies.
+25. **Level 3, the answer of a frame in view.** `stage.answer({ canvas, key })` gives the value
+    and the replies of one frame, with its member hash. The stage layer asks for it only when the
+    frame comes into view, and keeps it by member hash. A changed hash asks again; a frame that
+    did not change never asks again.
+26. **Level 4, the code of a screen in a live frame.** A live document loads its stage module from
+    `/api/stage/m/<name>`. All the frames of one screen share one module, and the browser keeps it
+    (immutable). A frame out of view is a plain card from its light row (decision 21).
+27. **A write sends each change to its level.** A frame that moves to another page leaves the
+    old page and joins the new one. A page with no frame leaves the page list. A page that is not
+    open gets no frame row.
 
 ## Current behavior
 
@@ -238,20 +277,37 @@ type StageFrame = {
   note: string; width: number; height: number; value?: unknown
 }
 type Member = StageFrame & {
-  canvas: string; page: string; pageOrder: number; section: string; sectionOrder: number
-  order: number; module: string; hash: string; replies: Record<string, unknown[]>
+  page: string; pageOrder: number; section: string; sectionOrder: number
+  order: number; module: string; replies: Record<string, unknown[]>
 }
+type BoardFrame = Omit<Member, "value" | "replies"> & { canvas: string; hash: string }
+type BoardPage = { canvas: string; page: string; order: number; frames: number }
+type Answer =
+  | { kind: "found"; hash: string; value?: unknown; replies: Record<string, unknown[]> }
+  | { kind: "gone" }
 type Heads = { rev: number; hashes: Record<string, string> }
+type ApplyInput = {
+  canvas: string; base: number; set: Member[]; drop: string[]; allowDrop: boolean
+  modules: { name: string; code: string }[]
+}
 type Apply =
-  | { kind: "applied"; rev: number }
+  | { kind: "applied"; rev: number; set: number; dropped: number; modules: number }
   | { kind: "same"; rev: number }
   | { kind: "changed"; rev: number }
   | { kind: "keyGone"; keys: string[] }
   | { kind: "noModule"; names: string[] }
+  | { kind: "badModule"; names: string[] }
+  | { kind: "noCanvas"; canvas: string }
 ```
 
 - `replies` holds, for each call, the replies in the order that the screen asks for them.
-- `hash` is the SHA-256 of the member JSON with no `hash`, with sorted fields.
+- `hash` is the SHA-256 of the member JSON with sorted fields (`stage.memberHashOf`). The
+  server makes it; the CLI makes it with the same operation to compare.
+- `set` has each stage key one time at most, and at most 2000 members; `modules` has at most 200.
+- The contract is `src/stage/contract.ts`. The board has two keyed cells: `stagePages` (label
+  `stage.pages`), keyed by canvas and page, and `stageFrames` (label `stage.frames`), keyed by
+  canvas, page and stage key. The issues board has a cell `members`, so the
+  stage cell has another name.
 
 ## Models
 
@@ -271,7 +327,9 @@ type Apply =
 4. **W7.** A browser test: after the second stage write, the changed iframe loaded 2 times, each
    other iframe 1 time.
 5. **W8.** After a deploy, `easel stage put easel-ia` prints `same`.
-6. `tinker check` is OK: a test reaches each exit of each new operation.
+6. **W9.** A browser test with 1000 stage frames on 20 pages: the open page reads only its own frame
+   rows, and asks for the answers of the frames in view only.
+7. `tinker check` is OK: a test reaches each exit of each new operation.
 
 ## Boundaries
 

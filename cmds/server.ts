@@ -57,6 +57,9 @@ import { queueOps, requestOps } from "@/queue/ops.server";
 import { startsOps } from "@/queue/starts.server";
 import { queueServer } from "@/queue/store.server";
 import { release } from "@/release";
+import { stage } from "@/stage";
+import { stageModuleRoute, stageOps } from "@/stage/ops.server";
+import { stageServer } from "@/stage/store.server";
 import { todo } from "@/todo";
 import { todoOps } from "@/todo/ops.server";
 import { words } from "@/words";
@@ -131,6 +134,8 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
       queue.starts,
       home.board,
       home.codes,
+      stage.api,
+      stage.board,
     ],
     origin,
     maxPayload: socketMaxPayload,
@@ -169,6 +174,7 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
       "POST /api/telemetry": tabs.route,
       "GET /api/pictures/{canvas}/{id}/{version}": pictureRoute,
       "GET /api/images/{canvas}/{sha}": imageRoute,
+      "GET /api/stage/m/{name}": stageModuleRoute,
       "GET /api/runtime/{kit}/{sha}/{file}": runtimeRoute,
       "GET /api/fonts/{dir}/{file}": fontRoute,
       "GET /.well-known/oauth-protected-resource": mcpHttp.resource,
@@ -221,6 +227,9 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
       drawAheadServer,
       frames.api({ implement: framesOps, onStart: [user] }),
       frames.board({ serve: true, load: framesLoads, onStart: [mayRead] }),
+      stageServer,
+      stage.api({ implement: stageOps, onStart: [user] }),
+      stage.board({ serve: true, onStart: [user] }),
       shareServer(),
       frames.viewer({ implement: shareOps }),
       frames.pass({ implement: passOps, onStart: [mayName] }),
