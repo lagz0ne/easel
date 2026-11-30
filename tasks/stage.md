@@ -6,19 +6,19 @@ Lead: easel-10 (paseo 565c9bb0, `m: stage`). Accepted: 2026-11-30, "Chấp nhậ
 
 An agent writes the IA of a product as Tinker code in the product repo, and `easel stage put`
 shows it on the stage layer of a canvas of the live easel: each page, section and frame comes
-from that code and its world, and a second put sends only what changed. (New requirement, added in T0. Proof of
+from that code and its world, and a second stage write sends only what changed. (New requirement, added in T0. Proof of
 the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
 
 ## Success
 
-- The stage app of easel itself (`stage/` in this repo) gives the page `First visit` on the
+- The stage app of easel itself (`src/ia/` and `cmds/stage.ts` in this repo) gives the page `First visit` on the
   stage layer of the canvas `easel-ia`: a section for each screen of `/open` and `/`, and a frame for each
   state that the map finds (J6), for each role of the world. The world is made by the
   operations of easel (users, canvases, requests), not by literal fixtures.
 - Each frame draws the real View of its screen with the answers of its state, and a click in a
   frame runs the real operation of the screen (for example, a new email in the sign-in).
 - `easel stage check` runs `tinker check`, then the rules of the stage. A state with no frame,
-  an answer that the state refuses, a key on two frames, and a key of the last put that is gone
+  an answer that the state refuses, a key on two frames, and a key of the last stage write that is gone
   each print one line with its fix, and the exit is 1.
 - After one change in the world, the next `easel stage put` sends only the changed members and
   no module that the server has. The CLI prints the counts and the bytes. In an open page, only
@@ -58,11 +58,10 @@ the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
 
 ## Touching
 
-- `tasks/stage.md`
-- Planned, after the accept: `SPEC-stage.md` (new), `docs/glossary.md` (the terms stage, stage
-  app, world, role, journey), `src/stage/` (new), `src/cli/stage.ts` (new), `src/cli/index.ts`
+- `tasks/stage.md`, `SPEC-stage.md` (new), `docs/glossary.md` (the section "Stage")
+- Planned: `src/stage/` (new), `src/cli/stage.ts` (new), `src/cli/index.ts`
   (one command), `cmds/server.ts` (one install; m: fast open has dirty lines there: agree first),
-  `stage/` (new: the stage app of easel), `tests/stage*.test.ts`, `tests/cli-stage.test.ts`,
+  `src/ia/` and `cmds/stage.ts` (new: the stage app of easel; `tinker check` judges only `src/` and `cmds/`), `tests/stage*.test.ts`, `tests/cli-stage.test.ts`,
   `tests/browser/stage-*.test.tsx` (new), `tinker.graph` and `tinker.effects` (the lines
   `stage.*` only)
 

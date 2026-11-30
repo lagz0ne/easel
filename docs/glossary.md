@@ -185,6 +185,19 @@ The terms of [governed-design](intent/governed-design.md) and E13. A "handover" 
 | tick        | noun | A script that a paseo schedule runs each 5 minutes. It starts a fixer only when there is work.                                          |
 | probe       | noun | A GitHub Actions workflow that reads `/api/ready` each 10 minutes, from outside the host.                                               |
 
+### Stage
+
+The terms of [SPEC-stage](../SPEC-stage.md): the IA of a product as Tinker code.
+
+| Term        | Type | Definition                                                                                                       |
+| ----------- | ---- | ---------------------------------------------------------------------------------------------------------------- |
+| stage       | noun | The part of easel that checks a stage app and shows its frames on the stage layer of a canvas.                   |
+| stage app   | noun | A Tinker app in the repo of a product that gives the world, the roles and the layout of the IA of that product.  |
+| stage layer | noun | A layer of a canvas that shows only stage frames, in the pages of the stage app. It does not change the canvas.  |
+| stage frame | noun | One screen of the product in one state, for one role, on the stage layer. The stage app makes it, not an agent.  |
+| world       | noun | The data that the operations of the product make for a stage app, on a server in memory, before the frames show. |
+| role        | noun | A name of the stage app for one user of the world, or for no user, such as `owner` or `nobody`.                  |
+
 ## Words that must change
 
 These words break the rules above. The right column gives the recommended change.
