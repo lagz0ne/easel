@@ -1,0 +1,80 @@
+import { join } from "node:path";
+
+import { exits } from "@tinkered/cli/test";
+import { createScope } from "@tinkered/core";
+import type { Scope } from "@tinkered/core";
+import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+
+import { maps } from "@/live/screens";
+import { deriveOf } from "@/map/source.server";
+import { bundleScreen } from "@/stage/bundle.server";
+import { stageReplies } from "@/stage/frame";
+import { sha256Of } from "@/stage/hash";
+
+import { provesNothingIn } from "./support/wait";
+
+let scope: Scope.Handle;
+
+beforeEach(async () => {
+  scope = await createScope({ capsules: [exits({ file: process.env.TINKER_EXITS })] }).ready;
+});
+
+afterEach(async () => {
+  await scope.close();
+});
+
+const root = join(import.meta.dirname, "..");
+
+test("a stage frame answers each call with its recorded replies in order, then the example, else never", async () => {
+  const answer = {
+    replies: {
+      "browser.start": [
+        { ok: true as const, value: { kind: "code", code: "AB12" } },
+        { ok: false as const, kind: "link" as const, payload: null },
+      ],
+    },
+  };
+  const examples = {
+    "browser.start": { ok: true as const, value: { kind: "slow" } },
+    "users.me": { ok: true as const, value: { name: "ann" } },
+  };
+  const reply = scope.run(stageReplies, { input: { answer, examples } });
+
+  expect(await reply("browser.start")).toEqual({ ok: true, value: { kind: "code", code: "AB12" } });
+  expect(await reply("browser.start")).toEqual({ ok: false, kind: "link", payload: null });
+  expect(await reply("browser.start")).toEqual({ ok: true, value: { kind: "slow" } });
+  expect(await reply("users.me")).toEqual({ ok: true, value: { name: "ann" } });
+
+  const unknownCall = { answered: false };
+  void reply("canvas.list").then(() => {
+    unknownCall.answered = true;
+  });
+  await provesNothingIn("a reply to canvas.list", () => unknownCall.answered, 50);
+});
+
+test("the module of a screen is named by the hash of its code, and the same code gives the same name", async () => {
+  const [entry] = maps;
+  const found = await scope.run(deriveOf, { input: { root, label: entry.cell } });
+  if (found.kind !== "derived") throw new Error(`no map of ${entry.cell}`);
+
+  const screen = { name: entry.name, cell: entry.cell, view: entry.view };
+  const one = await scope.run(bundleScreen, { input: { root, screen, derived: found.derived } });
+  if (one.kind !== "built") throw new Error(one.logs);
+
+  expect(one.name).toBe(scope.run(sha256Of, { input: one.code }));
+  expect(one.code).toContain("easel-stage");
+  expect(one.code.startsWith('const style = document.createElement("style");')).toBe(true);
+
+  const two = await scope.run(bundleScreen, { input: { root, screen, derived: found.derived } });
+  expect(two.kind === "built" && two.name).toBe(one.name);
+}, 120_000);
+
+test("a screen whose view does not build gives failed, with the log", async () => {
+  const [entry] = maps;
+  const found = await scope.run(deriveOf, { input: { root, label: entry.cell } });
+  if (found.kind !== "derived") throw new Error(`no map of ${entry.cell}`);
+
+  const screen = { name: "broken", cell: entry.cell, view: { name: "NoSuchView", props: {} } };
+  const built = await scope.run(bundleScreen, { input: { root, screen, derived: found.derived } });
+  expect(built).toMatchObject({ kind: "failed", screen: "broken" });
+}, 120_000);

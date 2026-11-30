@@ -1891,9 +1891,17 @@ stage.apply.do same writes{}
 stage.canonicalJson value writes{}
 stage.canvasExists value writes{}
 stage.changesOf value writes{}
+stage.check value writes{}
+stage.coverFindings value writes{}
+stage.delta value writes{}
+stage.findingText value writes{}
+stage.frameFindings value writes{}
+stage.framesOfLayout value writes{}
 stage.heads.do value writes{}
+stage.keyFindings value writes{}
 stage.knownModules value writes{}
 stage.memberHashOf value writes{}
+stage.membersOf value writes{}
 stage.missing.do value writes{}
 stage.missingModules value writes{}
 stage.moduleRoute value writes{}
@@ -1911,6 +1919,7 @@ stage.rev value writes{}
 stage.sha256Of value writes{}
 stage.stored value writes{}
 stage.write value writes{}
+stage.writeText value writes{}
 team.add.do added writes{issues.members}
 team.add.do gone writes{}
 team.create.do created writes{issues.members}

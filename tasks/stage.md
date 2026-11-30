@@ -61,12 +61,12 @@ the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
 
 ## Touching
 
-- `tasks/stage.md`, `SPEC-stage.md` (new), `docs/glossary.md` (the section "Stage")
-- Planned: `src/stage/` (new), `src/cli/stage.ts` (new), `src/cli/index.ts`
-  (one command), `cmds/server.ts` (one install; m: fast open has dirty lines there: agree first),
-  `src/ia/` and `cmds/stage.ts` (new: the stage app of easel; `tinker check` judges only `src/` and `cmds/`), `tests/stage*.test.ts`, `tests/cli-stage.test.ts`,
-  `tests/browser/stage-*.test.tsx` (new), `tinker.graph` and `tinker.effects` (the lines
-  `stage.*` only)
+- `tasks/stage.md`, `SPEC-stage.md`, `docs/glossary.md` (the section "Stage")
+- Now: `src/stage/`, `tests/stage*.test.ts`, `docs/statecharts/models/stage/`,
+  `docs/statecharts/stage-*.md`, `tinker.graph` and `tinker.effects` (the lines `stage.*` only)
+- Planned: `src/cli/stage.ts` (new), `src/cli/index.ts` and `cmds/easel.ts` (one command),
+  `src/ia/` and `cmds/stage.ts` (new: the stage app of easel; `tinker check` judges only `src/`
+  and `cmds/`), `tests/cli-stage.test.ts`, `tests/browser/stage-*.test.tsx` (new)
 
 ## Plan
 
