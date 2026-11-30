@@ -149,12 +149,18 @@ the picture key with the lead of dark look B (eae12f93) before T1.
 - [x] T2 Draw ahead (0059), bd15442 (live build 511, CI gates green): 4 s after the last put of
       a frame, and after a new look version, a queue draws its smallest level, one at a time, only
       after 2 s with no draw that a person waits for (D4, D5, D6).
-- [ ] T3 Design key (0058), if T0 shows that a move or a new name makes a new version: the
-      picture stays while the html and the size stay.
-- [ ] T3b Look key: the store key holds a hash of what the look gives to a draw (root, css, texts,
-      pieces), not the kit version, so a look write with the same values (kit 21 = kit 19 on
-      2026-11-26) or a fixtures or runtime change keeps each picture.
-- [ ] T4 Placeholder (0060), if the viewer shows a white box for a late picture.
+- [-] T3 Design key, cut on 2026-11-30: a move keeps the version (`tests/pictures.test.ts:1002`), and the
+  store key is version, w and h, so a move keeps the picture. Old text: Design key (0058), if T0 shows that a move or a new name makes a new version: the
+  picture stays while the html and the size stay.
+- [-] T3b Look key, cut on 2026-11-30 (the lead): `fillAt` also reads the design parts at the kit
+  version (`designAt`), so a hash of the kit row alone can give the wrong pixels, and two kit
+  versions of equal looks differ in a field still unknown (the test failed). D7 covers a new
+  look for the frames in view. The parked diff: `~/work/tmp/2026-11-30-fast-open-t3b-parked.patch`.
+  Old text: Look key: the store key holds a hash of what the look gives to a draw (root, css, texts,
+  pieces), not the kit version, so a look write with the same values (kit 21 = kit 19 on
+  2026-11-26) or a fixtures or runtime change keeps each picture.
+- [-] T4 Placeholder, cut on 2026-11-30: the card keeps its background color until its picture
+  shows (`src/viewer/picture.css`), so a late picture is not a white box. Old text: Placeholder (0060), if the viewer shows a white box for a late picture.
 - [ ] T5 Socket compression (0049): Tinker 0.34.11 has it (#62, on by default); easel-ac bumps
       @tinkered/* (2026-11-26). The bump pins @tinkered/bun at 0.34.10: 0.34.11 has a regression (a 413 on /mcp over 16 MiB
       stalls; easel-ac brings a Tinker issue). T5 waits for a fixed @tinkered/bun.
