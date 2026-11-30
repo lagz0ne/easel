@@ -1,0 +1,29 @@
+@import "../design/tokens.css";
+
+.e-stage-switch {
+  position: fixed;
+  top: var(--e-4);
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  gap: var(--e-1);
+  padding: var(--e-1);
+  border-radius: var(--e-radius-full);
+  background-color: var(--e-surface);
+  box-shadow: var(--e-shadow);
+  font-family: var(--e-font);
+  font-size: var(--e-size-1);
+  transform: translateX(-50%);
+}
+
+.e-stage-switch a {
+  padding: var(--e-1) var(--e-3);
+  border-radius: var(--e-radius-full);
+  color: var(--e-text);
+  text-decoration: none;
+}
+
+.e-stage-switch a[aria-current="page"] {
+  background-color: var(--e-primary);
+  color: var(--e-on-primary);
+}

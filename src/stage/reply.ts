@@ -19,3 +19,30 @@ export const stageAnswer = z.object({
 });
 
 export type StageAnswer = z.infer<typeof stageAnswer>;
+
+export const stageChoices = z.record(
+  z.string(),
+  z.array(z.object({ kind: z.string(), reply: stageReply })),
+);
+
+export type StageChoices = z.infer<typeof stageChoices>;
+
+export const stageMark = "stage";
+
+export const stageWait = z.object({ id: z.number(), call: z.string(), kinds: z.array(z.string()) });
+
+export type StageWait = z.infer<typeof stageWait>;
+
+export const stagePost = z.discriminatedUnion("kind", [
+  z.object({ easel: z.literal(stageMark), kind: z.literal("waits"), calls: z.array(stageWait) }),
+  z.object({ easel: z.literal(stageMark), kind: z.literal("state"), state: z.string() }),
+]);
+
+export type StagePost = z.infer<typeof stagePost>;
+
+export const stageOrder = z.object({
+  easel: z.literal(stageMark),
+  kind: z.literal("answer"),
+  id: z.number(),
+  answer: z.string(),
+});

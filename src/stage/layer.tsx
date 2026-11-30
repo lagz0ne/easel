@@ -1,14 +1,15 @@
 import { data, operation, resource, tag } from "@tinkered/core";
-import { useController, useData, useResource } from "@tinkered/react";
+import { useController, useData, useResource, useRun } from "@tinkered/react";
 import { memo } from "react";
 import type { CSSProperties } from "react";
 import { z } from "zod";
 
 import { stageModulePath } from "./contract";
-import type { BoardFrame, BoardPage } from "./contract";
+import type { BoardFrame } from "./contract";
 import { stage } from "./index";
-import { stageAnswer, stageDataId } from "./reply";
-import type { StageAnswer } from "./reply";
+import { layerCanvas, stagePageList } from "./pages";
+import { stageAnswer, stageDataId, stageMark, stagePost } from "./reply";
+import type { StageAnswer, StageWait } from "./reply";
 
 import "./layer.css";
 
@@ -28,8 +29,6 @@ export const stageAnswers = data<Readonly<Record<string, StageAnswer>>>({
   label: "stage.answers",
   initial: {},
 });
-
-const layerCanvas = tag<string>({ label: "stage.layerCanvas" });
 
 const layerPage = tag<string>({ label: "stage.layerPage" });
 
@@ -51,13 +50,6 @@ export const stageDoc = operation({
       "</body></html>",
     ].join("");
   },
-});
-
-export const stagePageList = resource({
-  label: "stage.pageList",
-  config: { canvas: layerCanvas.required },
-  depends: (c) => ({ pages: stage.board.stagePages.where({ canvas: c.canvas }) }),
-  factory: ({ pages }): BoardPage[] => [...pages.get()].sort((a, b) => a.order - b.order),
 });
 
 export const stageSections = resource({
@@ -181,9 +173,139 @@ export const stageSight = resource({
   },
 });
 
+type FrameTalk = { waits: StageWait[]; states: string[]; run: number };
+
+export const stageTalk = data<Readonly<Record<string, FrameTalk>>>({
+  label: "stage.talk",
+  initial: {},
+});
+
+type Marked = { screen: string; role: string; state: string };
+
+export const stageMarked = data<Marked | null>({ label: "stage.marked", initial: null });
+
+export const stageHeard = operation({
+  label: "stage.heard",
+  input: z.object({ row: z.custom<BoardFrame>(), post: stagePost }),
+  depends: { talk: stageTalk.controller, marked: stageMarked.controller },
+  run: ({ talk, marked }, { input: { row, post } }) => {
+    const was = talk.get()[row.key] ?? { waits: [], states: [], run: 0 };
+    switch (post.kind) {
+      case "waits":
+        talk.set({ ...talk.get(), [row.key]: { ...was, waits: post.calls } });
+        return { kind: "waits" } as const;
+      case "state":
+        talk.set({ ...talk.get(), [row.key]: { ...was, states: [...was.states, post.state] } });
+        marked.set({ screen: row.screen, role: row.role, state: post.state });
+        [...document.querySelectorAll<HTMLElement>(".e-stage-frame")]
+          .find(
+            (one) =>
+              one.dataset.screen === row.screen &&
+              one.dataset.role === row.role &&
+              one.dataset.state === post.state,
+          )
+          ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        return { kind: "state" } as const;
+    }
+  },
+});
+
+export const stageEars = resource({
+  label: "stage.ears",
+  target: "scope",
+  depends: { stageHeard },
+  factory: ({ stageHeard }, ctx) => {
+    const frames = new Map<string, { element: HTMLIFrameElement; row: BoardFrame }>();
+
+    const ears = {
+      hear: (event: MessageEvent) => {
+        const post = stagePost.safeParse(event.data);
+        const from = [...frames.values()].find((one) => one.element.contentWindow === event.source);
+        if (post.success && from) {
+          void stageHeard.run({ input: { row: from.row, post: post.data } });
+        }
+      },
+
+      hold: (row: BoardFrame) => (element: HTMLIFrameElement | null) => {
+        if (!element) return undefined;
+
+        frames.set(row.key, { element, row });
+        return () => {
+          if (frames.get(row.key)?.element === element) frames.delete(row.key);
+        };
+      },
+
+      windowOf: (key: string) => frames.get(key)?.element.contentWindow ?? null,
+    };
+
+    addEventListener("message", ears.hear);
+    ctx.defer(() => removeEventListener("message", ears.hear));
+    return ears;
+  },
+});
+
+export const stagePick = operation({
+  label: "stage.pick",
+  input: z.object({ key: z.string(), id: z.number(), answer: z.string() }),
+  depends: { ears: stageEars },
+  run: ({ ears }, { input: { key, id, answer } }) => {
+    const to = ears.windowOf(key);
+    if (!to) return { kind: "gone" } as const;
+
+    to.postMessage({ easel: stageMark, kind: "answer", id, answer }, "*");
+    return { kind: "sent" } as const;
+  },
+});
+
+export const stageBack = operation({
+  label: "stage.back",
+  input: z.string(),
+  depends: { talk: stageTalk.controller, marked: stageMarked.controller },
+  run: ({ talk, marked }, { input: key }) => {
+    const run = (talk.get()[key]?.run ?? 0) + 1;
+    talk.set({ ...talk.get(), [key]: { waits: [], states: [], run } });
+    marked.set(null);
+  },
+});
+
+function StageDecision({ row, talk }: { row: BoardFrame; talk: FrameTalk }) {
+  const pick = useRun(stagePick);
+  const back = useRun(stageBack);
+  if (talk.waits.length === 0 && talk.states.length === 0) return null;
+
+  return (
+    <div className="e-stage-decide" aria-label={`Decision of ${row.key}`}>
+      {talk.states.length > 0 ? <p>{talk.states.map((state) => `→ ${state}`).join(" ")}</p> : null}
+      {talk.waits.map((wait) => (
+        <p key={wait.id}>
+          <code>{wait.call}</code>
+          {wait.kinds.map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              onClick={() => pick.run({ input: { key: row.key, id: wait.id, answer: kind } })}
+            >
+              {kind}
+            </button>
+          ))}
+        </p>
+      ))}
+      <button type="button" onClick={() => back.run({ input: row.key })}>
+        Back
+      </button>
+    </div>
+  );
+}
+
 const StageFrame = memo(function StageFrame({ row }: { row: BoardFrame }) {
   const watch = useResource(stageSight);
   const live = useData(stageKept, (keys) => keys.includes(row.key));
+  const ears = useResource(stageEars);
+  const talk = useData(stageTalk, (all) => all[row.key]);
+  const marked = useData(
+    stageMarked,
+    (one) => one?.screen === row.screen && one.role === row.role && one.state === row.state,
+  );
   const doc = useData(stageFrameDoc({ module: row.module, hash: row.hash }));
   const size: CSSProperties & Record<"--w" | "--h", number> = {
     "--w": row.width,
@@ -192,14 +314,24 @@ const StageFrame = memo(function StageFrame({ row }: { row: BoardFrame }) {
   const name = `${row.screen} ${row.state} as ${row.role}`;
 
   return (
-    <figure className="e-stage-frame" ref={watch(row)} data-key={row.key}>
+    <figure
+      className="e-stage-frame"
+      ref={watch(row)}
+      data-key={row.key}
+      data-screen={row.screen}
+      data-role={row.role}
+      data-state={row.state}
+      data-marked={marked ? "" : undefined}
+      style={size}
+    >
       <figcaption>
         {row.role} · {row.state}
       </figcaption>
-      <div className="e-stage-box" style={size}>
+      <div className="e-stage-box">
         {live && doc ? (
           <iframe
-            key={`${row.key}:${row.hash}`}
+            key={`${row.key}:${row.hash}:${talk?.run ?? 0}`}
+            ref={ears.hold(row)}
             title={name}
             sandbox={stageSandbox}
             data-key={row.key}
@@ -209,6 +341,7 @@ const StageFrame = memo(function StageFrame({ row }: { row: BoardFrame }) {
           <p className="e-stage-card">{name}</p>
         )}
       </div>
+      {talk ? <StageDecision row={row} talk={talk} /> : null}
     </figure>
   );
 });

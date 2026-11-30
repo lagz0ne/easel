@@ -1,6 +1,7 @@
 import {
   createRootRouteWithContext,
   createRoute,
+  lazyRouteComponent,
   Outlet,
   useLocation,
 } from "@tanstack/react-router";
@@ -12,7 +13,6 @@ import { baseVersion } from "~/components/health";
 import { HomePage, OpenPage } from "@/home/home";
 import { readHome, readSignInLink } from "@/home/signin";
 import { Board, IssuesHome, Thread } from "@/issues/board";
-import { StageLayer } from "@/stage/layer";
 import { LayerSwitch } from "@/stage/switch";
 import { TodoList } from "@/todo/todo-list";
 import { Canvas } from "@/viewer/canvas";
@@ -20,6 +20,8 @@ import { openPage } from "@/viewer/gate";
 import { Opening, Viewer } from "@/viewer/viewer";
 import { readTextsPage } from "@/words/page-data";
 import { TextsPage } from "@/words/texts";
+
+const StageLayer = lazyRouteComponent(() => import("@/stage/layer"), "StageLayer");
 
 export const openingNoHold = { pendingComponent: Opening, pendingMs: 0, pendingMinMs: 0 } as const;
 
