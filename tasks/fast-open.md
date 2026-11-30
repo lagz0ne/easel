@@ -166,7 +166,7 @@ the picture key with the lead of dark look B (eae12f93) before T1.
       stalls; easel-ac brings a Tinker issue). T5 waits for a fixed @tinkered/bun.
       Old text:, if T0 shows a large first message: a change in
       `@tinkered/bun`, so an issue to Tinker first (a gate: outside the repo).
-- [ ] T6 Gate: the speed run measures a cold `open` (a new browser context for each run, after the
+- [x] T6 Gate, b4f64ff (CI: cold 20 811 ms, cold 200 1389 ms): the speed run measures a cold `open` (a new browser context for each run, after the
       warm opens) at 20 and 200 frames against the `open` budget (2000 ms, p50). Paths:
       `src/speed/steps.server.ts`, `cmds/speed.ts` (usage), `tests/speed-run.test.ts`,
       `tinker.graph` (lines `speed.*`), `tinker.effects` (lines `speed.*`).

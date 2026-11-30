@@ -7,7 +7,7 @@ import { createScope } from "@tinkered/core";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { speed } from "@/speed/run.server";
-import { rowVerdict } from "@/speed/steps.server";
+import { rowVerdict, speedSteps } from "@/speed/steps.server";
 import type { Budgets } from "@/speed/steps.server";
 
 const folder = mkdtempSync(join(tmpdir(), "speed-run-"));
@@ -135,4 +135,21 @@ test("a line is over its budget, slower than the base, or in time", () => {
   const fiveRuns = (ms: number) => Array.from({ length: 5 }, () => ms);
   expect(verdictOf(fiveRuns(50_000), fiveRuns(1_000))).toBe("slowerThanBase");
   expect(verdictOf([1_000], [1_000])).toBe("inTime");
+});
+
+test("the cold open rows at 20 and 200 frames have the open budget: over it at a quiet load is red, at a busy load inconclusive", () => {
+  const cold = speedSteps.flatMap((step) => step.rows).filter((row) => row.where === "cold");
+  expect(cold.map((row) => [row.step, row.frames])).toEqual([
+    ["open", 20],
+    ["open", 200],
+  ]);
+
+  for (const row of cold) {
+    const verdictAt = (load: number) =>
+      scope.run(rowVerdict, {
+        input: { row, got: { tree: { [row.key]: [[70_000]] }, base: {} }, budgets, load },
+      }).kind;
+    expect(verdictAt(1)).toBe("overBudget");
+    expect(verdictAt(30)).toBe("inconclusive");
+  }
 });
