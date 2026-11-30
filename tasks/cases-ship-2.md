@@ -1,6 +1,6 @@
 # Mission: cases ship 2
 
-Lead: easel-21 (took over from easel-95 on 2026-11-29; `m: cases ship 2`). Accepted: 2026-11-29, "A" (the reply to: accept the top, and pick A or B). Done: open.
+Lead: easel-21 (took over from easel-95 on 2026-11-29; `m: cases ship 2`). Accepted: 2026-11-29, "A" (the reply to: accept the top, and pick A or B). Done: 2026-11-30, the person: "release and accept".
 
 ## Resumed (2026-11-29)
 
