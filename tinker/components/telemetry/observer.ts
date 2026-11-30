@@ -3,6 +3,7 @@ import type { Capsule, Observe } from "@tinkered/core";
 import { z } from "zod";
 
 import { consoleSpans, logConsole } from "./console";
+import { pageLoad } from "./page-load";
 import { queue } from "./queue";
 import { encodeValue, interactionLine, quiet, spanBody } from "./records";
 import type { Telemetry } from "./records";
@@ -258,11 +259,18 @@ export const tabSink: Capsule.Hooks = {
     );
     const owned = await event.load(queue, held, { ns: quiet });
     owned.start(() => event.run(flushTelemetry, { ns: quiet }, sends));
+
     await event.load(
       tabErrors,
       { role: "state", explain: "Queues each uncaught error of the tab" },
       { ns: quiet },
     );
+    await event.load(
+      pageLoad,
+      { role: "worker", explain: "Sends the timings of the page load once, as one trace" },
+      { ns: quiet },
+    );
+
     await event.next();
   },
 };
