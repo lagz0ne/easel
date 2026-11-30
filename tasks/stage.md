@@ -76,8 +76,9 @@ the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
       rpc calls, the CLI. Glossary terms. Check: the person reads the spec; `check:style`.
 - [ ] T1 · The server: keyed cells, SQLite, `stage.heads`, `stage.missing`, `stage.apply`
       with `keyGone`, `changed`, `same`. Check: a test reaches each exit; `check:plain`.
-- [ ] T2 · The CLI: `easel stage check | graph | put`, with the verify of easel (tinker check,
-      the map, the world in memory), the bundle by hash, and the delta. Check: `tests/cli-stage.test.ts`.
+- [x] T2 · The CLI: `easel stage check | put`, with the stage check, the map, the world in
+      memory, the bundle by hash, and the delta. Check: `tests/cli-stage.test.ts`. Done: 799d503,
+      8536303, 9b9f1ca, 4aa3db8 (live build 527).
 - [ ] T3 · The stage layer: a view of the canvas that draws the stage frames, and takes the
       delta live. Check: the browser test of
       the load counts; `bun run smoke`.
