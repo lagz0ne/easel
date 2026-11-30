@@ -222,8 +222,11 @@ public, max-age=31536000, immutable`. The frame is a sandboxed iframe with no sa
 20. **The stage layer has its own pages.** The page list shows the pages of the stage app, in its
     order. A section is a row with its name above it. The frames of a section go from left to
     right, in their order. No person and no agent moves a stage frame.
-21. **A stage frame is a live document.** It is a sandboxed iframe (`allow-scripts`), with a
-    `srcdoc` that holds the answer JSON and a module script of its stage module. The viewer rule
+21. **A stage frame is a live document.** It is a sandboxed iframe (`allow-scripts allow-forms`),
+    with a `srcdoc` that holds the answer JSON and a module script of its stage module. The
+    `srcdoc` has the policy `form-action 'none'`. (Changed in T4: with `allow-scripts` only, the
+    browser does not fire the submit event, so a form of a view did nothing. The policy stops each
+    form post to the server, and the submit code of the view still runs.) The viewer rule
     of 12 live documents applies: the first 12 frames that came into view are live. A frame out of
     view, or past the 12, is a plain card with its screen, state and role (no picture: deferred).
     The stage layer is a page that scrolls; a frame shows at 0.4 of its size. It has no zoom and

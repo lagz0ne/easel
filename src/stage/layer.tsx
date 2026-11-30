@@ -15,6 +15,10 @@ export const stageScale = 0.4;
 
 export const stageLiveCap = 12;
 
+export const stageSandbox = "allow-scripts allow-forms";
+
+export const stageFormPolicy = "form-action 'none'";
+
 export const stageOpenPage = data<string | null>({ label: "stage.openPage", initial: null });
 
 export const stageInView = data<readonly string[]>({ label: "stage.inView", initial: [] });
@@ -39,6 +43,7 @@ export const stageDoc = operation({
     const json = JSON.stringify(answer).replaceAll("<", "\\u003c");
     return [
       '<!doctype html><html><head><meta charset="utf-8">',
+      `<meta http-equiv="Content-Security-Policy" content="${stageFormPolicy}">`,
       `<script type="application/json" id="${stageDataId}">${json}</script>`,
       '</head><body><div id="app"></div>',
       `<script type="module" src="${stageModulePath}${module}"></script>`,
@@ -193,7 +198,7 @@ const StageFrame = memo(function StageFrame({ row }: { row: BoardFrame }) {
           <iframe
             key={`${row.key}:${row.hash}`}
             title={name}
-            sandbox="allow-scripts"
+            sandbox={stageSandbox}
             data-key={row.key}
             srcDoc={doc}
             style={{ width: row.width, height: row.height, transform: `scale(${stageScale})` }}

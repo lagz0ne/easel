@@ -11,7 +11,7 @@ import { z } from "zod";
 import { stage } from "@/stage";
 import { stageFrames, stagePages, stageContracts } from "@/stage/contract";
 import type { BoardFrame } from "@/stage/contract";
-import { StageLayer, askAnswer } from "@/stage/layer";
+import { StageLayer, askAnswer, stageFormPolicy, stageSandbox } from "@/stage/layer";
 
 const canvas = "ia";
 
@@ -236,4 +236,32 @@ test("a frame asks for its answer one time: a second ask, or an ask for a frame 
   await expect(client.run(askAnswer, { input: kept })).resolves.toEqual({ kind: "skipped" });
   await expect(client.run(askAnswer, { input: rowOf(0, 1) })).resolves.toEqual({ kind: "skipped" });
   expect(world.asked).toEqual(["p0.f0", "p0.f1"]);
+});
+
+test("a stage frame runs the submit code of its form, and no form in it can post to the server", async () => {
+  const frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", stageSandbox);
+
+  const heard: unknown[] = [];
+  const hear = (event: MessageEvent) => heard.push(event.data);
+  addEventListener("message", hear);
+  onTestFinished(() => {
+    removeEventListener("message", hear);
+    frame.remove();
+  });
+
+  frame.srcdoc = [
+    `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${stageFormPolicy}"></head><body>`,
+    '<form id="kept" action="/auth/out" method="post"><button>Kept</button></form>',
+    '<form id="sent" action="/auth/out" method="post"><button>Sent</button></form>',
+    "<script>",
+    'document.getElementById("kept").addEventListener("submit", (event) => { event.preventDefault(); parent.postMessage("kept", "*"); });',
+    'document.getElementById("sent").addEventListener("submit", () => parent.postMessage("sent", "*"));',
+    'document.querySelector("#kept button").click(); document.querySelector("#sent button").click();',
+    'setTimeout(() => parent.postMessage("still here", "*"), 300);',
+    "</script></body></html>",
+  ].join("");
+  document.body.append(frame);
+
+  await expect.poll(() => heard).toEqual(["kept", "sent", "still here"]);
 });
