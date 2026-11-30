@@ -9,12 +9,13 @@ Else, start it with `mission new easel/<slug> "<goal>"`.
 
 Only these missions are open (cleanup of 2026-11-30). Start no other work before the person picks it.
 
-| Mission                       | Goal                                                                                    | Next step                                                                        | Handoff                                                       |
-| ----------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [fast-open](fast-open.md)     | A new browser shows each frame in view of a canvas page in 2 s, also on a cold open.    | Ship T2 (draw ahead) from the checkout, or drop it.                              | [fast-open](../docs/handoff/fast-open.md)                     |
-| [texts-speed](texts-speed.md) | The page Texts opens and finds a text with no wait, also with 10 times more texts.      | Ship T2 (the virtual list and the store of texts) from the checkout, or drop it. | [texts-speed](../docs/handoff/texts-speed.md)                 |
-| [dark-look](dark-look.md)     | Each frame with the theme `dark` shows the dark look B, "lifted grey".                  | Step 4 waits for the pick of the person: A, B or C.                              | [dark-look-b](../docs/handoff/dark-look-b.md)                 |
-| [observe](observe.md)         | Learn from all easel sessions, and make the next work faster, cheaper and more correct. | Paused. Item 8 lists the open points for the resume.                             | [observe-and-improve](../docs/handoff/observe-and-improve.md) |
+| Mission                       | Goal                                                                                     | Next step                                                                        | Handoff                                                       |
+| ----------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [fast-open](fast-open.md)     | A new browser shows each frame in view of a canvas page in 2 s, also on a cold open.     | Ship T2 (draw ahead) from the checkout, or drop it.                              | [fast-open](../docs/handoff/fast-open.md)                     |
+| [texts-speed](texts-speed.md) | The page Texts opens and finds a text with no wait, also with 10 times more texts.       | Ship T2 (the virtual list and the store of texts) from the checkout, or drop it. | [texts-speed](../docs/handoff/texts-speed.md)                 |
+| [dark-look](dark-look.md)     | Each frame with the theme `dark` shows the dark look B, "lifted grey".                   | Step 4 waits for the pick of the person: A, B or C.                              | [dark-look-b](../docs/handoff/dark-look-b.md)                 |
+| [observe](observe.md)         | Learn from all easel sessions, and make the next work faster, cheaper and more correct.  | Paused. Item 8 lists the open points for the resume.                             | [observe-and-improve](../docs/handoff/observe-and-improve.md) |
+| [stage](stage.md)             | An agent writes the IA of a product as Tinker code, and easel shows it on a stage layer. | T0: SPEC-stage.md and the requirement.                                           | none                                                          |
 
 ## Done
 

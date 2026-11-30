@@ -1,0 +1,83 @@
+# Mission: stage
+
+Lead: easel-10 (paseo 565c9bb0, `m: stage`). Accepted: 2026-11-30, "Chấp nhận phần đầu với các lựa chọn này" (frames on a layer of their own: "layer"; lead: "this"). Done: open.
+
+## Mission
+
+An agent writes the IA of a product as Tinker code in the product repo, and `easel stage put`
+shows it on the stage layer of a canvas of the live easel: each page, section and frame comes
+from that code and its world, and a second put sends only what changed. (New requirement, added in T0. Proof of
+the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
+
+## Success
+
+- The stage app of easel itself (`stage/` in this repo) gives the page `First visit` on the
+  stage layer of the canvas `easel-ia`: a section for each screen of `/open` and `/`, and a frame for each
+  state that the map finds (J6), for each role of the world. The world is made by the
+  operations of easel (users, canvases, requests), not by literal fixtures.
+- Each frame draws the real View of its screen with the answers of its state, and a click in a
+  frame runs the real operation of the screen (for example, a new email in the sign-in).
+- `easel stage check` runs `tinker check`, then the rules of the stage. A state with no frame,
+  an answer that the state refuses, a key on two frames, and a key of the last put that is gone
+  each print one line with its fix, and the exit is 1.
+- After one change in the world, the next `easel stage put` sends only the changed members and
+  no module that the server has. The CLI prints the counts and the bytes. In an open page, only
+  the changed frames draw again, with no reload.
+- The server refuses a put that drops a key with no `--allow-drop` (`keyGone`), and a put on an
+  old rev (`changed`). A put with no change keeps the rev.
+- A deploy of easel keeps the stage version: the page shows the same frames, and the next put
+  sends 0 members.
+
+## Nono
+
+- Not in: the controller as stage code (the dock as recipe 1). Back when this mission is live.
+- Not in: a live backend for a stage frame (J10): a frame uses the answers of its state. Back
+  when a person asks for a frame that talks to a server.
+- Not in: `easel stage watch`. Back when a put is too slow for the loop of an agent.
+- Not in: a recipe package for other products. Back when a second product uses the stage.
+- Not in: requests, pins, the share link and pictures on a stage frame. Back when a person must
+  comment on a stage frame (then a stage frame becomes a frame of the canvas).
+- Must not: run userland code on the server outside a sandbox (the iframe, or the Chromium of
+  the pictures).
+- Must not: change the frames, pages, sections, versions or requests of a canvas. The stage
+  layer keeps its own data.
+- Must not: keep canvas content in git (the person, 2026-11-26).
+- Must not: move the map or a check out of easel (the person, 2026-11-30).
+
+## Verify
+
+- `offload -- bun --bun vp test tests/stage*.test.ts tests/cli-stage.test.ts` passes (each
+  exit of `stage.heads`, `stage.missing`, `stage.apply`), and `bun run check:plain` prints
+  `tinker check: OK`.
+- A browser test: two puts, then the load count of each iframe (1 frame drew again, 15 did not).
+- `easel stage put easel-ia` on the live easel two times: the CLI lines of each put. A look with
+  `agent-browser` at the canvas between the puts, with no reload.
+- `easel stage put` with a dropped key, and with `--base` of an old rev: `keyGone`, `changed`.
+- A new reviewer subagent that did not build the work gives `proven` for each success check.
+- Live: `/api/version` shows the ship. Confirms: the person opens the stage layer of `easel-ia`.
+
+## Touching
+
+- `tasks/stage.md`
+- Planned, after the accept: `SPEC-stage.md` (new), `docs/glossary.md` (the terms stage, stage
+  app, world, role, journey), `src/stage/` (new), `src/cli/stage.ts` (new), `src/cli/index.ts`
+  (one command), `cmds/server.ts` (one install; m: fast open has dirty lines there: agree first),
+  `stage/` (new: the stage app of easel), `tests/stage*.test.ts`, `tests/cli-stage.test.ts`,
+  `tests/browser/stage-*.test.tsx` (new), `tinker.graph` and `tinker.effects` (the lines
+  `stage.*` only)
+
+## Plan
+
+- [ ] T0 · SPEC-stage.md and the requirement: the contract (Layout, the key rules, the `show`
+      operation of a screen), the data (keyed cells, key to frame id, stage version), the three
+      rpc calls, the CLI. Glossary terms. Check: the person reads the spec; `check:style`.
+- [ ] T1 · The server: keyed cells, SQLite, `stage.heads`, `stage.missing`, `stage.apply`
+      with `keyGone`, `changed`, `same`. Check: a test reaches each exit; `check:plain`.
+- [ ] T2 · The CLI: `easel stage check | graph | put`, with the verify of easel (tinker check,
+      the map, the world in memory), the bundle by hash, and the delta. Check: `tests/cli-stage.test.ts`.
+- [ ] T3 · The stage layer: a view of the canvas that draws the stage frames, and takes the
+      delta live. Check: the browser test of
+      the load counts; `bun run smoke`.
+- [ ] T4 · The stage app of easel: `First visit`, its world and roles. Check: the live put to
+      `easel-ia`, two times, with `agent-browser`.
+- [ ] T5 · Verify and report.
