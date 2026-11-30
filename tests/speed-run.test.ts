@@ -95,10 +95,11 @@ test("the gate measures each step on the base and on the tree, and a run in its 
   const lines = said.join("").split("\n");
 
   expect(ran).toEqual({ verdict: "green" });
-  for (const step of ["open", "change", "change live", "ask", "open page", "pan", "panHandler"]) {
+  const steps = ["open", "open cold", "change", "change live", "ask", "open page", "pan"];
+  for (const step of [...steps, "panHandler"]) {
     expect(lines.some((line) => line.startsWith(`speed: ${step.padEnd(11)}`))).toBe(true);
   }
-  expect(lines.filter((line) => / base +[\d.]+ ms /.test(line))).toHaveLength(9);
+  expect(lines.filter((line) => / base +[\d.]+ ms /.test(line))).toHaveLength(11);
   expect(lines).toContain("speed: 20 frames at Fit: 0 live, zoom 10%");
   expect(lines).toContain("speed: 20 frames zoomed in: 0 live, zoom 40%");
   expect(lines.some((line) => line.endsWith("frames drawn  (report only)"))).toBe(true);

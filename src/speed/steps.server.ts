@@ -25,6 +25,7 @@ export type Row = { key: string; step: Budgeted; frames: number; where?: string 
 
 export type Plan =
   | { kind: "open"; context: "warm" | "many"; seeded: "small" | "big" | "paged"; drawn: boolean }
+  | { kind: "cold"; seeded: "small" | "big" }
   | { kind: "change"; big: boolean; zoom: boolean; what: string }
   | { kind: "ask" }
   | { kind: "pan" };
@@ -52,6 +53,11 @@ export const speedSteps: readonly Step[] = [
     plan: { kind: "open", context: "warm", seeded: "small", drawn: false },
   },
   {
+    key: "cold20",
+    rows: [{ key: "cold20", step: "open", frames: 20, where: "cold" }],
+    plan: { kind: "cold", seeded: "small" },
+  },
+  {
     key: "change20",
     rows: [{ key: "change20", step: "change", frames: 20 }],
     plan: { kind: "change", big: false, zoom: false, what: "20 frames at Fit" },
@@ -71,6 +77,11 @@ export const speedSteps: readonly Step[] = [
     key: "open200",
     rows: [{ key: "open200", step: "open", frames: 200 }],
     plan: { kind: "open", context: "many", seeded: "big", drawn: false },
+  },
+  {
+    key: "cold200",
+    rows: [{ key: "cold200", step: "open", frames: 200, where: "cold" }],
+    plan: { kind: "cold", seeded: "big" },
   },
   {
     key: "change200",
@@ -198,6 +209,30 @@ const openRunner = operation({
   },
 });
 
+const coldRunner = operation({
+  label: "speed.coldRunner",
+  input: z.object({
+    key: z.string(),
+    side,
+    browser: z.custom<Browser>(),
+    seeded: z.enum(["small", "big"]),
+  }),
+  depends: { opens, viewport: speedViewport },
+  run: ({ opens, viewport }, { input: { key, side, browser, seeded } }): Runner => {
+    const link = side[seeded].link;
+    return {
+      once: async () => {
+        const fresh = await browser.newContext({ viewport });
+        const time = await opens.run({ input: { context: fresh, link } });
+        await fresh.close();
+        return { [key]: time };
+      },
+      done: async () => undefined,
+      note: null,
+    };
+  },
+});
+
 const changeRunner = operation({
   label: "speed.changeRunner",
   input: z.object({
@@ -268,12 +303,14 @@ const panRunner = operation({
 export const stepRunner = operation({
   label: "speed.stepRunner",
   input: z.object({ step: z.custom<Step>(), side, browser: z.custom<Browser>() }),
-  depends: { openRunner, changeRunner, askRunner, panRunner },
+  depends: { openRunner, coldRunner, changeRunner, askRunner, panRunner },
   run: async (deps, { input: { step, side, browser } }): Promise<Runner> => {
     const { key, plan } = step;
     switch (plan.kind) {
       case "open":
         return deps.openRunner.run({ input: { key, side, plan } });
+      case "cold":
+        return deps.coldRunner.run({ input: { key, side, browser, seeded: plan.seeded } });
       case "change":
         return deps.changeRunner.run({ input: { key, side, ...plan } });
       case "ask":

@@ -15,8 +15,10 @@ The speed run and the speed gate (SPEC-speed.md, The design 2 and 3). It builds 
 starts it with a new database, and seeds a canvas of 20 frames and one of 200 through MCP over
 HTTP, as an agent does. Then it measures each step of the critical path in a real Chromium,
 against the budgets of speed.json:
-  open    from the start of the share link's load to the mark easel:open, warm. One cold open
-          and one throttled open (4x CPU, 40 ms round trip) are only reported.
+  open    from the start of the share link's load to the mark easel:open: warm, and cold (a new
+          browser context for each run, after the warm opens and the draw ahead filled the
+          picture store of the server). One throttled open (4x CPU, 40 ms round trip) is only
+          reported.
   change  from the answer of an agent's put to the mark easel:change:<id>:<version> in an open
           tab: at Fit, and zoomed in on a live document.
   ask     from the click on Send in one tab to the mark easel:ask:<id> in another tab.

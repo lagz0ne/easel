@@ -1107,6 +1107,7 @@ speed.buildTree exits{value} faults{} reads{} writes{} calls{} uses{}
 speed.centreFrame exits{value} faults{} reads{} writes{} calls{} uses{}
 speed.changeRunner exits{value} faults{} reads{} writes{} calls{speed.centreFrame,speed.opened,speed.putChange,speed.shownAt,speed.zoomTo} uses{}
 speed.coldOpen exits{value} faults{} reads{} writes{} calls{speed.opened} uses{}
+speed.coldRunner exits{value} faults{} reads{} writes{} calls{speed.opens} uses{}
 speed.comparedOf exits{value} faults{} reads{} writes{} calls{} uses{}
 speed.comparedStat exits{value} faults{} reads{} writes{} calls{speed.comparedOf,speed.stats} uses{}
 speed.drawnOf exits{value} faults{} reads{} writes{} calls{speed.opened} uses{}
@@ -1154,7 +1155,7 @@ speed.slowerByChance exits{value} faults{} reads{} writes{} calls{speed.exactRan
 speed.startSide exits{value} faults{} reads{} writes{} calls{speed.seedCanvas,speed.seedPages,speed.serverUp,speed.signIn,speed.warmUp} uses{}
 speed.stats exits{value} faults{} reads{} writes{} calls{} uses{}
 speed.stepLines exits{value} faults{} reads{} writes{} calls{speed.rowLine} uses{}
-speed.stepRunner exits{value} faults{} reads{} writes{} calls{speed.askRunner,speed.changeRunner,speed.openRunner,speed.panRunner} uses{}
+speed.stepRunner exits{value} faults{} reads{} writes{} calls{speed.askRunner,speed.changeRunner,speed.coldRunner,speed.openRunner,speed.panRunner} uses{}
 speed.stopSide exits{value} faults{} reads{} writes{} calls{} uses{}
 speed.throttledOpen exits{value} faults{} reads{} writes{} calls{speed.markOf} uses{}
 speed.toolCall exits{value} faults{} reads{} writes{} calls{} uses{}

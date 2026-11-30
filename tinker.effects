@@ -1811,6 +1811,7 @@ speed.buildTree value writes{}
 speed.centreFrame value writes{}
 speed.changeRunner value writes{}
 speed.coldOpen value writes{}
+speed.coldRunner value writes{}
 speed.comparedOf value writes{}
 speed.comparedStat value writes{}
 speed.drawnOf value writes{}

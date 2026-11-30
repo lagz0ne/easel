@@ -54,7 +54,9 @@ first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`,
 ## Touching
 
 - `tasks/fast-open.md`
-- T2: `src/frames/draw-ahead.server.ts` (new), `src/frames/pictures.server.ts`, `src/frames/settings.ts`
+- T6: `src/speed/steps.server.ts`, `cmds/speed.ts`, `tests/speed-run.test.ts`, `tinker.graph` and
+  `tinker.effects` (the lines `speed.*` only)
+- T2 (shipped, bd15442): `src/frames/draw-ahead.server.ts` (new), `src/frames/pictures.server.ts`, `src/frames/settings.ts`
   (new tags), `src/frames/ops.server.ts` (`savePut` only), `cmds/server.ts`, `tests/draw-ahead.test.ts` (new),
   `tinker.graph` (the lines `pictures.*`, `frames.savePut` and `hook drawAheadServer` only; ship them by patch)
 - T1 (shipped): `src/frames/pictures.server.ts`, `src/frames/picture-store.server.ts` (new),
@@ -141,9 +143,9 @@ the picture key with the lead of dark look B (eae12f93) before T1.
 - [x] T1b Theme (D3), 6f3e769: `theme` in the picture address (`src/viewer/picture.tsx`), `pictureKey`, the
       store key and `drawPage`. A dark board shows dark pictures. Read the theme from the resource
       `frameScheme` (`viewer.frameScheme`, `src/viewer/canvas.tsx:217`); null means `light`.
-- [ ] T2 Draw ahead (0059): 4 s after the last put of a frame, and after a new look version, a
-      queue draws its smallest level, one at a time, only after 2 s with no draw that a person
-      waits for.
+- [x] T2 Draw ahead (0059), bd15442 (live build 511, CI gates green): 4 s after the last put of
+      a frame, and after a new look version, a queue draws its smallest level, one at a time, only
+      after 2 s with no draw that a person waits for (D4, D5, D6).
 - [ ] T3 Design key (0058), if T0 shows that a move or a new name makes a new version: the
       picture stays while the html and the size stay.
 - [ ] T3b Look key: the store key holds a hash of what the look gives to a draw (root, css, texts,
@@ -155,7 +157,10 @@ the picture key with the lead of dark look B (eae12f93) before T1.
       stalls; easel-ac brings a Tinker issue). T5 waits for a fixed @tinkered/bun.
       Old text:, if T0 shows a large first message: a change in
       `@tinkered/bun`, so an issue to Tinker first (a gate: outside the repo).
-- [ ] T6 Gate: the speed run adds a cold `open` (new profile) to `speed.json`.
+- [ ] T6 Gate: the speed run measures a cold `open` (a new browser context for each run, after the
+      warm opens) at 20 and 200 frames against the `open` budget (2000 ms, p50). Paths:
+      `src/speed/steps.server.ts`, `cmds/speed.ts` (usage), `tests/speed-run.test.ts`,
+      `tinker.graph` (lines `speed.*`), `tinker.effects` (lines `speed.*`).
 - [x] T7 Console, 3d8d542: our copy `tinker/components/telemetry/observer.ts` writes no browser span to
       the console in production (lagz0ne/tinker-app#66).
 
