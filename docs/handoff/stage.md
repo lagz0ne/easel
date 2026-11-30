@@ -24,6 +24,10 @@ roles. easel checks that code and shows it on a stage layer of a canvas.
   frames (d354ebb), frames fit a narrow window (a02aa0f), the 24 frames last in view keep their
   document (6b97b6b). W6 proven live on build 555.
 - T4b: a click shows the decision (SPEC decision 28, deb4310, live build 555).
+- T5 fixes after the first review: `easel stage check [<canvas>]` runs `tinker check` first and
+  gives the stage app the keys of the last stage write, so `stage/key-gone` fires (b2ffcff, build
+  557). A plain screen gets its answer kinds from the contracts that it names; Approve on home
+  shows the decision live (b1b4295, build 558, easel-ia rev 7).
 
 ## In flight
 
@@ -31,9 +35,12 @@ In the ledger: `mission ledger easel/stage --verify`. Nothing open in code.
 
 ## Next steps
 
-1. T5: verify each success check, get `proven` from a reviewer subagent, then report.
-2. Open: a frame with no cell (the home screen) shows no decision; Approve and Deny use the
-   replies of the world.
+1. T5: the person confirms on the stage layer of `easel-ia`. Then mark T5 done, empty Touching,
+   fill Done.
+2. Open gaps: no `--base` flag for `easel stage put` (`changed` is proven by tests only); no live
+   run of `easel stage check` (it runs `tinker check`, which must go through `offload`, and offload
+   does not copy the agent login); the throwaway canvas `stage-review-xo0gwg` is live, and only
+   the person can say to delete it.
 
 ## Waiting on the human
 
@@ -61,6 +68,9 @@ In the ledger: `mission ledger easel/stage --verify`. Nothing open in code.
   ship.
 - An offload check run does not bring `tinker.graph` back unless you give `--pull tinker.graph`.
   6b97b6b shipped with no graph lines and made main red (#35).
+- `ship.sh` adds the named paths first, then applies each patch. Do not name a path that is in
+  the patch. `ship.sh` does not format the files of a patch: ship your own files by path and
+  only `tinker.graph` by patch. End a patch file with a newline.
 - After `ship.sh -p`, the index can keep the staged graph lines. Check `git diff --cached`
   before the next `git apply --cached --check`.
 

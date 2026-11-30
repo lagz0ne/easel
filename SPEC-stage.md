@@ -158,7 +158,9 @@ hand. This delta copies no fact by hand.
    | `stage/build`     | A view, a cell or an action that does not build.                 | The line gives the log of `Bun.build`.                                       |
 
    `stage/key-gone` needs the server. `easel stage put` gets `keyGone` from the server and
-   prints the stage keys with the fix. `easel stage check` has no canvas, so it skips this rule.
+   prints the stage keys with the fix. `easel stage check <canvas>` reads the stage keys of the last
+   stage write of the canvas and gives them to the stage app (`--last <keys.json>`). With no canvas,
+   `easel stage check` skips this rule (b2ffcff).
 
 ### The stage write
 
@@ -278,8 +280,8 @@ rule: **each level loads only what the level above it shows.**
        (b) shows all branches of the decision, not only one, and it reuses a proven model of easel.
        A frame takes a message only from its parent, and the layer takes a message only from the
        window of its own iframe; each message is parsed with its schema. A frame with no cell (a
-       plain screen) shows the call and its answer kinds when its frame scope gives them; else it
-       keeps the replies of its world (T4b).
+       plain screen) gets the answer kinds from the contracts that its screen names (`contracts` in
+       `stage.screens`). A call of another contract keeps the replies of its world (b1b4295).
 
 ## Current behavior
 
