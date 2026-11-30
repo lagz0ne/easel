@@ -59,7 +59,17 @@ export const pageLoadSpans = operation({
   run: (_, { input }): Telemetry.SpanFields[] => {
     const { origin, page, mark, openAt } = input;
     const end = openAt ?? input.endAt;
-    const at = { ...page, tcpEnd: page.secureConnectionStart || page.connectEnd };
+    const at = {
+      domainLookupStart: page.domainLookupStart,
+      domainLookupEnd: page.domainLookupEnd,
+      connectStart: page.connectStart,
+      tcpEnd: page.secureConnectionStart || page.connectEnd,
+      secureConnectionStart: page.secureConnectionStart,
+      connectEnd: page.connectEnd,
+      requestStart: page.requestStart,
+      responseStart: page.responseStart,
+      responseEnd: page.responseEnd,
+    };
     const rows = [
       {
         name: "page.load",
@@ -98,7 +108,10 @@ export const pageLoadSpans = operation({
         .filter((file) => fileKinds.includes(file.initiatorType) && file.startTime < end)
         .slice(0, filesInOneLoad)
         .map((file) => {
-          const path = new URL(file.name, "http://page.invalid").pathname;
+          const path = new URL(file.name, "http://page.invalid").pathname.replace(
+            /-[\w-]{8}(\.\w+)$/,
+            "$1",
+          );
           return {
             name: "page.file",
             parent: 0,
@@ -109,7 +122,7 @@ export const pageLoadSpans = operation({
               kind: file.initiatorType,
               bytes: file.transferSize,
               cached: file.transferSize === 0,
-              firstByteMs: Math.round(file.responseStart - file.startTime),
+              firstByteMs: Math.max(0, Math.round(file.responseStart - file.startTime)),
               protocol: file.nextHopProtocol,
             },
           };

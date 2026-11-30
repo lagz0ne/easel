@@ -111,7 +111,7 @@ test("a page load gives one trace that a flame chart draws: the load, then the d
   const files = spans.filter((span) => span.name === "page.file").map((span) => span.attributes);
   expect(files).toEqual([
     {
-      file: "/assets/index-D-MY1ICW.js",
+      file: "/assets/index.js",
       kind: "script",
       bytes: 81_000,
       cached: false,

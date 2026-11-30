@@ -6,7 +6,7 @@ import { httpBackend } from "~/components/http";
 import { telemetry } from "~/components/telemetry";
 import type { Telemetry } from "~/components/telemetry";
 
-test("a tab sends the timings of its page load as one trace after the open mark: the load, its document, the parse and the app", async () => {
+test("a tab sends the timings of its page load as one trace after the open mark: the load, its document with the first byte, the parse and the app", async () => {
   const sent: Telemetry.Batch[] = [];
   const scope = createScope({
     tags: [
@@ -30,7 +30,15 @@ test("a tab sends the timings of its page load as one trace after the open mark:
     sent.flatMap((batch) => batch.traces).filter((span) => span.name.startsWith("page."));
   await expect
     .poll(() => pageSpans().map((span) => span.name), { timeout: 5000 })
-    .toEqual(expect.arrayContaining(["page.load", "page.document", "page.parse", "page.app"]));
+    .toEqual(
+      expect.arrayContaining([
+        "page.load",
+        "page.document",
+        "page.firstByte",
+        "page.parse",
+        "page.app",
+      ]),
+    );
 
   const [load] = pageSpans().filter((span) => span.name === "page.load");
   const document = pageSpans().find((span) => span.name === "page.document");
