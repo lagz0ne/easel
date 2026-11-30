@@ -748,6 +748,7 @@ test("SPEC-cases decision 6: at a far zoom the head of a case group gets smaller
   const far = headInSection(at.host);
   expect(far.height).toBeLessThan(near.height / 2);
   expect(far.width).toBeLessThanOrEqual(far.section);
+  expect(headOverLabels(at.host)).toEqual({ labels: 5, over: 0 });
 });
 
 test("SPEC-cases decision 7: the header of the section Cases starts at the same left inset as the header Controls of the panel", async () => {

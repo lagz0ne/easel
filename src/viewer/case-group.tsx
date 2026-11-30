@@ -161,7 +161,7 @@ export function CaseGroupHead({ group }: { group: Shown }) {
         display: "flex",
         alignItems: "center",
         gap: "var(--e-2)",
-        marginBottom: `calc(var(--e-size-1) * 2.5 * ${growOnScreen})`,
+        marginBottom: "calc(var(--e-size-1) * 2.5 * var(--e-unzoom, 1))",
         padding: "var(--e-1) var(--e-2)",
         border: "1px solid var(--e-line)",
         borderRadius: "var(--e-radius)",
