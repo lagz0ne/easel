@@ -176,12 +176,12 @@ the picture key with the lead of dark look B (eae12f93) before T1.
 - [x] T7 Console, 3d8d542: our copy `tinker/components/telemetry/observer.ts` writes no browser span to
       the console in production (lagz0ne/tinker-app#66).
 
-- [ ] T8 No hold on Opening (2026-11-30, from the person: "why the whole page is so slow to load"):
+- [x] T8 No hold on Opening, 5a1e4ea (build 519; CI open cold 20: 736 to 365 ms) (2026-11-30, from the person: "why the whole page is so slow to load"):
       TanStack Router holds a pending view for `defaultPendingMinMs` 500 ms. A profile of 4 cold opens
       shows the page idle for about 440 ms after `me`, until that timer fires. The routes `/c/$canvas`
       and `/s/$link` get `pendingMinMs: 0`. Check: `tests/browser/canvas-opening.test.tsx` red then
       green; live: cold open of map-sign-in at load below 8, p50 lower than 1538 ms.
-- [ ] T9 Less work on the main thread after `me` (2026-11-30): after T8, the main thread is busy
+- [x] T9 Less work on the main thread, a7d03b6 + a1bfb1f (build 522; telemetry 140 to 33 ms) after `me` (2026-11-30): after T8, the main thread is busy
       322-593 ms from `me` to the first picture request. The profiles rs1-rs5 (build 519) give the
       telemetry `export` 140 ms (124-236): the tab exports each span, about 1000 for each open, most of
       them quick pure steps of `src/viewer/follow.ts`. T9a: the tab leaves out a child span under
@@ -194,12 +194,13 @@ the picture key with the lead of dark look B (eae12f93) before T1.
       `sendBeacon` (web.dev, Page Lifecycle). Tinker core needs no change: a span costs it about
       0.2 us. T9c, if still needed: build `requestStates` once, run the first tick after the paint.
       Check: `tests/telemetry-child-spans.test.ts` red then green; live: 5 cold opens, the busy time.
-- [ ] T10 Less JS work before the socket opens (2026-11-30; the person: "Go sure win": only the
+- [x] T10 Less JS work before the socket opens (2026-11-30; the person: "Go sure win": only the
       parts that a check shows as a sure gain). The check of the run 7 profiles (NOTES.md "T10 check"):
-      T10a: `src/home/home.tsx` made 2 `Intl.DateTimeFormat` at module load, about 21 ms on each open
-      (node 24: 20.7-22.9 ms cold); now on first use. T10b: load the menu of `@base-ui/react` on its
-      first open: 37-137 ms in each run (46 KB gzip, 18 ms main thread). Cut: the split by route (6.5 KB
-      gzip, most of its gain is T10a) and `zod/mini`.
+      T10a, 1594be0 (build 527): `src/home/home.tsx` made 2 `Intl.DateTimeFormat` at module load,
+      about 21 ms on each open (node 24: 20.7-22.9 ms cold); now on first use. Cut T10b, the menu of
+      `@base-ui/react` in its own chunk: the vendor chunk went from 200 to 159 KB gzip, but the menu
+      buttons of the dock showed late, and 6 browser tests in 5 files failed. That is a change of the UI,
+      not a sure win. Cut: the split by route (6.5 KB gzip, most of its gain is T10a) and `zod/mini`.
 
 ## Paused (2026-11-26 05:45Z)
 
