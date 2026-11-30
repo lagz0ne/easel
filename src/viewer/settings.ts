@@ -43,6 +43,7 @@ export const viewerDefaults = {
   tickMs: 60_000,
   retryJitter: 1_000,
   caseEdgeStep: 12,
+  caseHeadFarZoom: 0.25,
 } as const;
 
 export const liveCap = tag({
@@ -217,4 +218,10 @@ export const caseEdgeStep = tag({
   label: "viewer.caseEdgeStep",
   default: viewerDefaults.caseEdgeStep,
   parse: pixels,
+});
+
+export const caseHeadFarZoom = tag({
+  label: "viewer.caseHeadFarZoom",
+  default: viewerDefaults.caseHeadFarZoom,
+  parse: share,
 });

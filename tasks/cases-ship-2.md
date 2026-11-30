@@ -136,7 +136,8 @@ more (the hub, 2026-11-26). Each worker gets this rule.
 - [x] **T8 · A frame with no values of its own.** Shipped 2c04954. The row Cases marks the first case with the values on the screen.
 - [x] **T9 · A stack view from the address.** Shipped ee87d77, live in build 496. With no pick of its own, it shows the first case (choice A), as a click on `Stack` does. The browser test gives each tab a test id, so that its locator does not read the text of the tab.
 - [x] **Review and live proof.** Reviewer opus/high on d02b4cb: S1, S2, S3, S5 proven; S4 proven by tests, not live. Verify run: 79 of 79 tests pass, statecharts ok. Live look 4 on build 496: `~/work/tmp/cases-ship-2-live4/`.
-- [ ] **Confirm by the person.** On the live page, a request sent in the stack view with `many` on the screen, and the count of the row `many` goes up by 1.
+- [x] **Confirm by the person.** On the live page, a request sent in the stack view with `many` on the screen, and the count of the row `many` goes up by 1. Confirmed by the person on 2026-11-29: "Confirmed".
+- [x] **T10 · The head at a far zoom.** From the person on 2026-11-29: the head of a case group "is not ratio to the frame, it's very big from far and overlapping others. Zoom in, is ok". The head keeps its size on the screen only down to a zoom of 25%; at a farther zoom it gets smaller with the frames. It never goes out of the box of its section.
 
 ## Risks
 

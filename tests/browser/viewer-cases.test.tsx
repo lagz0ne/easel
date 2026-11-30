@@ -672,6 +672,8 @@ const headOverLabels = (host: HTMLElement) => {
   return { labels: labels.length, over: labels.filter((one) => overlaps(head, one)).length };
 };
 
+const serverSectionW = 2040;
+
 const putSectionOfServer = operation({
   label: "test.putServerCaseSection",
   depends: { cells: sections.controller },
@@ -683,7 +685,7 @@ const putSectionOfServer = operation({
       name: groupName,
       x: -40,
       y: -sectionHead,
-      w: 2040,
+      w: serverSectionW,
       h: 400,
     }),
 });
@@ -698,6 +700,54 @@ test("SPEC-cases decision 6: in a section that the server places, the head of a 
   await viewButton("Stack").click();
   await expect.poll(() => shellsIn(at.host)).toBe(1);
   await expect.poll(() => headOverLabels(at.host)).toEqual({ labels: 1, over: 0 });
+});
+
+const wheelsToAFarZoom = 15;
+
+const zoomOut = () =>
+  region().dispatchEvent(
+    new WheelEvent("wheel", {
+      clientX: 600,
+      clientY: 400,
+      deltaY: 100,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+
+const shownWidth = (el: Element | null) => {
+  const box = rectOf(el);
+  if (!el || getComputedStyle(el).overflowX !== "visible") return box.width;
+  const right = Math.max(box.right, ...[...el.children].map((one) => rectOf(one).right));
+  return right - box.left;
+};
+
+const headInSection = (host: HTMLElement) => {
+  const source = host.querySelector<HTMLElement>(`[data-id="${sourceId}"]`);
+  const zoom = rectOf(source).width / Number(source?.dataset.w ?? 1);
+  const head = host.querySelector(`[data-case-head="${sourceId}"]`);
+  return {
+    zoom,
+    height: rectOf(head).height,
+    width: shownWidth(head),
+    section: serverSectionW * zoom,
+  };
+};
+
+test("SPEC-cases decision 6: at a far zoom the head of a case group gets smaller with its frames and stays in the box of its section", async () => {
+  const server = await fourCases("");
+  await server.run(putSectionOfServer);
+  const at = await tab(server);
+  await rested(at, 5);
+  const near = headInSection(at.host);
+  expect(near.height).toBeGreaterThan(0);
+
+  Array.from({ length: wheelsToAFarZoom }, zoomOut);
+  await expect.poll(() => headInSection(at.host).zoom).toBeLessThan(0.1);
+  const far = headInSection(at.host);
+  expect(far.height).toBeLessThan(near.height / 2);
+  expect(far.width).toBeLessThanOrEqual(far.section);
 });
 
 test("SPEC-cases decision 7: the header of the section Cases starts at the same left inset as the header Controls of the panel", async () => {

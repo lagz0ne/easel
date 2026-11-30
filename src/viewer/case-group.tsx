@@ -6,7 +6,7 @@ import { caseValues } from "@/frames/cases";
 
 import { caseGroups, caseOnScreen } from "./cases";
 import type { CaseGroup } from "./cases";
-import { caseEdgeStep } from "./settings";
+import { caseEdgeStep, caseHeadFarZoom } from "./settings";
 import { pickCase, picksShown, pickView, stacksInAddress, stacksNow, stackView } from "./switches";
 
 const stackCanvas = tag<string>({ label: "viewer.stackCanvas" });
@@ -23,9 +23,10 @@ export const caseStacks = resource({
     stacks: stacksNow({}),
     picks: picksShown({}),
     step: caseEdgeStep,
+    farZoom: caseHeadFarZoom,
     caseOnScreen,
   }),
-  factory: ({ groups, stacks, picks, step, caseOnScreen }) => {
+  factory: ({ groups, stacks, picks, step, farZoom, caseOnScreen }) => {
     const [stacked, now] = [stacks.get(), picks.get()];
     return groups.get().map((group) => {
       const { id, x, y, w, h } = group.source;
@@ -47,6 +48,7 @@ export const caseStacks = resource({
         edges,
         onScreen,
         label: isStacked ? stackLabel : `${count} cases`,
+        headGrowsTo: 1 / farZoom,
       };
     });
   },
@@ -107,7 +109,12 @@ export const pickGroupView = operation({
   },
 });
 
-type Shown = CaseGroup & { stacked: boolean; label: string; section: { name: string; w: number } };
+type Shown = CaseGroup & {
+  stacked: boolean;
+  label: string;
+  headGrowsTo: number;
+  section: { name: string; w: number };
+};
 
 const viewButton = {
   font: "inherit",
@@ -139,6 +146,7 @@ export function CaseGroupHead({ group }: { group: Shown }) {
     { view: "spread", name: "Spread", pressed: !group.stacked },
     { view: stackView, name: "Stack", pressed: group.stacked },
   ] as const;
+  const growOnScreen = `min(var(--e-unzoom, 1), ${group.headGrowsTo})`;
 
   return (
     <div
@@ -148,30 +156,39 @@ export function CaseGroupHead({ group }: { group: Shown }) {
         position: "absolute",
         left: 0,
         bottom: 0,
-        maxWidth: `calc(${group.section.w}px / var(--e-unzoom, 1))`,
+        maxWidth: `calc(${group.section.w}px / ${growOnScreen})`,
         boxSizing: "border-box",
         display: "flex",
         alignItems: "center",
         gap: "var(--e-2)",
-        marginBottom: "calc(var(--e-size-1) * 2.5 * var(--e-unzoom, 1))",
+        marginBottom: `calc(var(--e-size-1) * 2.5 * ${growOnScreen})`,
         padding: "var(--e-1) var(--e-2)",
         border: "1px solid var(--e-line)",
         borderRadius: "var(--e-radius)",
         background: "var(--e-card)",
         fontSize: "var(--e-size-2)",
         whiteSpace: "nowrap",
-        transform: "scale(var(--e-unzoom, 1))",
+        overflow: "hidden",
+        transform: `scale(${growOnScreen})`,
         transformOrigin: "0 100%",
         pointerEvents: "auto",
       }}
     >
-      <span style={{ color: "var(--e-text)", fontWeight: "var(--e-w-strong)" }}>
+      <span
+        style={{
+          minWidth: 0,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          color: "var(--e-text)",
+          fontWeight: "var(--e-w-strong)",
+        }}
+      >
         {group.section.name}
       </span>
       <span
         role="toolbar"
         aria-label={`View of ${group.section.name}`}
-        style={{ display: "flex", gap: 2 }}
+        style={{ display: "flex", flex: "none", gap: 2 }}
       >
         {views.map((one) => (
           <button
@@ -187,7 +204,14 @@ export function CaseGroupHead({ group }: { group: Shown }) {
           </button>
         ))}
       </span>
-      <span style={{ color: "var(--e-muted)", overflow: "hidden", textOverflow: "ellipsis" }}>
+      <span
+        style={{
+          minWidth: 0,
+          color: "var(--e-muted)",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+        }}
+      >
         {group.label}
       </span>
     </div>
