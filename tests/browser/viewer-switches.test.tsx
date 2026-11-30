@@ -292,6 +292,7 @@ test("X6 board-switch: one pick of dark in the dock shows each frame that follow
   expect(docOf("p")?.style.colorScheme).toBe("");
 
   await statesButton().click();
+  await expect.element(statesMenu()).toBeVisible();
   const items = statesMenu().getByRole("menuitemradio");
   expect(items.elements().map((item) => item.getAttribute("aria-label"))).toEqual([
     "theme light",

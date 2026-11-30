@@ -24,9 +24,10 @@ export const menuCode = resource({
   target: "scope",
   depends: { parts: parts.controller },
   factory: ({ parts }, ctx) => {
-    const state = { loading: false, closed: false, asked: false };
+    const state = { loading: false, closed: false, asked: false, idle: 0 };
     ctx.defer(() => {
       state.closed = true;
+      globalThis.cancelIdleCallback?.(state.idle);
     });
 
     const owned = {
@@ -42,23 +43,21 @@ export const menuCode = resource({
         );
       },
       whenIdle() {
-        if (state.asked) return;
+        if (state.asked || state.closed) return;
 
         state.asked = true;
         const idle = globalThis.requestIdleCallback;
         if (!idle) return owned.load();
 
-        const id = idle(() => owned.load(), { timeout: loadWhenIdleWithinMs });
-        ctx.defer(() => globalThis.cancelIdleCallback(id));
-      },
-      opened() {
-        return performance.getEntriesByName(openMark, "mark").length > 0;
+        state.idle = idle(() => owned.load(), { timeout: loadWhenIdleWithinMs });
       },
     };
 
-    if (owned.opened()) owned.whenIdle();
+    if (performance.getEntriesByName(openMark, "mark").length > 0) owned.whenIdle();
     else {
-      const watch = new PerformanceObserver(() => owned.opened() && owned.whenIdle());
+      const watch = new PerformanceObserver(
+        (seen) => seen.getEntriesByName(openMark, "mark").length > 0 && owned.whenIdle(),
+      );
       watch.observe({ type: "mark" });
       ctx.defer(() => watch.disconnect());
       void ctx.clock.sleep(loadLatestWithNoOpenMs).then(() => owned.whenIdle());

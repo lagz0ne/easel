@@ -386,6 +386,7 @@ test("each state has its row in its list and group, newest first, with its own m
   const menuButton = panel().getByRole("button", { name: "Open" });
   expect(menuButton.element()).toHaveAttribute("aria-haspopup", "menu");
   await menuButton.click();
+  await expect.element(listsMenu()).toBeVisible();
   const items = listsMenu().getByRole("menuitemradio");
   expect(items.elements().map((i) => i.textContent)).toEqual(["Open7", "Done3"]);
   await listsMenu().getByRole("menuitemradio", { name: /Done/ }).click();
