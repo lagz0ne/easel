@@ -226,13 +226,10 @@ public, max-age=31536000, immutable`. The frame is a sandboxed iframe with no sa
     with a `srcdoc` that holds the answer JSON and a module script of its stage module. The
     `srcdoc` has the policy `form-action 'none'`. (Changed in T4: with `allow-scripts` only, the
     browser does not fire the submit event, so a form of a view did nothing. The policy stops each
-    form post to the server, and the submit code of the view still runs.) The layer keeps
-    the 24 frames that were last in view as live documents (the list `stage.kept`), so a scroll back
-    does not load a frame again. A frame that was not in view, or that 24 newer frames pushed out,
-    is a plain card with its screen, state and role (no picture: deferred). (Changed in T4: before,
-    a frame that left the view lost its document.) The stage layer is a page that scrolls. A row
-    wraps its frames. A frame shows at the scale `--stage-scale`: 0.4, and 0.3 at a width of 480 px
-    or less. It has no zoom and
+    form post to the server, and the submit code of the view still runs.) The viewer rule
+    of 12 live documents applies: the first 12 frames that came into view are live. A frame out of
+    view, or past the 12, is a plain card with its screen, state and role (no picture: deferred).
+    The stage layer is a page that scrolls; a frame shows at 0.4 of its size. It has no zoom and
     no pan. The open page is a choice of the tab, not a part of the address. (T3)
 22. **A changed member draws only its own frame again.** The page keys each iframe by the stage
     key and the member hash. A member that did not change keeps its iframe (W7).
@@ -261,25 +258,6 @@ rule: **each level loads only what the level above it shows.**
 27. **A write sends each change to its level.** A frame that moves to another page leaves the
     old page and joins the new one. A page with no frame leaves the page list. A page that is not
     open gets no frame row.
-28. **A click shows the decision of the code.** (The person, 2026-11-30: "a click, that'll show the
-    decision instead of static like prototype in classic system like doop and figma".) A drawn
-    link of Figma or Doop goes to one frame that a person picked. On the stage, the code decides:
-    1. A click in a frame runs the real operation of its view.
-    2. A call with no recorded reply stops the frame. The stage shows the decision under the
-       frame: the call, and a button for each answer kind of its contract.
-    3. The person picks an answer. The frame gets the reply of that kind (the map has one for
-       each kind), and the cell goes on.
-    4. Each state change of the cell shows under the frame as `→ <state>`. The stage marks the
-       frame of that state (same screen and role) and scrolls it into view.
-    5. "Back" loads the frame again in its own state.
-       The model is the walk of the map (`src/map/walk-frame.tsx`): the same wait, pick and state
-       messages. The variations were: (a) follow only the recorded reply to the next frame, (b) show
-       each answer of the call and let the person pick (this one), (c) draw arrows to each next frame.
-       (b) shows all branches of the decision, not only one, and it reuses a proven model of easel.
-       A frame takes a message only from its parent, and the layer takes a message only from the
-       window of its own iframe; each message is parsed with its schema. A frame with no cell (a
-       plain screen) shows the call and its answer kinds when its frame scope gives them; else it
-       keeps the replies of its world (T4b).
 
 ## Current behavior
 
@@ -297,9 +275,6 @@ rule: **each level loads only what the level above it shows.**
   `tests/cli-stage.test.ts` runs a small stage app on a test server.
 - **T3, the stage layer:** decisions 19 to 22. A browser test counts the loads of each iframe
   after two stage writes.
-- **T4b, a click shows the decision:** decision 28. A browser test clicks "Get a code" in the
-  frame `nobody · name`, picks the answer `started`, and sees `→ code` and the mark on the frame
-  `nobody · code`.
 - **T4, the stage app of easel:** `src/ia/` and `cmds/stage.ts`. The page `First visit`: a
   section for `/open` and `/`, the states of the sign-in from the map, and the roles `owner`,
   `member`, `revoked` and `nobody`. The world: the setup code, the users, the canvases, one

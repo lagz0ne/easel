@@ -1,9 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useData } from "@tinkered/react";
 
-import { stagePageList } from "./pages";
-
-import "./switch.css";
+import { stagePageList } from "./layer";
 
 export const stageLayers = ["canvas", "stage"] as const;
 
