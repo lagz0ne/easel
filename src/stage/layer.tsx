@@ -12,7 +12,7 @@ import type { StageAnswer } from "./reply";
 
 import "./layer.css";
 
-export const stageLiveCap = 12;
+export const stageLiveCap = 24;
 
 export const stageSandbox = "allow-scripts allow-forms";
 
@@ -21,6 +21,8 @@ export const stageFormPolicy = "form-action 'none'";
 export const stageOpenPage = data<string | null>({ label: "stage.openPage", initial: null });
 
 export const stageInView = data<readonly string[]>({ label: "stage.inView", initial: [] });
+
+export const stageKept = data<readonly string[]>({ label: "stage.kept", initial: [] });
 
 export const stageAnswers = data<Readonly<Record<string, StageAnswer>>>({
   label: "stage.answers",
@@ -123,8 +125,8 @@ export const askAnswer = operation({
 export const stageSaw = operation({
   label: "stage.saw",
   input: z.array(z.object({ row: z.custom<BoardFrame>(), inView: z.boolean() })),
-  depends: { seen: stageInView.controller, askAnswer },
-  run: ({ seen, askAnswer }, { input }) => {
+  depends: { seen: stageInView.controller, kept: stageKept.controller, askAnswer },
+  run: ({ seen, kept, askAnswer }, { input }) => {
     const now = new Set(seen.get());
     for (const { row, inView } of input) {
       if (inView) {
@@ -136,6 +138,9 @@ export const stageSaw = operation({
     seen.set([...now]);
 
     const asks = input.filter((one) => one.inView);
+    const fresh = asks.map(({ row }) => row.key);
+    const older = kept.get().filter((key) => !fresh.includes(key));
+    kept.set([...fresh, ...older].slice(0, stageLiveCap));
     return Promise.all(asks.map(({ row }) => askAnswer.run({ input: row })));
   },
 });
@@ -178,10 +183,7 @@ export const stageSight = resource({
 
 const StageFrame = memo(function StageFrame({ row }: { row: BoardFrame }) {
   const watch = useResource(stageSight);
-  const live = useData(stageInView, (keys) => {
-    const at = keys.indexOf(row.key);
-    return at >= 0 && at < stageLiveCap;
-  });
+  const live = useData(stageKept, (keys) => keys.includes(row.key));
   const doc = useData(stageFrameDoc({ module: row.module, hash: row.hash }));
   const size: CSSProperties & Record<"--w" | "--h", number> = {
     "--w": row.width,

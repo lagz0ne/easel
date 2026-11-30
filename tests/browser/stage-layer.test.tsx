@@ -235,6 +235,30 @@ test("at a phone width, each frame fits in the window and no row scrolls sideway
   expect(rows.map((row) => row.scrollWidth <= row.clientWidth)).toEqual([true]);
 });
 
+test("a frame that leaves the view and comes back keeps its document and does not load again", async () => {
+  const seeded = Array.from({ length: 12 }, (_frame, order) => rowOf(0, order));
+  const { client } = await serve(seeded);
+
+  const loads = new Map<string, number>();
+  const heard = (event: Event) => {
+    const key = event.target instanceof HTMLIFrameElement ? event.target.dataset.key : undefined;
+    if (key) loads.set(key, (loads.get(key) ?? 0) + 1);
+  };
+  document.addEventListener("load", heard, true);
+  onTestFinished(() => {
+    document.removeEventListener("load", heard, true);
+    scrollTo(0, 0);
+  });
+  shown(client);
+
+  await expect.poll(() => loads.get("p0.f0")).toBe(1);
+  scrollTo(0, document.body.scrollHeight);
+  await expect.poll(() => loads.get("p0.f11")).toBe(1);
+  scrollTo(0, 0);
+  await expect.poll(() => document.querySelector('figure[data-key="p0.f0"] iframe')).not.toBeNull();
+  expect(loads.get("p0.f0")).toBe(1);
+});
+
 test("a canvas with no stage says how to make one", async () => {
   const { client } = await serve([]);
   shown(client);
