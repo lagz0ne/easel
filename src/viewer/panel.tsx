@@ -1,4 +1,3 @@
-import { Menu } from "@base-ui/react/menu";
 import { useData, useRun } from "@tinkered/react";
 
 import { closeCard, openedRequest, toggleCard } from "./draft";
@@ -14,6 +13,7 @@ import {
 } from "./follow";
 import type { Outdated, RequestView, Shown } from "./follow";
 import { holdsHere } from "./hold";
+import { MenuShell } from "./menu-code";
 import { openMenu, setMenu } from "./overlays";
 import { pageList } from "./pages";
 
@@ -217,18 +217,21 @@ function ListMenu({ open, done }: { open: number; done: number }) {
 
   return (
     <div className="e-menu-at">
-      <Menu.Root
-        modal={false}
+      <MenuShell
+        id="list"
         open={menu}
         onOpenChange={(next) => set.run({ input: { menu: "list", open: next } })}
+        trigger={{ className: "e-ghost" }}
+        face={
+          <>
+            {shown === "open" ? "Open" : "Done"}
+            <svg className="e-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </>
+        }
       >
-        <Menu.Trigger className="e-ghost">
-          {shown === "open" ? "Open" : "Done"}
-          <svg className="e-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </Menu.Trigger>
-        <Menu.Portal>
+        {(Menu) => (
           <Menu.Positioner className="e-menu-pos" align="end" sideOffset={4}>
             <Menu.Popup className="e-menu" aria-label="Lists">
               <Menu.RadioGroup value={shown}>
@@ -241,8 +244,8 @@ function ListMenu({ open, done }: { open: number; done: number }) {
               </Menu.RadioGroup>
             </Menu.Popup>
           </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.Root>
+        )}
+      </MenuShell>
     </div>
   );
 }

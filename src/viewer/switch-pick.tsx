@@ -1,8 +1,9 @@
-import { Menu } from "@base-ui/react/menu";
 import { operation } from "@tinkered/core";
 import { useData, useRun } from "@tinkered/react";
 import { z } from "zod";
 
+import { MenuShell } from "./menu-code";
+import type { MenuParts } from "./menu-code";
 import { openMenu, setMenu } from "./overlays";
 import { dockOffers, frameStates, localeSwitch, pickBoard, pickFrame, picksNow } from "./switches";
 import type { FrameState, SwitchOffer } from "./switches";
@@ -16,6 +17,8 @@ export const pickSwitch = operation({
     pickBoard.run({ input });
   },
 });
+
+type GroupProps = { offer: SwitchOffer; value: string; Menu: MenuParts };
 
 const statesIcon = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 8h7M12 13h8M12 18h5";
 
@@ -34,34 +37,35 @@ export function StatesPick({ canvas }: { canvas: string }) {
   const said = shown.map(({ offer, value }) => `${offer.name} ${value}`).join(", ");
 
   return (
-    <Menu.Root
-      modal={false}
+    <MenuShell
+      id="states"
       open={open}
       onOpenChange={(next) => set.run({ input: { menu: "states", open: next } })}
-    >
-      <Menu.Trigger
-        className="e-dock-btn e-stick-states"
-        aria-label="States"
-        title={`States: ${said}`}
-      >
+      trigger={{
+        className: "e-dock-btn e-stick-states",
+        "aria-label": "States",
+        title: `States: ${said}`,
+      }}
+      face={
         <svg className="e-icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d={statesIcon} />
         </svg>
-      </Menu.Trigger>
-      <Menu.Portal>
+      }
+    >
+      {(Menu) => (
         <Menu.Positioner className="e-menu-pos" side="bottom" align="end" sideOffset={8}>
           <Menu.Popup className="e-menu e-states" aria-label="States">
             {shown.map(({ offer, value }) =>
               offer.name === localeSwitch ? (
-                <LocaleGroup key={offer.name} offer={offer} value={value} />
+                <LocaleGroup key={offer.name} offer={offer} value={value} Menu={Menu} />
               ) : (
-                <StateGroup key={offer.name} offer={offer} value={value} />
+                <StateGroup key={offer.name} offer={offer} value={value} Menu={Menu} />
               ),
             )}
           </Menu.Popup>
         </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      )}
+    </MenuShell>
   );
 }
 
@@ -73,7 +77,7 @@ export function SwitchStick({ canvas }: { canvas: string }) {
   );
 }
 
-function LocaleGroup({ offer, value }: { offer: SwitchOffer; value: string }) {
+function LocaleGroup({ offer, value, Menu }: GroupProps) {
   const pick = useRun(pickSwitch);
   const items = offer.values.map((code) => ({
     code,
@@ -101,7 +105,7 @@ function LocaleGroup({ offer, value }: { offer: SwitchOffer; value: string }) {
   );
 }
 
-function StateGroup({ offer, value }: { offer: SwitchOffer; value: string }) {
+function StateGroup({ offer, value, Menu }: GroupProps) {
   const pick = useRun(pickSwitch);
   return (
     <Menu.Group className="e-states-group" aria-label={offer.name}>
@@ -131,33 +135,38 @@ export function FrameStates({ canvas, id, name }: { canvas: string; id: string; 
   const own = states.filter((one) => one.own).map((one) => one.value);
   const said = states.map((one) => `${one.offer.name} ${one.value}`).join(", ");
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger
-        className="e-axis e-frame-states"
-        data-own-pointer
-        data-own={own.length ? "" : undefined}
-        aria-label={`States of ${name}`}
-        title={own.length ? `Its own states: ${said}` : `The states of the board: ${said}`}
-      >
-        <svg className="e-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d={statesIcon} />
-        </svg>
-        {own.length ? <span className="e-frame-own">{own.join(" · ")}</span> : null}
-      </Menu.Trigger>
-      <Menu.Portal>
+    <MenuShell
+      id={`frame ${id}`}
+      trigger={{
+        className: "e-axis e-frame-states",
+        "data-own-pointer": true,
+        "data-own": own.length ? "" : undefined,
+        "aria-label": `States of ${name}`,
+        title: own.length ? `Its own states: ${said}` : `The states of the board: ${said}`,
+      }}
+      face={
+        <>
+          <svg className="e-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={statesIcon} />
+          </svg>
+          {own.length ? <span className="e-frame-own">{own.join(" · ")}</span> : null}
+        </>
+      }
+    >
+      {(Menu) => (
         <Menu.Positioner className="e-menu-pos" side="bottom" align="start" sideOffset={4}>
           <Menu.Popup className="e-menu e-states" aria-label={`States of ${name}`}>
             {states.map((one) => (
-              <FrameGroup key={one.offer.name} id={id} state={one} />
+              <FrameGroup key={one.offer.name} id={id} state={one} Menu={Menu} />
             ))}
           </Menu.Popup>
         </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      )}
+    </MenuShell>
   );
 }
 
-function FrameGroup({ id, state }: { id: string; state: FrameState }) {
+function FrameGroup({ id, state, Menu }: { id: string; state: FrameState; Menu: MenuParts }) {
   const pick = useRun(pickFrame);
   const { offer, board, own, value } = state;
   return (

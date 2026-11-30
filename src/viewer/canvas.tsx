@@ -1,4 +1,3 @@
-import { Menu } from "@base-ui/react/menu";
 import { data, operation, resource, tag } from "@tinkered/core";
 import { useData, useResource, useRun } from "@tinkered/react";
 import { Fragment, memo, useId } from "react";
@@ -51,6 +50,7 @@ import {
 import type { RequestView } from "./follow";
 import { frameFromLink } from "./frame-link";
 import { personOfPage } from "./hold";
+import { MenuShell, menuCode } from "./menu-code";
 import { openMenu, setMenu } from "./overlays";
 import { pageInAddress, pageList, shellBoxes, showRequest } from "./pages";
 import { PagesButton } from "./pages-list";
@@ -138,22 +138,25 @@ function ZoomPick() {
   const step = useRun(zoomStep);
 
   return (
-    <Menu.Root
-      modal={false}
+    <MenuShell
+      id="zoom"
       open={open}
       onOpenChange={(next) => set.run({ input: { menu: "zoom", open: next } })}
+      trigger={{
+        className: "e-dock-btn e-dock-zoom",
+        "aria-label": `Zoom ${pct}%`,
+        title: "Pinch to zoom. Click for the zoom steps.",
+      }}
+      face={
+        <>
+          <output aria-label="Zoom">{pct}%</output>
+          <svg className="e-icon e-dock-zoom-arrow" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m18 15-6-6-6 6" />
+          </svg>
+        </>
+      }
     >
-      <Menu.Trigger
-        className="e-dock-btn e-dock-zoom"
-        aria-label={`Zoom ${pct}%`}
-        title="Pinch to zoom. Click for the zoom steps."
-      >
-        <output aria-label="Zoom">{pct}%</output>
-        <svg className="e-icon e-dock-zoom-arrow" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m18 15-6-6-6 6" />
-        </svg>
-      </Menu.Trigger>
-      <Menu.Portal>
+      {(Menu) => (
         <Menu.Positioner className="e-menu-pos" side="top" align="end" sideOffset={8}>
           <Menu.Popup className="e-menu" aria-label="Zoom">
             {zoomItems.map((item) => (
@@ -164,8 +167,8 @@ function ZoomPick() {
             ))}
           </Menu.Popup>
         </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      )}
+    </MenuShell>
   );
 }
 
@@ -1001,6 +1004,7 @@ function CanvasPage({ canvas, page, opening, signedIn, aim }: PageProps) {
   useResource(escapeKey);
   useResource(slashKey);
   useResource(zoomKeys);
+  useResource(menuCode);
   const pick = useRun(pickPlace);
   const asking = useData(requestMode);
   const drafting = useData(drafts, (d) => d?.canvas === canvas);

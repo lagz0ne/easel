@@ -254,6 +254,7 @@ test("the canvas shows the frames of one page; the list of pages in the dock nam
   await expect.element(pagesButton()).toHaveTextContent("Page 1");
 
   await pagesButton().click();
+  await expect.element(pagesMenu()).toBeVisible();
   const items = pagesMenu().getByRole("menuitemradio");
   expect(items.elements().map((b) => b.getAttribute("aria-label"))).toEqual([
     "Page 1, 2 frames",

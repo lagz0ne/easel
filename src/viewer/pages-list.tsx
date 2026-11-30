@@ -1,6 +1,7 @@
-import { Menu } from "@base-ui/react/menu";
 import { useData, useRun } from "@tinkered/react";
 
+import { MenuShell } from "./menu-code";
+import type { MenuParts } from "./menu-code";
 import { openMenu, setMenu } from "./overlays";
 import { pageList, pickPage } from "./pages";
 
@@ -12,28 +13,31 @@ export function PagesButton({ canvas, page }: PageProps) {
   const set = useRun(setMenu);
 
   return (
-    <Menu.Root
-      modal={false}
+    <MenuShell
+      id="pages"
       open={open}
       onOpenChange={(next) => set.run({ input: { menu: "pages", open: next } })}
+      trigger={{ className: "e-dock-btn e-dock-page", "aria-label": "Pages", title: "Pages" }}
+      face={
+        <>
+          <svg className="e-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+            <path d="M14 3v6h6" />
+          </svg>
+          <span className="e-dock-page-name">{name ?? page}</span>
+        </>
+      }
     >
-      <Menu.Trigger className="e-dock-btn e-dock-page" aria-label="Pages" title="Pages">
-        <svg className="e-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-          <path d="M14 3v6h6" />
-        </svg>
-        <span className="e-dock-page-name">{name ?? page}</span>
-      </Menu.Trigger>
-      <Menu.Portal>
+      {(Menu) => (
         <Menu.Positioner className="e-menu-pos" side="top" sideOffset={8}>
-          <PagesMenu canvas={canvas} page={page} />
+          <PagesMenu canvas={canvas} page={page} Menu={Menu} />
         </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      )}
+    </MenuShell>
   );
 }
 
-function PagesMenu({ canvas, page }: PageProps) {
+function PagesMenu({ canvas, page, Menu }: PageProps & { Menu: MenuParts }) {
   const all = useData(pageList({ canvas }));
   const pick = useRun(pickPage);
 

@@ -1406,6 +1406,7 @@ viewer.walkPick exits{picked,stays} faults{} reads{viewer.walking.get} writes{} 
 viewer.walkPosted exits{held,ignored,moved,offMap,started,stayed,waits} faults{} reads{viewer.walking.get} writes{viewer.walking.set} calls{viewer.walkState} uses{}
 viewer.walkState exits{held,moved,offMap,started,stayed} faults{} reads{} writes{viewer.walking.set} calls{viewer.walkMove} uses{}
 viewer.walkStep exits{stays,went} faults{} reads{viewer.walking.get} writes{viewer.walking.set} calls{viewer.walkFree} uses{}
+viewer.wantMenu exits{value} faults{} reads{} writes{viewer.menuAsked.set} calls{} uses{viewer.menuCode}
 viewer.whereOf exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.zoomKeyStep exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.zoomStep exits{value} faults{?} reads{} writes{} calls{?} uses{viewer.stage}
@@ -1475,6 +1476,7 @@ view src/viewer/find-list.tsx#FindButton reads{viewer.findOpen.get} runs{viewer.
 view src/viewer/find-list.tsx#FindList reads{viewer.findOpen.get} runs{}
 view src/viewer/hold-notice.tsx#AgreeButton reads{viewer.agreeing.get} runs{viewer.agreeTo}
 view src/viewer/hold-notice.tsx#HoldNotice reads{?} runs{}
+view src/viewer/menu-code.tsx#MenuShell reads{viewer.menuAsked.get,viewer.menuParts.get} runs{viewer.wantMenu}
 view src/viewer/pages-list.tsx#PagesButton reads{?,viewer.openMenu.get} runs{viewer.setMenu}
 view src/viewer/pages-list.tsx#PagesMenu reads{?} runs{viewer.pickPage}
 view src/viewer/panel.tsx#Age reads{viewer.serverTime.get} runs{}

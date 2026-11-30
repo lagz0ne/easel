@@ -1,4 +1,3 @@
-import { Menu } from "@base-ui/react/menu";
 import { useData, useRun } from "@tinkered/react";
 
 import {
@@ -21,6 +20,8 @@ import type { ActBox as Box, Acting as Acts } from "./draft";
 import { seenWhileOpen } from "./follow";
 import type { Line, RequestView, Shown } from "./follow";
 import { HoldNotice } from "./hold-notice";
+import { MenuShell } from "./menu-code";
+import type { MenuParts } from "./menu-code";
 import { openMenu, setMenu } from "./overlays";
 import { Age, Initial, OutdatedMark, Place, RequestMark } from "./panel";
 import { RequestShot } from "./request";
@@ -171,7 +172,7 @@ function CloseButton({ v, always }: { v: RequestView; always?: boolean }) {
   );
 }
 
-function CloseItem({ v }: { v: RequestView }) {
+function CloseItem({ v, Menu }: { v: RequestView; Menu: MenuParts }) {
   const run = useRun(actOn);
   const at = { canvas: v.r.canvas, n: v.r.n, now: v.shown };
 
@@ -450,7 +451,7 @@ function OutdatedActs({ v, here }: { v: RequestView; here: Acts }) {
   );
 }
 
-function MoreMenu({ v }: { v: RequestView }) {
+function MoreMenu({ v, Menu }: { v: RequestView; Menu: MenuParts }) {
   const open = useRun(openBox);
   const copy = useRun(copyLink);
   const { r } = v;
@@ -466,7 +467,7 @@ function MoreMenu({ v }: { v: RequestView }) {
         </Menu.Item>
       ) : null}
       <Menu.Item onClick={() => copy.run({ input: r.n })}>Copy link</Menu.Item>
-      {takeable.includes(v.shown) ? <CloseItem v={v} /> : null}
+      {takeable.includes(v.shown) ? <CloseItem v={v} Menu={Menu} /> : null}
     </Menu.Popup>
   );
 }
@@ -477,24 +478,25 @@ function More({ v }: { v: RequestView }) {
 
   return (
     <div className="e-menu-at">
-      <Menu.Root
-        modal={false}
+      <MenuShell
+        id="more"
         open={open}
         onOpenChange={(next) => set.run({ input: { menu: "more", open: next } })}
-      >
-        <Menu.Trigger className="e-close" aria-label="More">
+        trigger={{ className: "e-close", "aria-label": "More" }}
+        face={
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
             <circle cx="3" cy="7" r="1.2" fill="currentColor" />
             <circle cx="7" cy="7" r="1.2" fill="currentColor" />
             <circle cx="11" cy="7" r="1.2" fill="currentColor" />
           </svg>
-        </Menu.Trigger>
-        <Menu.Portal>
+        }
+      >
+        {(Menu) => (
           <Menu.Positioner className="e-menu-pos" align="end" sideOffset={4}>
-            <MoreMenu v={v} />
+            <MoreMenu v={v} Menu={Menu} />
           </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.Root>
+        )}
+      </MenuShell>
     </div>
   );
 }

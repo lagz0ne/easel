@@ -55,6 +55,7 @@ first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`,
 
 - `tasks/fast-open.md`
 - T12a: files under `~/work/tmp/` only (the phone profile script)
+- T12c: `src/viewer/menu-code.tsx` (new: the resource `viewer.menuCode` imports `@base-ui/react/menu`; `MenuShell`), `src/viewer/canvas.tsx` (`ZoomPick`, `useResource(menuCode)` in `CanvasPage`), `src/viewer/panel.tsx` (`ListMenu`), `src/viewer/popover.tsx` (`More`, `MoreMenu`, `CloseItem`), `src/viewer/pages-list.tsx`, `src/viewer/switch-pick.tsx` (the menus only), `vite.config.ts` (the vendor group test only), `tests/browser/viewer-menu-code.test.tsx` (new), `tests/browser/viewer-pages.test.tsx` (wait for the menu after a click), `speed.json` (`startJs` 237), `tinker.graph` and `tinker.effects` (my lines only)
 - T12b: `src/speed/start-js.server.ts` (new), `src/speed/budget.ts` (`startJs`), `src/speed/run.server.ts` (the report line and step), `speed.json` (`startJs`), `tests/speed-start-js.test.ts` (new), `tests/speed-run.test.ts` (the budgets fixture)
 
 Agreed with m: tests under load (easel-e4, 2026-11-26): it does not edit `tests/pictures.test.ts`
@@ -209,6 +210,8 @@ the picture key with the lead of dark look B (eae12f93) before T1.
     Lighthouse CI budgets). The budget is the size of today; each cut lowers it.
   - T12c Menus on interaction: each menu trigger draws at once as a plain button; the menu code
     (@base-ui, @floating-ui) loads on the first pointer or focus. T10b failed because the triggers showed late.
+    The person (2026-11-30): "Those libraries should also be loaded within resource". So the resource
+    `viewer.menuCode` holds the dynamic import, and also starts it when the browser is idle.
   - T12d The next cut by measured cost, then the phone profile again.
     Not in: HTML at the Cloudflare edge (back when easel comes near production, the person); zod/mini (147
     client files import zod; back when the budget needs it).
