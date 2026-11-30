@@ -5,8 +5,9 @@ Mission page: `tasks/tests-under-load.md`. Ledger: `mission ledger easel/tests-u
 
 ## State
 
-The person paused the mission at 21:42 UTC: "Stop load test for now". No job of this mission runs on offload.
-19 of 20 legs are done. Only t5 (Verify) is open.
+Released 2026-11-30 00:00 UTC. The person: "Whatever improvement has done, can just go release". Live build 497 (d02b4cb).
+`tinker check: OK` on a clean copy of origin/main f7d8a98 on vibea2. #10, #15 and #17 are closed. All legs are done.
+Not run: the quiet slack run of t5 (the person stopped the load tests at 21:42 UTC). The steps below stay for a later round.
 
 ## Done today
 
