@@ -48,6 +48,9 @@ export const stageRules = [
   "stage/unplaced",
   "stage/key-gone",
   "stage/world",
+  "stage/no-cell",
+  "stage/layout",
+  "stage/build",
 ] as const;
 
 export const stageFinding = z.object({

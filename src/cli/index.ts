@@ -28,6 +28,7 @@ import { pagesCommand, pagesRun } from "./pages";
 import { partsCommand, partsRun } from "./parts";
 import { queueCommand, queueRun } from "./queue";
 import { callDeadline, shotTries } from "./settings";
+import { stageCommand, stageRun } from "./stage";
 import { startsCommand, startsRun } from "./starts";
 import { textsCommand, textsRun } from "./texts";
 import {
@@ -100,6 +101,7 @@ export const command = z.discriminatedUnion("kind", [
   ...shellCommand.options,
   z.object({ kind: z.literal("mcp") }),
   z.object({ kind: z.literal("open"), noBrowser: z.boolean() }),
+  z.object({ kind: z.literal("stage"), act: stageCommand }),
   ...canvasCommand.options,
   ...workCommand.options,
   ...kitCommand.options,
@@ -230,7 +232,7 @@ const kitRun = operation({
 const run = operation({
   label: "cli.run",
   input: command,
-  depends: { shell, canvasRun, workRun, kitRun, mcpRun, openBrowser },
+  depends: { shell, canvasRun, workRun, kitRun, mcpRun, openBrowser, stageRun },
   run: (ops, { input }) => {
     const { shell, canvasRun, workRun, kitRun, mcpRun } = ops;
     const onCanvas = canvasCommand.safeParse(input);
@@ -242,6 +244,7 @@ const run = operation({
 
     if (input.kind === "mcp") return mcpRun.run();
     if (input.kind === "open") return ops.openBrowser.run({ input });
+    if (input.kind === "stage") return ops.stageRun.run({ input: input.act });
     return shell.run({ input: shellCommand.parse(input) });
   },
 });

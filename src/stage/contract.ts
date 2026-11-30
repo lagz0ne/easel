@@ -137,3 +137,5 @@ export const stageContracts = {
 export const stageApi = rpc(stageContracts);
 
 export const stageModulePath = "/api/stage/m/";
+
+export const stageOut = z.object({ members: z.array(stageMember), modules: z.array(moduleName) });

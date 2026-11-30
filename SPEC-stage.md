@@ -103,18 +103,25 @@ hand. This delta copies no fact by hand.
    its `kind` gets its states from the map (SPEC-prototype decision 3). A screen with no such cell
    has one state, `shown`. On easel, the sign-in has the cell `home.signInStep`; the home page
    `/` has none, so its frames differ by role only.
-3. **The world is a capsule of the stage app.** Its start hook runs the operations of the product
-   on a new server scope in memory (SQLite `:memory:`). For easel: the setup code, then a user for
-   each role, then canvases, frames and requests. A failed operation stops the world with
-   `stage/world` and its error. The graph of POC 2 showed `runs{?}` for a hook, so the hook runs
-   one operation, `world.build`, and the graph names each operation that it runs.
+3. **The world is an operation of the stage app.** It makes a new server scope in memory
+   (SQLite `:memory:`) and runs the operations of the product on it. For easel: the setup code,
+   then a user for each role, then canvases, frames and requests. It gives `{ peer, headersOf }`:
+   the server scope, and the headers of a user (`null` is no user). A failed operation stops the
+   run with `stage/world` and its error. The runner closes the server scope after the replies.
+
 4. **A role is a name and a user of the world, or no user.** The stage app maps each role to a
    user name. `nobody` (no user) is a role too: it shows the screens of a person who is signed out.
-5. **The replies of a frame are recorded from the world.** For each frame, the runner opens a
-   client as the user of the role, runs each call that the actions of the screen use (the map
-   lists them), and keeps each reply. In the frame, the walk runtime of SPEC-prototype gives these
-   replies to the calls (backend `examples`). So a role changes what the frame shows, and a click
-   runs the real operation of the screen (W5).
+5. **The replies of a frame are recorded from the world.** Each screen lists its calls, each
+   with its input (`calls`). For each role and screen, the runner opens a memory client with the
+   headers of the user of the role. It runs each call one time, in the order of the list, and
+   keeps each reply. In the frame, these replies answer the calls of the screen in the same order.
+   A call with no recorded reply gets the example of the map; a call that the map does not know
+   waits. The record does not run the actions of the screen, so it does not change the world, and
+   the order of the frames does not change a reply. So a role changes what the frame shows. A
+   click in a frame gets the recorded reply or the example, and the view moves as the product
+   does (W5). (Changed in T2: the first text ran the actions of the screen. A click action can
+   change the world, so a frame could change the replies of the next frame.)
+
 6. **The state value of a frame is the sample of the map, or the value from the world.** For a
    screen with a cell, the frame starts the cell at the sample of its state. The stage app can give
    its own value for a frame; the check parses it with the schema of the cell.
@@ -139,9 +146,12 @@ hand. This delta copies no fact by hand.
    | `stage/unplaced`  | A state of a screen with no frame.                               | Add a frame for it in `ia.layout`, or list it in `stage.skip` with a reason. |
    | `stage/key-gone`  | A stage key of the last stage write that is not in this one.     | Put it back, or run `easel stage put --allow-drop`.                          |
    | `stage/world`     | An operation of the world that failed.                           | The line gives the operation and its error.                                  |
+   | `stage/no-cell`   | A screen whose cell label is not in `src/`.                      | Give the label of a cell in `src/`.                                          |
+   | `stage/layout`    | A layout operation that gives no layout.                         | Return the pages, the sections and the frames.                               |
+   | `stage/build`     | A view, a cell or an action that does not build.                 | The line gives the log of `Bun.build`.                                       |
 
-   `stage/key-gone` needs the server: `easel stage check <canvas>` reads the stage keys of the
-   canvas. With no canvas, the check skips it and says so.
+   `stage/key-gone` needs the server. `easel stage put` gets `keyGone` from the server and
+   prints the stage keys with the fix. `easel stage check` has no canvas, so it skips this rule.
 
 ### The stage write
 
@@ -262,11 +272,19 @@ rule: **each level loads only what the level above it shows.**
 
 ```ts
 type StageApp = {
-  installs: Capsule[]
-  screens: { name: string; view: string; cell: string | null; calls: string[] }[]
+  world: Operation<void, World>
+  screens: {
+    name: string; cell: string
+    view: { name: string; props: Record<string, unknown> }
+    calls: { call: string; input: unknown }[]
+  }[]
   roles: Record<string, string | null>
   skip: { screen: string; state: string; reason: string }[]
   layout: Operation<{ screens: ScreenStates[]; roles: string[] }, Layout>
+}
+type World = {
+  peer: Scope
+  headersOf: (user: string | null) => Promise<Record<string, string>>
 }
 type ScreenStates = { name: string; states: string[] }
 type Layout = {

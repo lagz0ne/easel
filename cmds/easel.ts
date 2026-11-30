@@ -15,12 +15,14 @@ import { pictureFetch, stdinText } from "@/cli/frames";
 import { hostsAt } from "@/cli/hosts";
 import { browserOpener } from "@/cli/open";
 import { since } from "@/cli/ops";
+import { stageRunner } from "@/cli/stage";
 import { frames } from "@/frames";
 import { kit } from "@/kit";
 import { mcpLink } from "@/mcp/server";
 import { ops } from "@/ops";
 import { parts } from "@/parts";
 import { queue } from "@/queue";
+import { stage } from "@/stage";
 import { words } from "@/words";
 
 const help = `easel: the canvas CLI. Every command takes --json (one JSON value per line) and --server <url>.
@@ -118,6 +120,9 @@ const help = `easel: the canvas CLI. Every command takes --json (one JSON value 
                                                    a copy, linked or edited
   easel parts publish <canvas>                     publish each main of the canvas as a part; each linked copy shows it
   easel parts show <canvas> <id> [-o <file>]       the document of a frame as a tab gets it, with its parts
+  easel stage check                                run the stage app of this repo (bun cmds/stage.ts): its findings, or OK
+  easel stage put <canvas> [--allow-drop]          run the stage app, then send the changed stage frames and modules only;
+                                                   --allow-drop lets the write drop stage keys that the app has no more
   easel next [--canvas <k>] [--n <n>] [--wait <s>] [--lease <s>]
                                                    claim the oldest waiting request; prints it and its claim
   easel extend <claim> [--lease <s>]               start the lease again (30 to 3600 s, 300 when none)
@@ -161,6 +166,7 @@ const options = {
   name: { type: "string" },
   setup: { type: "string" },
   "no-wait": { type: "boolean" },
+  "allow-drop": { type: "boolean" },
   "no-browser": { type: "boolean" },
   "print-token": { type: "boolean" },
   resume: { type: "boolean" },
@@ -898,6 +904,30 @@ const partsInvocations = [
     })),
 ] as const;
 
+const stageInvocations = [
+  z
+    .object({
+      positionals: z.tuple([z.literal("stage"), z.literal("check")]),
+      values: z.strictObject(common),
+    })
+    .transform(({ values }): unknown => ({
+      at: values.server,
+      command: { kind: "stage", act: { kind: "check" } },
+    })),
+  z
+    .object({
+      positionals: z.tuple([z.literal("stage"), z.literal("put"), z.string()]),
+      values: z.strictObject({ ...common, "allow-drop": z.boolean().optional() }),
+    })
+    .transform(({ positionals: [, , canvas], values }): unknown => ({
+      at: values.server,
+      command: {
+        kind: "stage",
+        act: { kind: "put", canvas, allowDrop: values["allow-drop"] ?? false },
+      },
+    })),
+] as const;
+
 const channelInvocations = [
   z
     .object({
@@ -1148,6 +1178,7 @@ const invocation = z.union([
   ...fixturesInvocations,
   ...casesInvocations,
   ...partsInvocations,
+  ...stageInvocations,
 ]);
 
 const argv = z
@@ -1250,7 +1281,7 @@ const plan = z
   });
 
 const main = defineMain(async (ctx) => {
-  const { env, args, signal, stdout, stderr, exit } = ctx;
+  const { env, args, signal, stdout, stderr, exit, cwd } = ctx;
   if (args[0] === "serve") {
     return (await import("./server")).default({ ...ctx, args: args.slice(1) });
   }
@@ -1269,6 +1300,7 @@ const main = defineMain(async (ctx) => {
     signal,
     tags: [
       stdinText(() => Bun.stdin.text()),
+      stageRunner({ command: ["bun", "cmds/stage.ts"], cwd }),
       pictureFetch((request) => fetch(request)),
       browserOpener(async (url) => {
         const desktop = process.platform !== "linux" || !!(env.DISPLAY || env.WAYLAND_DISPLAY);
@@ -1304,6 +1336,7 @@ const main = defineMain(async (ctx) => {
       queue.viewer({ remote: ws.client }),
       queue.channels({ remote: ws.client }),
       queue.starts({ remote: ws.client }),
+      stage.api({ remote: ws.client }),
       cli({
         stdout,
         stderr,
