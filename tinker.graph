@@ -1225,7 +1225,7 @@ stage.refusalOf exits{badModule,changed,keyGone,noCanvas,noModule,value} faults{
 stage.restore exits{value} faults{} reads{} writes{stage.frames.set,stage.pages.set} calls{stage.pagesOf} uses{?}
 stage.rev exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.run exits{findings,ready} faults{} reads{} writes{} calls{stage.answersOf,stage.bundleScreens,stage.membersOf,stage.plan} uses{}
-stage.saw exits{value} faults{} reads{stage.inView.get} writes{stage.inView.set} calls{stage.askAnswer} uses{}
+stage.saw exits{value} faults{} reads{stage.inView.get,stage.kept.get} writes{stage.inView.set,stage.kept.set} calls{stage.askAnswer} uses{}
 stage.screenExamples exits{value} faults{} reads{} writes{} calls{map.walkReplies} uses{}
 stage.sha256Of exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.stored exits{value} faults{} reads{} writes{} calls{} uses{}
@@ -1433,7 +1433,7 @@ view src/issues/board.tsx#Board reads{?} runs{?}
 view src/issues/board.tsx#Card reads{} runs{?}
 view src/issues/board.tsx#IssuesHome reads{issues.me.get} runs{?,issues.signIn}
 view src/issues/board.tsx#Thread reads{?} runs{?}
-view src/stage/layer.tsx#StageFrame reads{?,stage.inView.get} runs{}
+view src/stage/layer.tsx#StageFrame reads{?,stage.kept.get} runs{}
 view src/stage/layer.tsx#StageLayer reads{?,stage.openPage.get} runs{}
 view src/stage/layer.tsx#StagePage reads{?} runs{}
 view src/stage/switch.tsx#LayerSwitch reads{?} runs{}
