@@ -51,7 +51,9 @@ export const menuCode = resource({
         const id = idle(() => owned.load(), { timeout: loadWhenIdleWithinMs });
         ctx.defer(() => globalThis.cancelIdleCallback(id));
       },
-      opened: () => performance.getEntriesByName(openMark, "mark").length > 0,
+      opened() {
+        return performance.getEntriesByName(openMark, "mark").length > 0;
+      },
     };
 
     if (owned.opened()) owned.whenIdle();
