@@ -9,13 +9,33 @@ import type { Derived } from "@/map/source.server";
 
 import { sha256Of } from "./hash";
 
-export const stageScreen = z.object({
+export const unitRef = z.object({ name: z.string(), file: z.string() });
+
+const screenView = z.object({ name: z.string(), props: z.record(z.string(), z.unknown()) });
+
+export const cellScreen = z.object({ name: z.string(), cell: z.string(), view: screenView });
+
+export const plainScreen = z.object({
   name: z.string(),
-  cell: z.string(),
-  view: z.object({ name: z.string(), props: z.record(z.string(), z.unknown()) }),
+  view: screenView.extend({ file: z.string() }),
+  scope: unitRef,
 });
 
+export const stageScreen = z.union([cellScreen, plainScreen]);
+
 export type StageScreen = z.infer<typeof stageScreen>;
+
+export const plainState = "shown";
+
+export const frameEntry = z.object({
+  view: z.string(),
+  cell: unitRef.nullable(),
+  actions: z.array(unitRef),
+  scope: unitRef.nullable(),
+  examples: z.record(z.string(), z.unknown()),
+});
+
+export type FrameEntry = z.infer<typeof frameEntry>;
 
 const derived = z.custom<Derived>();
 
@@ -31,16 +51,42 @@ export const screenExamples = operation({
     ),
 });
 
+export const cellEntry = operation({
+  label: "stage.cellEntry",
+  input: derived,
+  depends: { screenExamples },
+  run: ({ screenExamples }, { input }): FrameEntry => ({
+    view: input.view ?? "",
+    cell: { name: input.cell.name, file: input.cell.file },
+    actions: input.actions.map(({ name, file }) => ({ name, file })),
+    scope: null,
+    examples: screenExamples.run({ input }),
+  }),
+});
+
+export const plainEntry = operation({
+  label: "stage.plainEntry",
+  input: z.object({ root: z.string(), screen: plainScreen }),
+  run: (_, { input: { root, screen } }): FrameEntry => ({
+    view: join(root, screen.view.file),
+    cell: null,
+    actions: [],
+    scope: { name: screen.scope.name, file: join(root, screen.scope.file) },
+    examples: {},
+  }),
+});
+
 export const frameEntrySource = operation({
   label: "stage.frameEntrySource",
-  input: z.object({
-    root: z.string(),
-    screen: stageScreen,
-    derived,
-    examples: z.record(z.string(), z.unknown()),
-  }),
-  run: (_, { input: { root, screen, derived, examples } }) => {
-    const actions = derived.actions.map(
+  input: z.object({ root: z.string(), view: screenView, entry: frameEntry }),
+  run: (_, { input: { root, view, entry } }) => {
+    const cell = entry.cell
+      ? `import { ${entry.cell.name} as cell } from ${JSON.stringify(entry.cell.file)};`
+      : "const cell = undefined;";
+    const scope = entry.scope
+      ? `import { ${entry.scope.name} as frameScope } from ${JSON.stringify(entry.scope.file)};`
+      : "const frameScope = undefined;";
+    const actions = entry.actions.map(
       (action, at) => `import { ${action.name} as a${at} } from ${JSON.stringify(action.file)};`,
     );
     return [
@@ -48,15 +94,16 @@ export const frameEntrySource = operation({
       `import { createElement } from "react";`,
       `import { createScope } from "@tinkered/core";`,
       `import { stageMount } from ${JSON.stringify(join(root, "src/stage/frame.tsx"))};`,
-      `import { ${screen.view.name} as Shown } from ${JSON.stringify(derived.view ?? "")};`,
-      `import { ${derived.cell.name} as cell } from ${JSON.stringify(derived.cell.file)};`,
+      `import { ${view.name} as Shown } from ${JSON.stringify(entry.view)};`,
+      cell,
+      scope,
       ...actions,
       "",
-      `const View = () => createElement(Shown, ${JSON.stringify(screen.view.props)});`,
-      `const actions = [${derived.actions.map((_action, at) => `a${at}`).join(", ")}];`,
-      `const examples = ${JSON.stringify(examples)};`,
+      `const View = () => createElement(Shown, ${JSON.stringify(view.props)});`,
+      `const actions = [${entry.actions.map((_action, at) => `a${at}`).join(", ")}];`,
+      `const examples = ${JSON.stringify(entry.examples)};`,
       `const host = document.getElementById("app");`,
-      `if (host) await createScope().run(stageMount, { input: { page: document, host, View, cell, actions, examples } });`,
+      `if (host) await createScope().run(stageMount, { input: { page: document, host, View, cell, frameScope, actions, examples } });`,
       "",
     ].join("\n");
   },
@@ -73,20 +120,21 @@ export const moduleCode = operation({
 
 export const bundleScreen = operation({
   label: "stage.bundleScreen",
-  input: z.object({ root: z.string(), screen: stageScreen, derived }),
-  depends: { screenExamples, frameEntrySource, moduleCode, sha256Of },
-  run: async (deps, { input: { root, screen, derived } }) => {
-    const work = join(root, "node_modules/.cache/easel-stage", screen.name);
+  input: z.object({
+    root: z.string(),
+    screen: z.object({ name: z.string(), view: screenView }),
+    entry: frameEntry,
+  }),
+  depends: { frameEntrySource, moduleCode, sha256Of },
+  run: async (deps, { input: { root, screen, entry } }) => {
+    const text = deps.frameEntrySource.run({ input: { root, view: screen.view, entry } });
+    const work = join(root, "node_modules/.cache/easel-stage", deps.sha256Of.run({ input: text }));
     await mkdir(work, { recursive: true });
-    const entry = join(work, "entry.tsx");
-    const examples = deps.screenExamples.run({ input: derived });
-    await Bun.write(
-      entry,
-      deps.frameEntrySource.run({ input: { root, screen, derived, examples } }),
-    );
+    const source = join(work, "entry.tsx");
+    await Bun.write(source, text);
 
     const built = await Bun.build({
-      entrypoints: [entry],
+      entrypoints: [source],
       target: "browser",
       minify: true,
       throw: false,

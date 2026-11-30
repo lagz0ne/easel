@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 
 import { maps } from "@/live/screens";
 import { deriveOf } from "@/map/source.server";
-import { bundleScreen } from "@/stage/bundle.server";
+import { bundleScreen, cellEntry } from "@/stage/bundle.server";
 import { stageReplies } from "@/stage/frame";
 import { sha256Of } from "@/stage/hash";
 
@@ -57,15 +57,20 @@ test("the module of a screen is named by the hash of its code, and the same code
   const found = await scope.run(deriveOf, { input: { root, label: entry.cell } });
   if (found.kind !== "derived") throw new Error(`no map of ${entry.cell}`);
 
-  const screen = { name: entry.name, cell: entry.cell, view: entry.view };
-  const one = await scope.run(bundleScreen, { input: { root, screen, derived: found.derived } });
+  const screen = { name: entry.name, view: entry.view };
+  const made = scope.run(cellEntry, { input: found.derived });
+  expect(made).toMatchObject({ cell: { name: "signInStep" }, scope: null });
+  expect(made.view.endsWith("src/home/home.tsx")).toBe(true);
+  expect(made.actions.length).toBeGreaterThan(0);
+
+  const one = await scope.run(bundleScreen, { input: { root, screen, entry: made } });
   if (one.kind !== "built") throw new Error(one.logs);
 
   expect(one.name).toBe(scope.run(sha256Of, { input: one.code }));
   expect(one.code).toContain("easel-stage");
   expect(one.code.startsWith('const style = document.createElement("style");')).toBe(true);
 
-  const two = await scope.run(bundleScreen, { input: { root, screen, derived: found.derived } });
+  const two = await scope.run(bundleScreen, { input: { root, screen, entry: made } });
   expect(two.kind === "built" && two.name).toBe(one.name);
 }, 120_000);
 
@@ -74,7 +79,8 @@ test("a screen whose view does not build gives failed, with the log", async () =
   const found = await scope.run(deriveOf, { input: { root, label: entry.cell } });
   if (found.kind !== "derived") throw new Error(`no map of ${entry.cell}`);
 
-  const screen = { name: "broken", cell: entry.cell, view: { name: "NoSuchView", props: {} } };
-  const built = await scope.run(bundleScreen, { input: { root, screen, derived: found.derived } });
+  const screen = { name: "broken", view: { name: "NoSuchView", props: {} } };
+  const made = scope.run(cellEntry, { input: found.derived });
+  const built = await scope.run(bundleScreen, { input: { root, screen, entry: made } });
   expect(built).toMatchObject({ kind: "failed", screen: "broken" });
 }, 120_000);

@@ -2,28 +2,47 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
 import { createScope, operation } from "@tinkered/core";
-import type { Operation } from "@tinkered/core";
+import type { Data, Operation } from "@tinkered/core";
 import { z } from "zod";
 
 import { deriveOf } from "@/map/source.server";
-import type { Derived } from "@/map/source.server";
 import { cellShape } from "@/map/units";
 
-import { bundleScreen, stageScreen } from "./bundle.server";
+import {
+  bundleScreen,
+  cellEntry,
+  cellScreen,
+  plainEntry,
+  plainScreen,
+  plainState,
+} from "./bundle.server";
+import type { FrameEntry } from "./bundle.server";
 import { findingText, framesOfLayout, stageCheck } from "./check";
 import type { StageMember } from "./contract";
 import { stageLayout, stageSkip } from "./layout";
 import type { StageFinding } from "./layout";
 import { membersOf } from "./members";
-import { recordFrames, screenCall, worldShape } from "./record.server";
+import { recordFrames, screenCall, screenWatch, worldShape } from "./record.server";
 
 const unitShape = z.custom<Operation.Handle<unknown, unknown>>(
   (value) => typeof value === "object" && value !== null && "run" in value && "depends" in value,
 );
 
-export const appScreen = stageScreen.extend({ calls: z.array(screenCall).default([]) });
+const screenReads = {
+  calls: z.array(screenCall).default([]),
+  watches: z.array(screenWatch).default([]),
+};
+
+export const appScreen = z.union([cellScreen.extend(screenReads), plainScreen.extend(screenReads)]);
 
 export type AppScreen = z.infer<typeof appScreen>;
+
+export type Planned = {
+  screen: AppScreen;
+  states: Array<{ state: string; sample: unknown }>;
+  entry: FrameEntry;
+  cell: Data.Cell<unknown> | null;
+};
 
 export const stageApp = z.object({
   world: unitShape,
@@ -33,7 +52,7 @@ export const stageApp = z.object({
   layout: unitShape,
 });
 
-export type StageApp = z.infer<typeof stageApp>;
+export type StageApp = z.input<typeof stageApp>;
 
 const errorText = z
   .unknown()
@@ -63,34 +82,47 @@ export const cellRefusal = operation({
   },
 });
 
-export const deriveScreens = operation({
-  label: "stage.deriveScreens",
-  input: z.object({ root: z.string(), screens: z.array(appScreen) }),
-  depends: { deriveOf },
-  run: async ({ deriveOf }, { input: { root, screens } }) => {
-    const found = await Promise.all(
-      screens.map(async (screen) => ({
-        screen,
-        found: await deriveOf.run({ input: { root, label: screen.cell } }),
-      })),
-    );
+export const planScreen = operation({
+  label: "stage.planScreen",
+  input: z.object({ root: z.string(), screen: appScreen }),
+  depends: { deriveOf, cellEntry, plainEntry },
+  run: async (deps, { input: { root, screen } }) => {
+    if (!("cell" in screen)) {
+      const entry = deps.plainEntry.run({ input: { root, screen } });
+      const states = [{ state: plainState, sample: undefined }];
+      return { kind: "planned", planned: { screen, states, entry, cell: null } } as const;
+    }
 
-    const derived: Array<{ screen: AppScreen; derived: Derived }> = [];
-    const findings: StageFinding[] = [];
-    for (const { screen, found: one } of found) {
-      if (one.kind === "derived") {
-        derived.push({ screen, derived: one.derived });
-        continue;
-      }
-
-      findings.push({
+    const found = await deps.deriveOf.run({ input: { root, label: screen.cell } });
+    if (found.kind !== "derived") {
+      const finding: StageFinding = {
         at: screen.name,
         rule: "stage/no-cell",
         what: `no cell ${screen.cell} in src/`,
-        fix: "Give the label of a cell in src/, as in data({ label }).",
-      });
+        fix: "Give the label of a cell in src/, as in data({ label }), or no cell and a view file.",
+      };
+      return { kind: "finding", finding } as const;
     }
-    return { derived, findings };
+
+    const { derived } = found;
+    const states = derived.map.states.map(({ state, sample }) => ({ state, sample }));
+    const entry = deps.cellEntry.run({ input: derived });
+    const planned: Planned = { screen, states, entry, cell: derived.cell.value };
+    return { kind: "planned", planned } as const;
+  },
+});
+
+export const deriveScreens = operation({
+  label: "stage.deriveScreens",
+  input: z.object({ root: z.string(), screens: z.array(appScreen) }),
+  depends: { planScreen },
+  run: async ({ planScreen }, { input: { root, screens } }) => {
+    const done = await Promise.all(
+      screens.map((screen) => planScreen.run({ input: { root, screen } })),
+    );
+    const planned = done.flatMap((one) => (one.kind === "planned" ? [one.planned] : []));
+    const findings = done.flatMap((one) => (one.kind === "finding" ? [one.finding] : []));
+    return { planned, findings };
   },
 });
 
@@ -127,14 +159,14 @@ export const planStage = operation({
   input: z.object({ root: z.string(), app: stageApp }),
   depends: { deriveScreens, cellRefusal, layoutOf, stageCheck },
   run: async (deps, { input: { root, app } }) => {
-    const { derived, findings } = await deps.deriveScreens.run({
+    const { planned, findings } = await deps.deriveScreens.run({
       input: { root, screens: app.screens },
     });
     if (findings.length) return { kind: "findings", findings } as const;
 
-    const screens = derived.map((one) => ({
+    const screens = planned.map((one) => ({
       name: one.screen.name,
-      states: one.derived.map.states.map((state) => state.state),
+      states: one.states.map((state) => state.state),
     }));
     const roles = Object.keys(app.roles);
     const made = await deps.layoutOf.run({
@@ -145,29 +177,25 @@ export const planStage = operation({
     }
 
     const refusals = Object.fromEntries(
-      derived.map((one) => [
-        one.screen.name,
-        deps.cellRefusal.run({ input: one.derived.cell.value }),
-      ]),
+      planned.flatMap((one) =>
+        one.cell ? [[one.screen.name, deps.cellRefusal.run({ input: one.cell })]] : [],
+      ),
     );
     const given = { layout: made.layout, screens, roles, skip: app.skip, refusals, lastKeys: null };
     const found = deps.stageCheck.run({ input: given });
     if (found.length) return { kind: "findings", findings: found } as const;
-    return { kind: "planned", layout: made.layout, derived } as const;
+    return { kind: "planned", layout: made.layout, planned } as const;
   },
 });
 
 export const bundleScreens = operation({
   label: "stage.bundleScreens",
-  input: z.object({
-    root: z.string(),
-    derived: z.custom<Array<{ screen: AppScreen; derived: Derived }>>(),
-  }),
+  input: z.object({ root: z.string(), planned: z.custom<Planned[]>() }),
   depends: { bundleScreen },
-  run: async ({ bundleScreen }, { input: { root, derived } }) => {
+  run: async ({ bundleScreen }, { input: { root, planned } }) => {
     const built = await Promise.all(
-      derived.map((one) =>
-        bundleScreen.run({ input: { root, screen: one.screen, derived: one.derived } }),
+      planned.map((one) =>
+        bundleScreen.run({ input: { root, screen: one.screen, entry: one.entry } }),
       ),
     );
 
@@ -222,24 +250,25 @@ export const answersOf = operation({
   input: z.object({
     app: stageApp,
     layout: stageLayout,
-    derived: z.custom<Array<{ screen: AppScreen; derived: Derived }>>(),
+    planned: z.custom<Planned[]>(),
   }),
   depends: { worldOf, framesOfLayout, recordFrames },
-  run: async (deps, { input: { app, layout, derived } }) => {
+  run: async (deps, { input: { app, layout, planned } }) => {
     const made = await deps.worldOf.run({ input: app.world });
     if (made.kind === "failed") {
       return { kind: "findings", findings: Array.of(made.finding) } as const;
     }
 
     const frames = deps.framesOfLayout.run({ input: layout });
-    const calls = Object.fromEntries(derived.map((one) => [one.screen.name, one.screen.calls]));
+    const calls = Object.fromEntries(planned.map((one) => [one.screen.name, one.screen.calls]));
+    const watches = Object.fromEntries(planned.map((one) => [one.screen.name, one.screen.watches]));
     const samples = Object.fromEntries(
-      derived.map((one) => [
+      planned.map((one) => [
         one.screen.name,
-        Object.fromEntries(one.derived.map.states.map((state) => [state.state, state.sample])),
+        Object.fromEntries(one.states.map((state) => [state.state, state.sample])),
       ]),
     );
-    const input = { world: made.world, frames, calls, roles: app.roles, samples };
+    const input = { world: made.world, frames, calls, watches, roles: app.roles, samples };
     const answers = await deps.recordFrames.run({ input });
     await made.world.peer.close();
     return { kind: "answers", answers } as const;
@@ -254,11 +283,11 @@ export const stageRun = operation({
     const plan = await deps.planStage.run({ input: { root, app } });
     if (plan.kind === "findings") return plan;
 
-    const { layout, derived } = plan;
-    const built = await deps.bundleScreens.run({ input: { root, derived } });
+    const { layout, planned } = plan;
+    const built = await deps.bundleScreens.run({ input: { root, planned } });
     if (built.findings.length) return { kind: "findings", findings: built.findings } as const;
 
-    const recorded = await deps.answersOf.run({ input: { app, layout, derived } });
+    const recorded = await deps.answersOf.run({ input: { app, layout, planned } });
     if (recorded.kind === "findings") return recorded;
 
     const members = deps.membersOf.run({

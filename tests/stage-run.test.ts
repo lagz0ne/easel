@@ -62,7 +62,8 @@ test("a stage run records the replies of each role from the world and writes the
 }, 120_000);
 
 test("a stage run with no --out prints the usage and exits 2", async () => {
-  const ran = await scope.run(stageMain, { input: { root, app: app(), argv: [] } });
+  const argv: string[] = [];
+  const ran = await scope.run(stageMain, { input: { root, app: app(), argv } });
   expect(ran).toEqual({ exit: 2, text: "Usage: bun cmds/stage.ts --out <dir>" });
 });
 

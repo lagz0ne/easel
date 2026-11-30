@@ -16,7 +16,7 @@ export function LayerSwitch({ canvas, layer }: { canvas: string; layer: StageLay
       <Link
         to="/c/$canvas"
         params={{ canvas }}
-        search={{}}
+        search={{ layer: "canvas" }}
         aria-current={layer === "canvas" ? "page" : undefined}
       >
         Canvas

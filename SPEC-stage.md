@@ -102,7 +102,11 @@ hand. This delta copies no fact by hand.
 2. **A screen names its view and, if it has one, its cell.** A screen with a cell that switches on
    its `kind` gets its states from the map (SPEC-prototype decision 3). A screen with no such cell
    has one state, `shown`. On easel, the sign-in has the cell `home.signInStep`; the home page
-   `/` has none, so its frames differ by role only.
+   `/` has none, so its frames differ by role only. (Added in T4.) A screen with no cell names
+   the file of its view, and a frame scope: an operation of the stage app that gets the remote of
+   the frame (`{ call, watch }`) and gives the capsules and the tag values of the view. For
+   easel, `src/ia/frames.tsx` gives a view with a router in memory, because the views use
+   `Link`, and binds `home.takeHash`, because a sandboxed frame cannot change its address.
 3. **The world is an operation of the stage app.** It makes a new server scope in memory
    (SQLite `:memory:`) and runs the operations of the product on it. For easel: the setup code,
    then a user for each role, then canvases, frames and requests. It gives `{ peer, headersOf }`:
@@ -112,7 +116,10 @@ hand. This delta copies no fact by hand.
 4. **A role is a name and a user of the world, or no user.** The stage app maps each role to a
    user name. `nobody` (no user) is a role too: it shows the screens of a person who is signed out.
 5. **The replies of a frame are recorded from the world.** Each screen lists its calls, each
-   with its input (`calls`). For each role and screen, the runner opens a memory client with the
+   with its input (`calls`), and its board reads (`watches`). (Added in T4.) A board read is a
+   watch of the key of the board (`rows`), which answers at once, then a call `rows.ask` that
+   gives the rows; the screen lists both. The runner keeps the replies of a watch for 10 ms after
+   the first one. In the frame, a watch gets all its recorded replies, and a call gets the next one. For each role and screen, the runner opens a memory client with the
    headers of the user of the role. It runs each call one time, in the order of the list, and
    keeps each reply. In the frame, these replies answer the calls of the screen in the same order.
    A call with no recorded reply gets the example of the map; a call that the map does not know
@@ -267,19 +274,27 @@ rule: **each level loads only what the level above it shows.**
   after two stage writes.
 - **T4, the stage app of easel:** `src/ia/` and `cmds/stage.ts`. The page `First visit`: a
   section for `/open` and `/`, the states of the sign-in from the map, and the roles `owner`,
-  `member`, `newcomer` (no canvas), `revoked` and `nobody`. The world: the setup code, the
-  users, the canvases and one request, all made by operations of easel.
+  `member`, `revoked` and `nobody`. The world: the setup code, the users, the canvases, one
+  request and one code that waits, all made by operations of easel, with a test clock and a
+  seeded random, so two runs give the same members. (Changed in T4: no `newcomer`. Each member
+  of a team sees all canvases of the team, so a newcomer sees the home of a member.)
 
 ## Contract
 
 ```ts
 type StageApp = {
   world: Operation<void, World>
-  screens: {
+  screens: ({
     name: string; cell: string
     view: { name: string; props: Record<string, unknown> }
-    calls: { call: string; input: unknown }[]
-  }[]
+  } | {
+    name: string
+    view: { name: string; props: Record<string, unknown>; file: string }
+    scope: { name: string; file: string }
+  } & {
+    calls?: { call: string; input: unknown }[]
+    watches?: { watch: string; input: unknown }[]
+  })[]
   roles: Record<string, string | null>
   skip: { screen: string; state: string; reason: string }[]
   layout: Operation<{ screens: ScreenStates[]; roles: string[] }, Layout>
@@ -341,7 +356,8 @@ type Apply =
 1. **W1, W3.** `easel stage check` on a stage app with a forced error of each rule prints one
    finding for each, with its fix, and exits 1. On the stage app of easel it prints `stage check: OK`.
 2. **W2, W4, W5.** The page `First visit` shows the home page of `owner` with the canvases of
-   the world, and of `newcomer` with none. A click on "Send" in the sign-in frame moves it to `code`.
+   the world and the code that waits, of `member` with the canvases only, and of `revoked` the
+   sign-in. A click on "Get a code" in the sign-in frame moves it to `code`.
 3. **W6.** After a change of one world operation, `easel stage put` prints `1 set`, `0 modules`,
    and less than 2 KB.
 4. **W7.** A browser test: after the second stage write, the changed iframe loaded 2 times, each
