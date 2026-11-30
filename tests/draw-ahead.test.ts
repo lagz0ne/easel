@@ -290,7 +290,7 @@ test("no background draw while a person drew in the last 2 s, and never two back
   expect(srv.draws.seen[2]?.input.html).toContain("<p>c</p>");
 });
 
-test("a new kit version makes each frame of a recently asked canvas due, the newest ask first; a canvas with no ask in 24 h is not drawn", async () => {
+test("a new kit version makes each frame asked in the last 24 h due, the newest ask first; a frame with no ask in 24 h is not drawn", async () => {
   const srv = await boot();
   for (const name of ["Old", "First", "Second"]) await srv.canvas(name);
   const old = await srv.put("old", "<p>old</p>");
@@ -321,9 +321,9 @@ test("a new kit version makes each frame of a recently asked canvas due, the new
   await srv.tick();
 
   const drawn = srv.draws.seen.slice(4).map((one) => /<p>([\w-]+)<\/p>/.exec(one.input.html)?.[1]);
-  expect(drawn).toEqual(["second-1", "first-1", "first-2"]);
+  expect(drawn).toEqual(["second-1", "first-1"]);
   expect(await srv.ask("first", first)).toContain("first-1");
-  expect(srv.draws.seen).toHaveLength(7);
+  expect(srv.draws.seen).toHaveLength(6);
 });
 
 test("a frame asked only in dark gets only dark background draws, and a frame with no ask gets the last theme asked on its canvas", async () => {

@@ -947,7 +947,7 @@ pictures.drawAhead.drop exits{value} faults{} reads{} writes{} calls{} uses{pict
 pictures.drawAhead.enqueue exits{value} faults{} reads{} writes{} calls{pictures.drawAhead.themes} uses{pictures.drawAhead.queue}
 pictures.drawAhead.every exits{value} faults{} reads{} writes{} calls{pictures.drawAhead.tick} uses{}
 pictures.drawAhead.frame exits{value} faults{} reads{frames.frames.where} writes{} calls{} uses{}
-pictures.drawAhead.newLook exits{value} faults{} reads{frames.frames.where} writes{} calls{kit.readKit} uses{pictures.asks,pictures.drawAhead.queue}
+pictures.drawAhead.newLook exits{value} faults{} reads{} writes{} calls{kit.readKit} uses{pictures.asks,pictures.drawAhead.queue}
 pictures.drawAhead.settled exits{value} faults{} reads{} writes{} calls{} uses{pictures.drawAhead.queue}
 pictures.drawAhead.themes exits{value} faults{} reads{} writes{} calls{} uses{pictures.asks}
 pictures.drawAhead.tick exits{value} faults{} reads{} writes{} calls{pictures.drawAhead.drain,pictures.drawAhead.enqueue,pictures.drawAhead.newLook,pictures.drawAhead.settled} uses{pictures.asks,pictures.state}

@@ -109,8 +109,8 @@ export const drawAheadDraw = operation({
 
 const newLookFrames = operation({
   label: "pictures.drawAhead.newLook",
-  depends: { queue: drawAheadQueue, asks: drawAsks, cells: frames.atScope.controller, readKit },
-  run: async ({ queue, asks, cells, readKit }) => {
+  depends: { queue: drawAheadQueue, asks: drawAsks, readKit, drawAheadAskedMs },
+  run: async ({ queue, asks, readKit, drawAheadAskedMs }, { clock }) => {
     const newest = await readKit.run();
     const seen = queue.kit;
     if (newest === null) return [];
@@ -118,11 +118,20 @@ const newLookFrames = operation({
     queue.kit = newest.version;
     if (seen === null || newest.version <= seen) return [];
 
+    const since = clock.currentTimeMillis() - drawAheadAskedMs;
     return [...asks.canvases]
-      .toSorted(([, a], [, b]) => b.at - a.at)
-      .flatMap(([canvas]) => cells.where({ canvas }).get())
-      .map(({ canvas, id }) => ({ canvas, id }))
-      .filter(({ canvas, id }) => !queue.changed.has(JSON.stringify([canvas, id])));
+      .flatMap(([canvas, onCanvas]) =>
+        [...onCanvas.frames].map(([id, times]) => ({
+          canvas,
+          id,
+          at: Math.max(times.light ?? 0, times.dark ?? 0),
+        })),
+      )
+      .filter(
+        ({ canvas, id, at }) => at >= since && !queue.changed.has(JSON.stringify([canvas, id])),
+      )
+      .toSorted((a, b) => b.at - a.at)
+      .map(({ canvas, id }) => ({ canvas, id }));
   },
 });
 

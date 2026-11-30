@@ -93,6 +93,9 @@ hunk is in `savePut`; each ships its own hunks with `ship.sh -p`.
 - D6 (2026-11-30, from the T2 review): the viewer picks the theme for each frame (`themeSwitch`), so
   the draw ahead keeps the asked themes for each frame. A frame with no ask in 24 h takes the last
   theme asked on its canvas. One dark frame does not double the draws of its canvas.
+- D7 (2026-11-30): after a new look version, the draw ahead queues only the frames that a person
+  asked for in the last 24 h, the newest ask first. A big canvas does not put the frames of the page
+  in view behind its other frames, and a frame that nobody views is drawn on its first ask.
 
 ## Prior art: the doop fork (lagz0ne/doop)
 
