@@ -1172,6 +1172,7 @@ speed.zoomTo exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.answer.do exits{found,gone} faults{} reads{} writes{} calls{} uses{?}
 stage.answersOf exits{answers,findings} faults{} reads{} writes{} calls{stage.framesOfLayout,stage.recordFrames,stage.worldOf} uses{}
 stage.apply.do exits{applied,badModule,changed,keyGone,noCanvas,noModule,same} faults{} reads{} writes{stage.frames.delete,stage.frames.set,stage.pages.delete,stage.pages.set} calls{stage.planApply} uses{?}
+stage.askAnswer exits{kept,skipped} faults{?} reads{stage.answers.get,stage.asking.get} writes{stage.answers.set,stage.asking.set} calls{?} uses{}
 stage.bundleScreen exits{built,failed} faults{} reads{} writes{} calls{stage.frameEntrySource,stage.moduleCode,stage.screenExamples,stage.sha256Of} uses{}
 stage.bundleScreens exits{value} faults{} reads{} writes{} calls{stage.bundleScreen} uses{}
 stage.canonicalJson exits{value} faults{} reads{} writes{} calls{} uses{}
@@ -1182,6 +1183,7 @@ stage.check exits{value} faults{} reads{} writes{} calls{stage.coverFindings,sta
 stage.coverFindings exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.delta exits{value} faults{} reads{} writes{} calls{stage.memberHashOf} uses{}
 stage.deriveScreens exits{value} faults{} reads{} writes{} calls{map.deriveOf} uses{}
+stage.doc exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.findingText exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.frameEntrySource exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.frameFindings exits{value} faults{} reads{} writes{} calls{} uses{}
@@ -1209,6 +1211,7 @@ stage.refusalOf exits{badModule,changed,keyGone,noCanvas,noModule,value} faults{
 stage.restore exits{value} faults{} reads{} writes{stage.frames.set,stage.pages.set} calls{stage.pagesOf} uses{?}
 stage.rev exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.run exits{findings,ready} faults{} reads{} writes{} calls{stage.answersOf,stage.bundleScreens,stage.membersOf,stage.plan} uses{}
+stage.saw exits{value} faults{} reads{stage.inView.get} writes{stage.inView.set} calls{stage.askAnswer} uses{}
 stage.screenExamples exits{value} faults{} reads{} writes{} calls{map.walkReplies} uses{}
 stage.sha256Of exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.stored exits{value} faults{} reads{} writes{} calls{} uses{}
@@ -1415,6 +1418,10 @@ view src/issues/board.tsx#Board reads{?} runs{?}
 view src/issues/board.tsx#Card reads{} runs{?}
 view src/issues/board.tsx#IssuesHome reads{issues.me.get} runs{?,issues.signIn}
 view src/issues/board.tsx#Thread reads{?} runs{?}
+view src/stage/layer.tsx#StageFrame reads{?,stage.inView.get} runs{}
+view src/stage/layer.tsx#StageLayer reads{?,stage.openPage.get} runs{}
+view src/stage/layer.tsx#StagePage reads{?} runs{}
+view src/stage/switch.tsx#LayerSwitch reads{?} runs{}
 view src/todo/todo-list.tsx#TodoList reads{?} runs{?}
 view src/todo/todo-list.tsx#TodoRow reads{} runs{?}
 view src/viewer/canvas.tsx#ActionField reads{} runs{viewer.runControl}

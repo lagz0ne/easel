@@ -1,0 +1,118 @@
+@import "../design/tokens.css";
+
+.e-stage {
+  min-height: 100vh;
+  padding: calc(var(--e-4) * 4) var(--e-4) var(--e-4);
+  background-color: var(--e-bg);
+  color: var(--e-text);
+  font-family: var(--e-font);
+}
+
+.e-stage-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+  margin-bottom: var(--e-5);
+}
+
+.e-stage-pages button {
+  padding: var(--e-1) var(--e-3);
+  border: 1px solid var(--e-line);
+  border-radius: var(--e-radius-full);
+  background-color: var(--e-surface);
+  color: var(--e-text);
+  font: inherit;
+  font-size: var(--e-size-1);
+  cursor: pointer;
+}
+
+.e-stage-pages button[aria-current="page"] {
+  border-color: var(--e-primary);
+  background-color: var(--e-primary);
+  color: var(--e-on-primary);
+}
+
+.e-stage-pages span {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.e-stage-section {
+  margin-bottom: var(--e-6);
+}
+
+.e-stage-section h2 {
+  margin: 0 0 var(--e-2);
+  font-size: var(--e-size-2);
+  font-weight: var(--e-w-medium);
+}
+
+.e-stage-row {
+  display: flex;
+  gap: var(--e-4);
+  overflow-x: auto;
+  padding-bottom: var(--e-2);
+}
+
+.e-stage-frame {
+  flex: none;
+  margin: 0;
+}
+
+.e-stage-frame figcaption {
+  margin-bottom: var(--e-1);
+  color: var(--e-muted);
+  font-size: var(--e-size-0);
+}
+
+.e-stage-box {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--e-line);
+  border-radius: var(--e-radius-s);
+  background-color: var(--e-card);
+  box-shadow: var(--e-shadow-low);
+}
+
+.e-stage-box iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+.e-stage-card {
+  margin: 0;
+  padding: var(--e-3);
+  color: var(--e-faint);
+  font-size: var(--e-size-1);
+}
+
+.e-stage-switch {
+  position: fixed;
+  top: var(--e-4);
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  gap: var(--e-1);
+  padding: var(--e-1);
+  border-radius: var(--e-radius-full);
+  background-color: var(--e-surface);
+  box-shadow: var(--e-shadow);
+  font-family: var(--e-font);
+  font-size: var(--e-size-1);
+  transform: translateX(-50%);
+}
+
+.e-stage-switch a {
+  padding: var(--e-1) var(--e-3);
+  border-radius: var(--e-radius-full);
+  color: var(--e-text);
+  text-decoration: none;
+}
+
+.e-stage-switch a[aria-current="page"] {
+  background-color: var(--e-primary);
+  color: var(--e-on-primary);
+}

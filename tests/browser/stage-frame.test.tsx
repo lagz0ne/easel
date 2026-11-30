@@ -5,7 +5,8 @@ import { expect, onTestFinished, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 import { z } from "zod";
 
-import { stageDataId, stageMount, stageShownMark } from "@/stage/frame";
+import { stageMount } from "@/stage/frame";
+import { stageDataId, stageShownMark } from "@/stage/reply";
 
 const tool = await createScope({ capsules: [exits({ store: localStorage })] }).ready;
 

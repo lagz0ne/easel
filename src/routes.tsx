@@ -5,12 +5,15 @@ import {
   useLocation,
 } from "@tanstack/react-router";
 import type { Scope } from "@tinkered/core";
+import { z } from "zod";
 
 import { baseVersion } from "~/components/health";
 
 import { HomePage, OpenPage } from "@/home/home";
 import { readHome, readSignInLink } from "@/home/signin";
 import { Board, IssuesHome, Thread } from "@/issues/board";
+import { StageLayer } from "@/stage/layer";
+import { LayerSwitch } from "@/stage/switch";
 import { TodoList } from "@/todo/todo-list";
 import { Canvas } from "@/viewer/canvas";
 import { openPage } from "@/viewer/gate";
@@ -41,22 +44,31 @@ const open = createRoute({
 const canvas = createRoute({
   getParentRoute: () => root,
   path: "/c/$canvas",
+  validateSearch: z.looseObject({ layer: z.unknown().optional() }),
   loader: ({ context, abortController }) =>
     context.scope.run(readHome, { input: { stop: abortController.signal } }),
   ...openingNoHold,
   component: () => {
     const { who, site } = canvas.useLoaderData();
     const key = canvas.useParams().canvas;
+    const layer = canvas.useSearch({ select: (at) => (at.layer === "stage" ? "stage" : "canvas") });
     const aim = useLocation({ select: (at) => at.hash });
-    return who.kind === "in" ? (
-      <Canvas
-        canvas={key}
-        opening={<Opening />}
-        me={{ name: who.name, owner: who.owner }}
-        aim={aim}
-      />
-    ) : (
-      <HomePage who={who} site={site} />
+    if (who.kind !== "in") return <HomePage who={who} site={site} />;
+
+    return (
+      <>
+        {layer === "stage" ? (
+          <StageLayer canvas={key} />
+        ) : (
+          <Canvas
+            canvas={key}
+            opening={<Opening />}
+            me={{ name: who.name, owner: who.owner }}
+            aim={aim}
+          />
+        )}
+        <LayerSwitch canvas={key} layer={layer} />
+      </>
     );
   },
 });

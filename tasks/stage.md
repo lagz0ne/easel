@@ -66,6 +66,8 @@ the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
   `easel stage`), `tests/stage*.test.ts`, `tests/cli-stage.test.ts`, `tests/support/stage-app.ts`,
   `tests/browser/stage-*.test.tsx`, `docs/statecharts/models/stage/`, `docs/statecharts/stage-*.md`,
   `tinker.graph` and `tinker.effects` (the lines `stage.*` and `cli.stage*` only)
+- T3: `src/routes.tsx` (the route `/c/$canvas`: the search `layer`, the stage layer and the
+  layer switch only), `cmds/browser.tsx` (the installs `stage.board` and `stage.api` only)
 - Planned: `src/ia/` and `cmds/stage.ts` (new: the stage app of easel; `tinker check` judges
   only `src/` and `cmds/`)
 

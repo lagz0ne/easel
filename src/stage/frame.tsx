@@ -9,11 +9,7 @@ import { z } from "zod";
 import { answerOf, exampleCall, exampleWatch } from "@/map/trial";
 import { cellShape, unitReader } from "@/map/units";
 
-import { stageAnswer, stageReply } from "./reply";
-
-export const stageDataId = "easel-stage";
-
-export const stageShownMark = "data-stage-shown";
+import { stageAnswer, stageDataId, stageReply, stageShownMark } from "./reply";
 
 const examples = z.record(z.string(), stageReply);
 

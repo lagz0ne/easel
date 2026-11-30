@@ -216,9 +216,11 @@ public, max-age=31536000, immutable`. The frame is a sandboxed iframe with no sa
     order. A section is a row with its name above it. The frames of a section go from left to
     right, in their order. No person and no agent moves a stage frame.
 21. **A stage frame is a live document.** It is a sandboxed iframe (`allow-scripts`), with a
-    `srcdoc` that holds the member JSON and a module script of its stage module. The viewer rule
-    of 12 live documents applies. A frame out of view is a plain card with its name (no picture:
-    deferred).
+    `srcdoc` that holds the answer JSON and a module script of its stage module. The viewer rule
+    of 12 live documents applies: the first 12 frames that came into view are live. A frame out of
+    view, or past the 12, is a plain card with its screen, state and role (no picture: deferred).
+    The stage layer is a page that scrolls; a frame shows at 0.4 of its size. It has no zoom and
+    no pan. The open page is a choice of the tab, not a part of the address. (T3)
 22. **A changed member draws only its own frame again.** The page keys each iframe by the stage
     key and the member hash. A member that did not change keeps its iframe (W7).
 

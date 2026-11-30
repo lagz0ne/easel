@@ -15,6 +15,7 @@ import { home } from "@/home";
 import { issues } from "@/issues";
 import { queue } from "@/queue";
 import { routeTree } from "@/routes";
+import { stage } from "@/stage";
 import { todo } from "@/todo";
 import { tabMeta } from "@/viewer/gate";
 import { words } from "@/words";
@@ -49,6 +50,8 @@ const app = createScope({
     queue.viewer({ remote: ws.client }),
     queue.starts({ remote: ws.client }),
     words.api({ remote: ws.client }),
+    stage.board({ read: ws.client }),
+    stage.api({ remote: ws.client }),
   ],
 });
 
