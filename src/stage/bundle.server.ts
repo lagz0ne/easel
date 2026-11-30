@@ -33,6 +33,7 @@ export const frameEntry = z.object({
   actions: z.array(unitRef),
   scope: unitRef.nullable(),
   examples: z.record(z.string(), z.unknown()),
+  choices: z.record(z.string(), z.array(z.object({ kind: z.string(), reply: z.unknown() }))),
 });
 
 export type FrameEntry = z.infer<typeof frameEntry>;
@@ -54,13 +55,14 @@ export const screenExamples = operation({
 export const cellEntry = operation({
   label: "stage.cellEntry",
   input: derived,
-  depends: { screenExamples },
-  run: ({ screenExamples }, { input }): FrameEntry => ({
+  depends: { screenExamples, walkReplies },
+  run: ({ screenExamples, walkReplies }, { input }): FrameEntry => ({
     view: input.view ?? "",
     cell: { name: input.cell.name, file: input.cell.file },
     actions: input.actions.map(({ name, file }) => ({ name, file })),
     scope: null,
     examples: screenExamples.run({ input }),
+    choices: walkReplies.run({ input: input.contracts }),
   }),
 });
 
@@ -73,6 +75,7 @@ export const plainEntry = operation({
     actions: [],
     scope: { name: screen.scope.name, file: join(root, screen.scope.file) },
     examples: {},
+    choices: {},
   }),
 });
 
@@ -102,8 +105,9 @@ export const frameEntrySource = operation({
       `const View = () => createElement(Shown, ${JSON.stringify(view.props)});`,
       `const actions = [${entry.actions.map((_action, at) => `a${at}`).join(", ")}];`,
       `const examples = ${JSON.stringify(entry.examples)};`,
+      `const choices = ${JSON.stringify(entry.choices)};`,
       `const host = document.getElementById("app");`,
-      `if (host) await createScope().run(stageMount, { input: { page: document, host, View, cell, frameScope, actions, examples } });`,
+      `if (host) await createScope().run(stageMount, { input: { page: document, host, View, cell, frameScope, actions, examples, choices, to: window.parent } });`,
       "",
     ].join("\n");
   },

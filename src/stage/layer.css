@@ -94,6 +94,35 @@
   }
 }
 
+.e-stage-frame[data-marked] .e-stage-box {
+  outline: 2px solid var(--e-primary);
+  outline-offset: 2px;
+}
+
+.e-stage-decide {
+  width: calc(var(--w) * var(--stage-scale) * 1px);
+  margin-top: var(--e-1);
+  font-size: var(--e-size-0);
+}
+
+.e-stage-decide p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1);
+  align-items: center;
+  margin: 0 0 var(--e-1);
+}
+
+.e-stage-decide button {
+  padding: 0 var(--e-2);
+  border: 1px solid var(--e-line);
+  border-radius: var(--e-radius-full);
+  background-color: var(--e-surface);
+  color: var(--e-text);
+  font: inherit;
+  cursor: pointer;
+}
+
 .e-stage-card {
   margin: 0;
   padding: var(--e-3);

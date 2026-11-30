@@ -1,4 +1,4 @@
-import { createScope, operation, tag, transport } from "@tinkered/core";
+import { createScope, operation, resource, tag, transport } from "@tinkered/core";
 import type { Capsule, Operation, Scope, Tag } from "@tinkered/core";
 import { preset } from "@tinkered/core/testing";
 import { ScopeProvider } from "@tinkered/react";
@@ -9,19 +9,104 @@ import { z } from "zod";
 import { answerOf, exampleCall } from "@/map/trial";
 import { cellShape, unitReader } from "@/map/units";
 
-import { stageAnswer, stageDataId, stageReply, stageShownMark } from "./reply";
+import {
+  stageAnswer,
+  stageChoices,
+  stageDataId,
+  stageMark,
+  stageOrder,
+  stageReply,
+  stageShownMark,
+} from "./reply";
+import type { StageChoices } from "./reply";
 
 const examples = z.record(z.string(), stageReply);
 
+type Waiting = { call: string; kinds: string[]; give: (reply: transport.Reply) => void };
+
+export const stageDecider = resource({
+  label: "stage.decider",
+  target: "scope",
+  depends: { units: unitReader },
+  factory: ({ units }) => {
+    const waits = new Map<number, Waiting>();
+    const now: { to: Window | null; choices: StageChoices; open: boolean; serial: number } = {
+      to: null,
+      choices: {},
+      open: false,
+      serial: 0,
+    };
+
+    const decider = {
+      start: (to: Window | undefined, choices: StageChoices) => {
+        now.to = to ?? null;
+        now.choices = choices;
+        now.open = false;
+      },
+
+      open: () => {
+        now.open = true;
+      },
+
+      tellWaits: () => {
+        const calls = [...waits].map(([id, wait]) => ({ id, call: wait.call, kinds: wait.kinds }));
+        now.to?.postMessage({ easel: stageMark, kind: "waits", calls }, "*");
+      },
+
+      wait: (address: string): Promise<transport.Reply> | null => {
+        const kinds = (now.choices[address] ?? []).map((choice) => choice.kind);
+        if (!now.open || !now.to || kinds.length === 0) return null;
+
+        return new Promise<transport.Reply>((give) => {
+          now.serial += 1;
+          waits.set(now.serial, { call: address, kinds, give });
+          decider.tellWaits();
+        });
+      },
+
+      pick: (id: number, kind: string) => {
+        const wait = waits.get(id);
+        const given = now.choices[wait?.call ?? ""]?.find((choice) => choice.kind === kind);
+        if (!wait || !given) return;
+
+        waits.delete(id);
+        decider.tellWaits();
+        wait.give(given.reply);
+      },
+
+      tellState: (value: unknown) => {
+        now.to?.postMessage({ easel: stageMark, kind: "state", state: units.kindOf(value) }, "*");
+      },
+
+      hear: (event: MessageEvent) => {
+        if (!now.to || event.source !== now.to) return;
+        const order = stageOrder.safeParse(event.data);
+        if (order.success) {
+          decider.pick(order.data.id, order.data.answer);
+        }
+      },
+    };
+
+    return decider;
+  },
+});
+
+const waitShape = z.custom<(address: string) => Promise<transport.Reply> | null>(
+  (value) => typeof value === "function",
+);
+
 export const stageReplies = operation({
   label: "stage.frameReplies",
-  input: z.object({ answer: stageAnswer, examples }),
-  run: (_, { input: { answer, examples } }) => {
+  input: z.object({ answer: stageAnswer, examples, wait: waitShape }),
+  run: (_, { input: { answer, examples, wait } }) => {
     const left = new Map(Object.entries(answer.replies).map(([call, list]) => [call, [...list]]));
     const never = new Promise<transport.Reply>(() => {});
     return (address: string): Promise<transport.Reply> => {
-      const next = left.get(address)?.shift() ?? examples[address];
-      return next ? Promise.resolve(next) : never;
+      const recorded = left.get(address)?.shift();
+      if (recorded) return Promise.resolve(recorded);
+
+      const example = examples[address];
+      return wait(address) ?? (example ? Promise.resolve(example) : never);
     };
   },
 });
@@ -85,8 +170,8 @@ export const stageScope = operation({
     examples,
     extra: frameExtra,
   }),
-  depends: { units: unitReader, stageReplies, stageWatched },
-  run: ({ units, stageReplies, stageWatched }, { input }) => {
+  depends: { units: unitReader, stageReplies, stageWatched, decider: stageDecider },
+  run: ({ units, stageReplies, stageWatched, decider }, { input }) => {
     const { cell, answer, extra } = input;
     const found = input.actions.flatMap((unit) => units.actionOf(unit, cell) ?? []);
     const rpcs = [...new Set(found.flatMap((action) => action.rpcs))];
@@ -99,7 +184,9 @@ export const stageScope = operation({
     ];
     const quiet: Array<Tag.Binding<unknown>> = tags.map((tag) => ({ tag, value: () => undefined }));
 
-    const reply = stageReplies.run({ input: { answer, examples: input.examples } });
+    const reply = stageReplies.run({
+      input: { answer, examples: input.examples, wait: decider.wait },
+    });
     const watched = stageWatched.run({ input: answer });
     const presets: Scope.Preset[] =
       answer.value === undefined || cell === undefined ? [] : [preset<unknown>(cell, answer.value)];
@@ -130,10 +217,12 @@ export const stageMount = operation({
     frameScope: unitShape.optional(),
     actions: z.array(z.unknown()),
     examples,
+    choices: stageChoices.optional(),
+    to: z.custom<Window>((value) => typeof value === "object" && value !== null).optional(),
   }),
-  depends: { stageScope, stageExtra },
-  run: async ({ stageScope, stageExtra }, { input }) => {
-    const { page, host, View, frameScope, ...units } = input;
+  depends: { stageScope, stageExtra, decider: stageDecider },
+  run: async ({ stageScope, stageExtra, decider }, { input }) => {
+    const { page, host, View, frameScope, choices, to, ...units } = input;
     const text = page.getElementById(stageDataId)?.textContent ?? "";
     const answer = jsonOf.pipe(stageAnswer).safeParse(text);
     if (!answer.success) {
@@ -144,12 +233,19 @@ export const stageMount = operation({
     const extra = await stageExtra.run({ input: { frameScope } });
     const options = stageScope.run({ input: { ...units, answer: answer.data, extra } });
     const live = await createScope(options).ready;
+    decider.start(to, choices ?? {});
+    page.defaultView?.addEventListener("message", decider.hear);
+    if (units.cell) {
+      const held = live.controller(units.cell);
+      held.watch(() => decider.tellState(held.get()));
+    }
     createRoot(host).render(
       <ScopeProvider scope={live}>
         <View />
       </ScopeProvider>,
     );
     page.documentElement.setAttribute(stageShownMark, "shown");
+    decider.open();
     return { kind: "shown" } as const;
   },
 });
