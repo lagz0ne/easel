@@ -1,6 +1,6 @@
 # Mission: fast open
 
-Lead: easel-5c (paseo 531533d8, `m: fast open`). Accepted: 2026-11-26, "Accept the top of tasks/fast-open.md with Store + draw ahead." Done: 2026-12-01, live build 569 (0c1688a); the person: "wow, much faster". Open again for T12 (the person, 2026-11-30) and T13 (2026-12-01). Ships before T12: bd15442, b4f64ff, 5961be9, 5a1e4ea, a7d03b6, a1bfb1f, 1594be0, 2a905bf, 56ca724, a0a745a, 0b7cb64, 9f43198; 2026-11-30 (live build 536).
+Lead: easel-5c (paseo 531533d8, `m: fast open`). Accepted: 2026-11-26, "Accept the top of tasks/fast-open.md with Store + draw ahead." Done: 2026-12-01, live build 569 (0c1688a); the person: "wow, much faster". Tinker 0.36.12 (T14): 1562dfb, live build 573. Open again for T12 (the person, 2026-11-30) and T13 (2026-12-01). Ships before T12: bd15442, b4f64ff, 5961be9, 5a1e4ea, a7d03b6, a1bfb1f, 1594be0, 2a905bf, 56ca724, a0a745a, 0b7cb64, 9f43198; 2026-11-30 (live build 536).
 
 ## Mission
 
@@ -256,6 +256,13 @@ the picture key with the lead of dark look B (eae12f93) before T1.
           refused by `tinker/one-wire`, so the data goes in the HTML. Done: 0c1688a (live build 569), CI
           gates green. Live: 11 `frames.ask` in the HTML, 39.4 KB on the wire (was about 20 KB); a switch
           to Live showed its first picture 82 ms after the click on vibea. Check: `tests/first-page.test.ts`.
+    - [x] T14 Tinker 0.36.4 to 0.36.12, and `ws.client` `connect: "eager"`: the socket opens when the
+          scope starts, not at the first call that is not in the HTML. The person, 2026-12-01: "let's
+          follow the update". `tinker/budget` (new in 0.36.10): `cmds/index.html` limit 237 KB gzip in
+          `tinker.json`, the same as `startJs`; easel start is 236.8 KB. Done: 1562dfb (live build 573),
+          CI gates 46616159179 green. Quick measure on vibea, signed in, 4 opens of `/c/product`: open
+          mark 176-267 ms; the server watches start at 242 ms of the page, before the first call (251 ms).
+          The gain for a far user shows only in the person's trace.
 
 ## Paused (2026-11-26 05:45Z)
 

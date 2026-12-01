@@ -34,13 +34,15 @@ open after a put or a new look.
   home 478-985 ms (05:57); before, a click from home took 3.3 s.
 - T13g (0c1688a, build 569): the canvas HTML has `frames` and `sections` of each page, so a page switch needs no
   socket. HTML 39.4 KB on the wire for product (281 frames). A switch to Live: first picture in 82 ms on vibea.
+- T14 (1562dfb, build 573): Tinker 0.36.12, `ws.client` `connect: "eager"`, `tinker/budget` limit 237 KB for
+  `cmds/index.html` in `tinker.json`. Signed-in opens on vibea: open mark 176-267 ms.
 - p95cold: the speed gate sets `EASEL_SHARE_OPENS_PER_MINUTE` (2a905bf). CI cold 200: p95 1733 ms.
 - Final review (build 532): success checks 1, 3, 4, 5, 6 proven; check 2 partly (2 of 105 routes
   at 69 and 106 ms, no draw, busy host). Evidence: `~/work/tmp/2026-11-30-fast-open-verify/NOTES.md`.
 
 ## In flight
 
-None. The mission is done again (2026-12-01, live build 569). The person: "wow, much faster". The person's
+None. The mission is done again (2026-12-01, live build 569; Tinker 0.36.12 in build 573). The person: "wow, much faster". The person's
 far browser: canvas open 1.19-1.29 s (08:19, 08:47), page switch with no socket.
 
 ## Next steps
@@ -81,6 +83,9 @@ far browser: canvas open 1.19-1.29 s (08:19, 08:47), page switch with no socket.
 - Browser telemetry runs in `requestIdleCallback`; a test must wait for idle, or hide the tab.
 - Measure live only at a load below 8. At load 30 a cold open takes 2-4 s for reasons outside the code.
 - A `limit` over 1000 in a VictoriaTraces query fails.
+- The sign-in page of easel open has two refs: click the button "Sign in as vibea-claude", not the card. Loads of
+  `/c/...` with no session show the sign-in page, and many loads give "Too many tries" for 10 min.
+- The full test run can time out a heavy test (CSS over 256 KiB) under parallel load; alone it takes 1.8 s.
 - Zod can give back a browser timing object as it is; a spread of it copies no fields. Read each field.
 - A cold Chrome on vibea spent 0.8-1.1 s in TLS to Cloudflare; curl took 13 ms. Use the person's trace, not vibea.
 
