@@ -22,11 +22,20 @@ open after a put or a new look.
 - T12c menu code in the resource `viewer.menuCode` (827d0b3 + 94c9c27, 4915566, 5b853f1, 9b81203; build 553):
   `MenuShell` draws a plain trigger until `@base-ui/react/menu` comes, after `easel:open` and idle, or at the
   first pointer, focus or click. Start JS 277.4 to 235 KB gzip; `startJs` 237.
+- T13 first data in the HTML (28cb350, live build 563): the route `GET /c/{canvas}` (`src/viewer/first.server.ts`)
+  reads `users.me` and 10 parts through the same guards, and writes the ok replies in
+  `<script id="easel-first">`. The link `firstLink` (`src/viewer/first-link.ts`) answers them once with no
+  socket; all other calls go to `ws.client`. Live, signed in: 11 replies in the HTML, open mark 159-342 ms in a
+  browser on vibea. CI gates 46578976575 green (speed too). The Tinker change #106 is parked in
+  `~/work/tmp/2026-12-01-tinker-106` (branch `hydrate-106`), not landed: the person picked a link that easel owns.
 - p95cold: the speed gate sets `EASEL_SHARE_OPENS_PER_MINUTE` (2a905bf). CI cold 200: p95 1733 ms.
 - Final review (build 532): success checks 1, 3, 4, 5, 6 proven; check 2 partly (2 of 105 routes
   at 69 and 106 ms, no draw, busy host). Evidence: `~/work/tmp/2026-11-30-fast-open-verify/NOTES.md`.
 
 ## In flight
+
+T13c: read the `page.load` traces of the person's next canvas open (a far browser). The goal: no wait on the
+first socket, open near 2.7 s on the phone (it was 4.9 s).
 
 T12d: the next JS cut by measured cost, then the phone profile again (5 runs at load below 8, compare with
 T12a: open 4759 ms median). The phone runs on build 548 were not valid: the vendor file took 4-19 s.
@@ -44,6 +53,15 @@ T12a: open 4759 ms median). The phone runs on build 548 were not valid: the vend
 - none other. The 10 vibea-claude sessions of the verify runs are ended (2026-11-30).
 
 ## Traps
+
+- `tinker/plain` refuses each plain function of a module, also a small helper. Use a zod `transform`, a method
+  inside a resource, or an operation.
+- An operation that returns `transport.Reply` has an exit for each fault kind. A test must reach each one: give
+  the link a test inner call that answers each kind (`tests/first-link.test.ts`).
+- A watch of a given part: the server's first signal can come before the page ask is applied. Then remoteData
+  drops the page answer as stale. `firstLink.watch` holds the server's pushes until the page ask is taken.
+- The shared `tinker.graph` has the lines of other missions. Run `tinker check --write` on a clean copy of HEAD
+  with only your files (`git archive HEAD`, then `offload --dir`), and ship your lines with `ship.sh -p`.
 
 - The share link allows 30 opens a minute for each address. A test that opens one link more often gets `slow`.
 - A lazy menu part (T10b) made the menu triggers show late. T12c draws each trigger at once (`MenuShell`).

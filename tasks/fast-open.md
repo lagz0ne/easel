@@ -221,16 +221,19 @@ the picture key with the lead of dark look B (eae12f93) before T1.
     person (2026-12-01): "the intial data should not be coming from websocket"; then "that's not
     actually the remoteData problem but rather how link got implemented"; then "do the B for now".
     The Tinker change (#106, `initial` in remoteData) stays in the worktree `hydrate-106`, not landed.
-    - T13a The link `firstLink` (`src/viewer/first-link.ts`): `call` and `watch`, as `ws.client`
-      has them. A call whose address and value are in the page data gets that reply once, with no
-      socket. A watch of a part whose ask is in the page data gets its first signal at once. All
-      other calls go to `ws.client`. Check: `tests/first-link.test.ts`.
-    - T13b The route `GET /c/{canvas}` (`src/viewer/first.server.ts`): the page HTML with a
-      `<script type="application/json" id="easel-first">` of the first replies: `users.me` and the
-      parts of the canvas page, read in a session with the request, through the same guards. A
-      refused read is left out. `<` is escaped; `cache-control: no-store`. Check:
-      `tests/first-page.test.ts`.
+    - [x] T13a The link `firstLink` (`src/viewer/first-link.ts`): `call` and `watch`, as `ws.client`
+          has them. A call whose address and value are in the page data gets that reply once, with no
+          socket. A watch of a part whose ask is in the page data gets its first signal at once. All
+          other calls go to `ws.client`. Check: `tests/first-link.test.ts`.
+    - [x] T13b The route `GET /c/{canvas}` (`src/viewer/first.server.ts`): the page HTML with a
+          `<script type="application/json" id="easel-first">` of the first replies: `users.me` and the
+          parts of the canvas page, read in a session with the request, through the same guards. A
+          refused read is left out. `<` is escaped; `cache-control: no-store`. Check:
+          `tests/first-page.test.ts`.
     - T13c Verify: `check:plain`, the speed gate, the smoke, then page.load traces of the live page.
+      Done: 28cb350 (live build 563). `tinker check: OK` on a clean copy; ship --full smoke OK; CI gates
+      46578976575 green. Live, signed in: 11 replies in the HTML; open 159-342 ms on vibea. Open: the
+      `page.load` trace of a far browser.
       Not in: HTML at the Cloudflare edge (back when easel comes near production, the person); zod/mini (147
       client files import zod; back when the budget needs it).
 
