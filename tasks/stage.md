@@ -1,6 +1,6 @@
 # Mission: stage
 
-Lead: easel-10 (paseo 565c9bb0, `m: stage`). Accepted: 2026-11-30, "Chấp nhận phần đầu với các lựa chọn này" (frames on a layer of their own: "layer"; lead: "this"). Done: open.
+Lead: easel-10 (paseo 565c9bb0, `m: stage`). Accepted: 2026-11-30, "Chấp nhận phần đầu với các lựa chọn này" (frames on a layer of their own: "layer"; lead: "this"). Done: b1b4295 and fefd93e, 2026-12-01 (live build 558, gates green on fefd93e; the person clicked Approve on `easel-ia`: "done clicked on Approve").
 
 ## Mission
 
@@ -63,22 +63,14 @@ the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
 
 ## Touching
 
-- `tasks/stage.md`, `SPEC-stage.md`, `docs/glossary.md` (the section "Stage")
-- Now: `src/stage/`, `src/cli/stage.ts`, `src/cli/index.ts` and `cmds/easel.ts` (the command
-  `easel stage`), `tests/stage*.test.ts`, `tests/cli-stage.test.ts`, `tests/support/stage-app.ts`,
-  `tests/browser/stage-*.test.tsx`, `docs/statecharts/models/stage/`, `docs/statecharts/stage-*.md`,
-  `tinker.graph` and `tinker.effects` (the lines `stage.*` and `cli.stage*` only)
-- T3: `src/routes.tsx` (the route `/c/$canvas`: the search `layer`, the stage layer and the
-  layer switch only), `cmds/browser.tsx` (the installs `stage.board` and `stage.api` only)
-- T4: `src/ia/` and `cmds/stage.ts` (new: the stage app of easel; `tinker check` judges
-  only `src/` and `cmds/`), `src/stage/switch.tsx` (the Canvas link of the layer switch)
+- none (the mission is done)
 
 ## Plan
 
-- [ ] T0 · SPEC-stage.md and the requirement: the contract (Layout, the key rules, the `show`
+- [x] T0 · SPEC-stage.md and the requirement: the contract (Layout, the key rules, the `show`
       operation of a screen), the data (keyed cells, key to frame id, stage version), the three
       rpc calls, the CLI. Glossary terms. Check: the person reads the spec; `check:style`.
-- [ ] T1 · The server: keyed cells, SQLite, `stage.heads`, `stage.missing`, `stage.apply`
+- [x] T1 · The server: keyed cells, SQLite, `stage.heads`, `stage.missing`, `stage.apply`
       with `keyGone`, `changed`, `same`. Check: a test reaches each exit; `check:plain`.
 - [x] T2 · The CLI: `easel stage check | put`, with the stage check, the map, the world in
       memory, the bundle by hash, and the delta. Check: `tests/cli-stage.test.ts`. Done: 799d503,
@@ -95,4 +87,6 @@ the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
       Check: the browser test of decision 28; a look with `agent-browser` on `easel-ia`. Done:
       deb4310 (live build 555, gates green). Reverted twice before: 1c3dd58 (start JS over budget),
       35bfa16 (a lazy chunk with a cycle; the page did not boot).
-- [ ] T5 · Verify and report.
+- [x] T5 · Verify and report. Done: the first review found 2 gaps (Approve on home hung; stage
+      check ran no tinker check and no key-gone). Fixes b2ffcff and b1b4295 (live build 558). The second
+      reviewer gave "verdict: proven" for all 7 checks. The person confirmed on `easel-ia`.

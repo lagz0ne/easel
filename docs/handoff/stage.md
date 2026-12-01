@@ -35,8 +35,8 @@ In the ledger: `mission ledger easel/stage --verify`. Nothing open in code.
 
 ## Next steps
 
-1. T5: the person confirms on the stage layer of `easel-ia`. Then mark T5 done, empty Touching,
-   fill Done.
+1. The mission is done (T5: second review proven, the person confirmed on 2026-12-01). The
+   person runs `mission retire easel/stage`.
 2. Open gaps: no `--base` flag for `easel stage put` (`changed` is proven by tests only); no live
    run of `easel stage check` (it runs `tinker check`, which must go through `offload`, and offload
    does not copy the agent login); the throwaway canvas `stage-review-xo0gwg` is live, and only
@@ -44,7 +44,8 @@ In the ledger: `mission ledger easel/stage --verify`. Nothing open in code.
 
 ## Waiting on the human
 
-- none
+- An OK to delete the throwaway canvas `stage-review-xo0gwg` (pick: delete; it holds only review
+  data).
 
 ## Traps
 
