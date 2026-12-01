@@ -1,6 +1,6 @@
 # Mission: fast open
 
-Lead: easel-5c (paseo 531533d8, `m: fast open`). Accepted: 2026-11-26, "Accept the top of tasks/fast-open.md with Store + draw ahead." Done: open again for T12 (the person, 2026-11-30). Ships before T12: bd15442, b4f64ff, 5961be9, 5a1e4ea, a7d03b6, a1bfb1f, 1594be0, 2a905bf, 56ca724, a0a745a, 0b7cb64, 9f43198; 2026-11-30 (live build 536).
+Lead: easel-5c (paseo 531533d8, `m: fast open`). Accepted: 2026-11-26, "Accept the top of tasks/fast-open.md with Store + draw ahead." Done: 2026-12-01, live build 569 (0c1688a); the person: "wow, much faster". Open again for T12 (the person, 2026-11-30) and T13 (2026-12-01). Ships before T12: bd15442, b4f64ff, 5961be9, 5a1e4ea, a7d03b6, a1bfb1f, 1594be0, 2a905bf, 56ca724, a0a745a, 0b7cb64, 9f43198; 2026-11-30 (live build 536).
 
 ## Mission
 
@@ -53,11 +53,7 @@ first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`,
 
 ## Touching
 
-- `tasks/fast-open.md`
-- T12a: files under `~/work/tmp/` only (the phone profile script)
-- T12c: `src/viewer/menu-code.tsx` (new: the resource `viewer.menuCode` imports `@base-ui/react/menu`; `MenuShell`), `src/viewer/canvas.tsx` (`ZoomPick`, `useResource(menuCode)` in `CanvasPage`), `src/viewer/panel.tsx` (`ListMenu`), `src/viewer/popover.tsx` (`More`, `MoreMenu`, `CloseItem`), `src/viewer/pages-list.tsx`, `src/viewer/switch-pick.tsx` (the menus only), `vite.config.ts` (the vendor group test only), `tests/browser/viewer-menu-code.test.tsx` (new), `tests/browser/viewer-pages.test.tsx` (wait for the menu after a click), `speed.json` (`startJs` 237), `tinker.graph` and `tinker.effects` (my lines only)
-- T13: `src/viewer/first-link.ts` (new), `src/viewer/first.server.ts` (new), `cmds/browser.tsx` (the link of five services, the start of the router), `cmds/server.ts` (the routes, their paths and `firstServer`), `cmds/pages.ts` (`siteHtmlOf`), `src/home/home.tsx` (the row link), `src/routes.tsx` (the root context type), `tinker/components/telemetry/page-load.ts` (the route at load), `tests/first-link.test.ts` (new), `tests/first-page.test.ts` (new), `tests/browser/home.test.tsx` (criterion 4), `tinker.graph` and `tinker.effects` (my lines only)
-- T12b: `src/speed/start-js.server.ts` (new), `src/speed/budget.ts` (`startJs`), `src/speed/run.server.ts` (the report line and step), `speed.json` (`startJs`), `tests/speed-start-js.test.ts` (new), `tests/speed-run.test.ts` (the budgets fixture)
+- none: the mission is done (2026-12-01, build 569).
 
 Agreed with m: tests under load (easel-e4, 2026-11-26): it does not edit `tests/pictures.test.ts`
 before T1 ships; it owns `cmds/speed.ts` and its verdict code until it says it is done, and T6 asks

@@ -40,22 +40,19 @@ open after a put or a new look.
 
 ## In flight
 
-T13c: the person confirms the open in a far browser (build 567). Not measured again after T13f, as the person said.
-
-T12d: the next JS cut by measured cost, then the phone profile again (5 runs at load below 8, compare with
-T12a: open 4759 ms median). The phone runs on build 548 were not valid: the vendor file took 4-19 s.
+None. The mission is done again (2026-12-01, live build 569). The person: "wow, much faster". The person's
+far browser: canvas open 1.19-1.29 s (08:19, 08:47), page switch with no socket.
 
 ## Next steps
 
-1. T12d: find the next cut (vendor 154 KB: react-dom, @tinkered/core, zod, router; index 80.6 KB).
-2. Run the phone profile again: `~/work/tmp/2026-11-30-fast-open-verify/phone/phone-diag.ts`.
-3. The person opens `/c/product?page=map-sign-in` in a new browser and confirms.
-4. The person runs `mission retire easel/fast-open`.
+1. The person runs `mission retire easel/fast-open`.
+2. Later, if needed: T12d (the next JS cut), and the edge cache miss of a new JS file after each deploy
+   (Cloudflare, outside the repo).
 
 ## Waiting on the human
 
-- Confirm the open in a new browser (the last line of Verify). Then read its `page.load` trace in Grafana.
-- none other. The 10 vibea-claude sessions of the verify runs are ended (2026-11-30).
+- `mission retire easel/fast-open`.
+- tinkered#106 (`initial` in remoteData) stays parked in `~/work/tmp/2026-12-01-tinker-106`; easel does not need it.
 
 ## Traps
 
