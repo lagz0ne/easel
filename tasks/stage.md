@@ -1,6 +1,6 @@
 # Mission: stage
 
-Lead: easel-10 (paseo 565c9bb0, `m: stage`). Accepted: 2026-11-30, "Chấp nhận phần đầu với các lựa chọn này" (frames on a layer of their own: "layer"; lead: "this"). Done: open again for T6 (T0 to T5 done: b1b4295 and fefd93e, live build 558; the person clicked Approve on `easel-ia` on 2026-12-01: "done clicked on Approve").
+Lead: easel-10 (paseo 565c9bb0, `m: stage`). Accepted: 2026-11-30, "Chấp nhận phần đầu với các lựa chọn này" (frames on a layer of their own: "layer"; lead: "this"). Done: 5fbb18c, 2026-12-01 (T0 to T5: b1b4295 and fefd93e, the person clicked Approve on `easel-ia`: "done clicked on Approve"; T6: live build 561).
 
 ## Mission
 
@@ -63,8 +63,7 @@ the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
 
 ## Touching
 
-- T6: `src/stage/layer.tsx`, `tests/browser/stage-layer.test.tsx`, `SPEC-stage.md`, `tasks/stage.md`,
-  `tinker.graph` and `tinker.effects` (the lines `stage.*` only)
+- none (the mission is done)
 
 ## Plan
 
@@ -91,7 +90,9 @@ the way: POC 2 of 2026-11-30, `~/work/tmp/2026-11-30-stage-e2e`, 5 of 5 checks.)
 - [x] T5 · Verify and report. Done: the first review found 2 gaps (Approve on home hung; stage
       check ran no tinker check and no key-gone). Fixes b2ffcff and b1b4295 (live build 558). The second
       reviewer gave "verdict: proven" for all 7 checks. The person confirmed on `easel-ia`.
-- [ ] T6 · Frames near the view load before a scroll (the person, 2026-12-01: "prefetch like in the
+- [x] T6 · Frames near the view load before a scroll (the person, 2026-12-01: "prefetch like in the
       app"): the stage layer asks for the answer and makes the live document of a frame within half a
       window of the view (`viewer.showMargin`), as the canvas does. Check: the browser test of the
-      near frame; a look with `agent-browser` on `easel-ia`.
+      near frame; a look with `agent-browser` on `easel-ia`. Done: 5fbb18c (live build 561). Live, a
+      window of 720 px: the 2 frames at 896 px had live documents before a scroll; the frames at
+      1246 px and below were cards.

@@ -29,6 +29,9 @@ roles. easel checks that code and shows it on a stage layer of a canvas.
   557). A plain screen gets its answer kinds from the contracts that it names; Approve on home
   shows the decision live (b1b4295, build 558, easel-ia rev 7).
 
+- T6: a frame within half a window of the view loads before a scroll, with the margin of the canvas
+  viewer (`viewer.showMargin`) and the document as root (5fbb18c, live build 561).
+
 ## In flight
 
 In the ledger: `mission ledger easel/stage --verify`. Nothing open in code.
@@ -69,6 +72,8 @@ In the ledger: `mission ledger easel/stage --verify`. Nothing open in code.
   ship.
 - An offload check run does not bring `tinker.graph` back unless you give `--pull tinker.graph`.
   6b97b6b shipped with no graph lines and made main red (#35).
+- An IntersectionObserver with no root ignores `rootMargin` for a frame below the fold of an iframe
+  (the vitest browser page is an iframe). Give `root: document`.
 - `ship.sh` adds the named paths first, then applies each patch. Do not name a path that is in
   the patch. `ship.sh` does not format the files of a patch: ship your own files by path and
   only `tinker.graph` by patch. End a patch file with a newline.
