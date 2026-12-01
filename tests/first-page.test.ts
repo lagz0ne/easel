@@ -129,7 +129,7 @@ const givenIn = async (answer: Response) => {
   return { text, given: pageTextOf.parse(script.exec(text)?.[1] ?? null) };
 };
 
-test("a signed-in open gets users.me and the parts of its canvas and of its first page in the HTML", async () => {
+test("a signed-in open gets users.me and the parts of its canvas and of each page in the HTML, its first page first", async () => {
   const server = await boot();
 
   const answer = await open(server, { canvas: "c1" }, "who=ann");
@@ -141,6 +141,11 @@ test("a signed-in open gets users.me and the parts of its canvas and of its firs
     "users.me",
     "rows.ask",
     "frames.ask",
+    "frames.ask",
+  ]);
+  expect(given.filter((one) => one.address === "frames.ask").map((one) => one.value)).toEqual([
+    { read: "where", part: { canvas: "c1", page: "p1" } },
+    { read: "where", part: { canvas: "c1", page: "p2" } },
   ]);
   expect(given.find((one) => one.address === "users.me")?.reply.value).toEqual({ name: "ann" });
   expect(given.find((one) => one.address === "frames.ask")?.value).toEqual({

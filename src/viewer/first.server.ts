@@ -103,6 +103,10 @@ export const shownPageOf = z
     return keys[0] ?? firstPage.key;
   });
 
+const pageKeysOf = z
+  .custom<Answered>()
+  .transform((pages): string[] => (pages?.ok ? pageKeys.parse(pages.value) : []));
+
 const pageHeaders = {
   "content-type": "text/html;charset=utf-8",
   "cache-control": "no-store",
@@ -138,8 +142,12 @@ export const firstPageRoute = operation({
     const first = canvasAsks.parse(input);
     const asking = first.map((one) => answer.run({ input: one }));
 
-    const page = shownPageOf.parse({ wanted: input.page, pages: await (asking[0] ?? null) });
-    const second = pageAsks.parse({ canvas: input.canvas, page });
+    const pages = await (asking[0] ?? null);
+    const page = shownPageOf.parse({ wanted: input.page, pages });
+    const others = pageKeysOf.parse(pages).filter((key) => key !== page);
+    const second = [page, ...others].flatMap((one) =>
+      pageAsks.parse({ canvas: input.canvas, page: one }),
+    );
     const replies = await Promise.all([
       ...asking,
       ...second.map((one) => answer.run({ input: one })),
