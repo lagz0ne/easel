@@ -79,5 +79,11 @@
       }
     }
   },
+  "budgets": {
+    "cmds/index.html": {
+      "limit": "237 KB",
+      "reason": "The start code needs react-dom, the router and the zod parts of the shared contracts. The speed gate holds the same limit as startJs in speed.json (T12b). The next cut is T12d of the fast-open mission."
+    }
+  },
   "tests": "bun run test"
 }

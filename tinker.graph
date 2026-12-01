@@ -1430,7 +1430,7 @@ words.readFrameDocs exits{value} faults{} reads{} writes{} calls{} uses{?}
 words.readTextsPage exits{value} faults{?} reads{} writes{} calls{?,home.readHome} uses{}
 words.wordsFor exits{value} faults{} reads{} writes{} calls{words.wordsKey} uses{}
 words.wordsKey exits{value} faults{} reads{} writes{} calls{} uses{}
-view src/home/back.tsx#Back reads{?} runs{}
+view src/home/back.tsx#Back reads{home.rows.of} runs{}
 view src/home/home.tsx#Again reads{} runs{home.askAgain}
 view src/home/home.tsx#AskToSignIn reads{} runs{home.useSignInLink}
 view src/home/home.tsx#CodeRow reads{} runs{?}
@@ -1450,7 +1450,7 @@ view src/stage/layer.tsx#StageFrame reads{?,stage.kept.get,stage.marked.get,stag
 view src/stage/layer.tsx#StageLayer reads{?,stage.openPage.get} runs{}
 view src/stage/layer.tsx#StagePage reads{?} runs{}
 view src/stage/switch.tsx#LayerSwitch reads{?} runs{}
-view src/todo/todo-list.tsx#TodoList reads{?} runs{?}
+view src/todo/todo-list.tsx#TodoList reads{todo.list.where} runs{?}
 view src/todo/todo-list.tsx#TodoRow reads{} runs{?}
 view src/viewer/canvas.tsx#ActionField reads{} runs{viewer.runControl}
 view src/viewer/canvas.tsx#Canvas reads{?} runs{}
@@ -1467,9 +1467,9 @@ view src/viewer/canvas.tsx#OpenedOne reads{?} runs{}
 view src/viewer/canvas.tsx#PaneFrame reads{?} runs{}
 view src/viewer/canvas.tsx#PlacedRows reads{viewer.shownControls.get} runs{}
 view src/viewer/canvas.tsx#RequestList reads{?} runs{viewer.openRequest,viewer.showRequest}
-view src/viewer/canvas.tsx#SectionNames reads{?} runs{}
+view src/viewer/canvas.tsx#SectionNames reads{?,frames.sections.where} runs{}
 view src/viewer/canvas.tsx#SelectField reads{} runs{viewer.runControl}
-view src/viewer/canvas.tsx#Shell reads{?,viewer.holding.get,viewer.liveSet.get,viewer.painted.get} runs{}
+view src/viewer/canvas.tsx#Shell reads{kit.kit.of,viewer.holding.get,viewer.liveSet.get,viewer.painted.get} runs{}
 view src/viewer/canvas.tsx#SideColumn reads{?} runs{}
 view src/viewer/canvas.tsx#SwitchField reads{} runs{viewer.runControl}
 view src/viewer/canvas.tsx#TypedField reads{} runs{viewer.runControl}
@@ -1478,7 +1478,7 @@ view src/viewer/case-group.tsx#CaseEdges reads{?} runs{}
 view src/viewer/case-group.tsx#CaseGroupHead reads{} runs{viewer.pickGroupView}
 view src/viewer/cases-section.tsx#CasesSection reads{?} runs{viewer.pickCase}
 view src/viewer/compare.tsx#Compare reads{viewer.sidePicks.get} runs{viewer.pickSide}
-view src/viewer/compare.tsx#PanePicture reads{?} runs{}
+view src/viewer/compare.tsx#PanePicture reads{frames.frames.where,frames.kept.of,frames.removed.of,kit.kit.of} runs{}
 view src/viewer/find-list.tsx#FindBox reads{?,viewer.findPick.get,viewer.findText.get} runs{viewer.closeFind,viewer.movePick,viewer.takeFind,viewer.typeFind}
 view src/viewer/find-list.tsx#FindButton reads{viewer.findOpen.get} runs{viewer.pressFind}
 view src/viewer/find-list.tsx#FindList reads{viewer.findOpen.get} runs{}
@@ -1512,7 +1512,7 @@ view src/viewer/popover.tsx#Opened reads{?,viewer.acting.get} runs{viewer.backTo
 view src/viewer/popover.tsx#Options reads{} runs{viewer.actOn}
 view src/viewer/popover.tsx#StartedActs reads{} runs{viewer.cancelBox,viewer.copyText}
 view src/viewer/request.tsx#Composer reads{?} runs{viewer.pasteShot,viewer.sendDraft,viewer.typeText}
-view src/viewer/request.tsx#GoneAt reads{?} runs{}
+view src/viewer/request.tsx#GoneAt reads{?,frames.removed.of} runs{}
 view src/viewer/request.tsx#HoverOutline reads{viewer.hoverPart.get,viewer.requestMode.get} runs{}
 view src/viewer/request.tsx#KeptText reads{viewer.draft.get} runs{viewer.copyText}
 view src/viewer/request.tsx#OpenedAt reads{?} runs{}
@@ -1520,7 +1520,7 @@ view src/viewer/request.tsx#Outline reads{viewer.partBox.get} runs{}
 view src/viewer/request.tsx#PickArea reads{viewer.pickDrag.get} runs{viewer.dragPick}
 view src/viewer/request.tsx#Pins reads{?,viewer.openedRequest.get} runs{viewer.openRequest}
 view src/viewer/request.tsx#RequestButton reads{viewer.requestMode.get} runs{viewer.toggleRequest}
-view src/viewer/request.tsx#RequestShot reads{?} runs{}
+view src/viewer/request.tsx#RequestShot reads{queue.shots.of} runs{}
 view src/viewer/request.tsx#Requests reads{viewer.draft.get,viewer.openedRequest.get,viewer.walking.get} runs{}
 view src/viewer/request.tsx#ShotChip reads{} runs{viewer.removeShot}
 view src/viewer/request.tsx#TakeButton reads{} runs{viewer.startPick}
@@ -1538,7 +1538,7 @@ view src/viewer/walk-view.tsx#WaitRow reads{?} runs{}
 view src/viewer/walk-view.tsx#WalkActs reads{viewer.draft.get,viewer.requestMode.get} runs{viewer.leaveWalk,viewer.toggleRequest}
 view src/viewer/walk-view.tsx#WalkAsk reads{viewer.draft.get,viewer.requestMode.get} runs{viewer.pickPlace}
 view src/viewer/walk-view.tsx#WalkDraft reads{viewer.draft.get} runs{}
-view src/viewer/walk-view.tsx#WalkFrames reads{?} runs{}
+view src/viewer/walk-view.tsx#WalkFrames reads{frames.frames.where} runs{}
 view src/viewer/walk-view.tsx#WalkLayer reads{viewer.walking.get} runs{}
 view src/viewer/walk-view.tsx#WalkMark reads{?} runs{viewer.startWalk}
 view src/viewer/walk-view.tsx#WalkPage reads{?} runs{}

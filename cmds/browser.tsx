@@ -35,7 +35,11 @@ const app = createScope({
       childSpanMs: 20,
       errors: window,
     }),
-    ws.client({ url: `${location.origin.replace(/^http/, "ws")}/rpc`, meta: tabMeta }),
+    ws.client({
+      url: `${location.origin.replace(/^http/, "ws")}/rpc`,
+      meta: tabMeta,
+      connect: "eager",
+    }),
     firstLink({ replies: given, call: ws.client.call, watch: ws.client.watch }),
     greet.api({ remote: ws.client }),
     access.browser({ remote: ws.client }),
