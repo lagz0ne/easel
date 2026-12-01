@@ -32,6 +32,8 @@ open after a put or a new look.
   path of the load. T13e (94ba959, build 566): a home row loads `/c/<canvas>` as a new page. T13f (787f5b5, build
   567): render before `app.ready`, `defaultPreload: "intent"`. Person's far browser: canvas open 1229 ms (06:51),
   home 478-985 ms (05:57); before, a click from home took 3.3 s.
+- T13g (0c1688a, build 569): the canvas HTML has `frames` and `sections` of each page, so a page switch needs no
+  socket. HTML 39.4 KB on the wire for product (281 frames). A switch to Live: first picture in 82 ms on vibea.
 - p95cold: the speed gate sets `EASEL_SHARE_OPENS_PER_MINUTE` (2a905bf). CI cold 200: p95 1733 ms.
 - Final review (build 532): success checks 1, 3, 4, 5, 6 proven; check 2 partly (2 of 105 routes
   at 69 and 106 ms, no draw, busy host). Evidence: `~/work/tmp/2026-11-30-fast-open-verify/NOTES.md`.
@@ -67,6 +69,8 @@ T12a: open 4759 ms median). The phone runs on build 548 were not valid: the vend
   Read the `home.*` and `viewer.*` spans of the trace to see which page loaded.
 - A test of `reloadDocument` cannot let the click load: the iframe of vitest goes away. Block it with
   `history.block`; a page load asks the blocker with the current path, a router move with the next path.
+- `tinker/one-wire` refuses a `fetch` in page code: data for the page goes in the HTML or on the socket.
+- `ship.sh --full` at load 33: `tests/speed-run.test.ts` timed out at 30 s (08:06). It passed on vibea2 and at load 8.
 - The shared `tinker.graph` has the lines of other missions. Run `tinker check --write` on a clean copy of HEAD
   with only your files (`git archive HEAD`, then `offload --dir`), and ship your lines with `ship.sh -p`.
 

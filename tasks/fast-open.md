@@ -254,6 +254,12 @@ the picture key with the lead of dark look B (eae12f93) before T1.
           lazy menu code (T12c). Not done: `zod/mini` (cut in T12), the `budget` stage (it needs Tinker
           0.36.10; easel has 0.36.4 and the `startJs` speed budget). Done: 787f5b5 (live build 567), CI
           gates green. Not measured again, as the person said.
+    - [x] T13g The canvas HTML brings `frames` and `sections` of each page, the shown page first. The
+          person, 2026-12-01: a page switch "changed, but the content took sometime"; the 08:19 trace had
+          `frames.ask` of the new page on the socket for 2.2 s. An HTTP fetch of the other pages was
+          refused by `tinker/one-wire`, so the data goes in the HTML. Done: 0c1688a (live build 569), CI
+          gates green. Live: 11 `frames.ask` in the HTML, 39.4 KB on the wire (was about 20 KB); a switch
+          to Live showed its first picture 82 ms after the click on vibea. Check: `tests/first-page.test.ts`.
 
 ## Paused (2026-11-26 05:45Z)
 
