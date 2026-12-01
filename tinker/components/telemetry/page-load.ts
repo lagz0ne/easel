@@ -178,6 +178,7 @@ export const pageLoad = resource({
       .find((entry) => entry instanceof PerformanceNavigationTiming);
     if (!page) return;
 
+    const route = `/${globalThis.location.pathname.split("/")[1] ?? ""}`;
     const stop = new AbortController();
     const owned = {
       openAt() {
@@ -189,7 +190,7 @@ export const pageLoad = resource({
         const spans = pageLoadSpans.run({
           input: {
             origin: timing.timeOrigin,
-            route: `/${globalThis.location.pathname.split("/")[1] ?? ""}`,
+            route,
             mark,
             openAt: owned.openAt(),
             endAt: timing.now(),

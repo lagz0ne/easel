@@ -603,6 +603,7 @@ firstLink.call refused writes{}
 firstLink.call value writes{}
 firstLink.watch value writes{}
 firstPage.answer value writes{}
+firstPage.home value writes{}
 firstPage.route value writes{}
 fixtures.change merged writes{}
 fixtures.change stale writes{}

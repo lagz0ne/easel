@@ -6,7 +6,7 @@ import { afterEach, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
 import { firstScriptId, pageTextOf } from "@/viewer/first-link";
-import { firstPageRoute, firstServer } from "@/viewer/first.server";
+import { firstHomeRoute, firstPageRoute, firstServer } from "@/viewer/first.server";
 
 const page = z.object({ canvas: z.string(), key: z.string(), order: z.number() });
 
@@ -27,6 +27,26 @@ const frames = data({
 });
 
 const board = remoteData({ pages, frames });
+
+const row = z.object({ canvas: z.string(), name: z.string() });
+
+const code = z.object({ code: z.string() });
+
+const rows = data({
+  label: "firstPageTest.rows",
+  mode: "keyed",
+  parse: row,
+  key: (r) => ({ canvas: r.canvas }),
+});
+
+const codes = data({
+  label: "firstPageTest.codes",
+  mode: "keyed",
+  parse: code,
+  key: (c) => ({ code: c.code }),
+});
+
+const homeBoard = remoteData({ rows, codes });
 
 const api = rpc({ "users.me": { input: z.null(), output: z.object({ name: z.string() }) } });
 
@@ -57,8 +77,16 @@ const me = operation({
 
 const put = operation({
   label: "firstPageTest.put",
-  depends: { allPages: pages.controller, allFrames: frames.controller },
-  run: ({ allPages, allFrames }) => {
+  depends: {
+    allPages: pages.controller,
+    allFrames: frames.controller,
+    allRows: rows.controller,
+    allCodes: codes.controller,
+  },
+  run: ({ allPages, allFrames, allRows, allCodes }) => {
+    allRows.set({ canvas: "c1", name: "One" });
+    allCodes.set({ code: "k1" });
+
     allPages.set({ canvas: "c1", key: "p2", order: 2 });
     allPages.set({ canvas: "c1", key: "p1", order: 1 });
     allFrames.set({ canvas: "c1", page: "p1", id: "a", text: "</script><b>one</b>" });
@@ -71,9 +99,10 @@ async function boot() {
     capsules: [
       exits({ file: process.env.TINKER_EXITS }),
       board({ serve: true, onStart: [signedIn] }),
+      homeBoard({ serve: true, onStart: [signedIn] }),
       api({ implement: { "users.me": me }, onStart: [signedIn] }),
-      memory.server({ services: [board, api] }),
-      firstServer({ services: [board, api], html }),
+      memory.server({ services: [board, homeBoard, api] }),
+      firstServer({ services: [board, homeBoard, api], html }),
     ],
   }).ready;
   closers.push(() => server.close());
@@ -107,7 +136,12 @@ test("a signed-in open gets users.me and the parts of its canvas and of its firs
   const { given } = await givenIn(answer);
 
   expect(answer.headers.get("cache-control")).toBe("no-store");
-  expect(given.map((one) => one.address)).toEqual(["pages.ask", "users.me", "frames.ask"]);
+  expect(given.map((one) => one.address)).toEqual([
+    "pages.ask",
+    "users.me",
+    "rows.ask",
+    "frames.ask",
+  ]);
   expect(given.find((one) => one.address === "users.me")?.reply.value).toEqual({ name: "ann" });
   expect(given.find((one) => one.address === "frames.ask")?.value).toEqual({
     read: "where",
@@ -145,4 +179,35 @@ test("a < in the data cannot end the script of the page data", async () => {
   expect(given.find((one) => one.address === "frames.ask")?.reply.value).toEqual([
     { canvas: "c1", page: "p1", id: "a", text: "</script><b>one</b>" },
   ]);
+});
+
+const openHome = async (server: Scope.Handle, cookie?: string) => {
+  const req = new Request("https://easel.test/", cookie ? { headers: { cookie } } : {});
+  const session = server.createSession({ tags: [transport.request(req)] });
+  const answer = await session.run(firstHomeRoute, { input: {} });
+  await session.close();
+  return answer;
+};
+
+test("a signed-in open of the home page gets users.me, its rows and its codes in the HTML", async () => {
+  const server = await boot();
+
+  const answer = await openHome(server, "who=ann");
+  const { given } = await givenIn(answer);
+
+  expect(answer.headers.get("cache-control")).toBe("no-store");
+  expect(given.map((one) => one.address)).toEqual(["users.me", "rows.ask", "codes.ask"]);
+  expect(given.find((one) => one.address === "rows.ask")?.reply.value).toEqual([
+    { canvas: "c1", name: "One" },
+  ]);
+  expect(given.find((one) => one.address === "codes.ask")?.reply.value).toEqual([{ code: "k1" }]);
+});
+
+test("an open of the home page with no session gets the page with no data", async () => {
+  const server = await boot();
+
+  const { text, given } = await givenIn(await openHome(server));
+
+  expect(given).toEqual([]);
+  expect(text).toContain("<title>easel</title>");
 });

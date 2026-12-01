@@ -71,6 +71,12 @@ export const canvasAsks = canvasOf.transform(({ canvas }): readonly Asked[] => [
   { address: "rows.ask", value: { read: "of", part: { canvas } } },
 ]);
 
+export const homeAsks: readonly Asked[] = [
+  { address: "users.me", value: null },
+  { address: "rows.ask", value: { read: "where", part: {} } },
+  { address: "codes.ask", value: { read: "where", part: {} } },
+];
+
 export const pageAsks = z
   .object({ canvas: z.string(), page: z.string().nullable() })
   .transform(({ canvas, page }): readonly Asked[] =>
@@ -115,6 +121,15 @@ export const htmlWith = z
     return html.replace("</head>", `${script}</head>`);
   });
 
+const givenOf = z
+  .object({ asks: z.custom<readonly Asked[]>(), replies: z.custom<readonly Answered[]>() })
+  .transform(({ asks, replies }) =>
+    asks.flatMap((one, at): GivenReply[] => {
+      const reply = replies[at];
+      return reply ? [{ ...one, reply }] : [];
+    }),
+  );
+
 export const firstPageRoute = operation({
   label: "firstPage.route",
   input: z.object({ canvas: z.string(), page: z.string().optional() }),
@@ -130,10 +145,19 @@ export const firstPageRoute = operation({
       ...second.map((one) => answer.run({ input: one })),
     ]);
 
-    const given = [...first, ...second].flatMap((one, at): GivenReply[] => {
-      const reply = replies[at];
-      return reply ? [{ ...one, reply }] : [];
-    });
+    const given = givenOf.parse({ asks: [...first, ...second], replies });
+    return new Response(htmlWith.parse({ html, given }), { headers: pageHeaders });
+  },
+});
+
+export const firstHomeRoute = operation({
+  label: "firstPage.home",
+  input: z.object({}),
+  depends: { answer: answerAsked, html: pageHtml.required },
+  run: async ({ answer, html }) => {
+    const replies = await Promise.all(homeAsks.map((one) => answer.run({ input: one })));
+
+    const given = givenOf.parse({ asks: homeAsks, replies });
     return new Response(htmlWith.parse({ html, given }), { headers: pageHeaders });
   },
 });

@@ -364,6 +364,7 @@ designProof.toolAnswer exits{answered,failed} faults{} reads{} writes{} calls{de
 firstLink.call exits{decode,encode,failed,invalid,link,missing,refused,value} faults{?} reads{} writes{} calls{slot:firstLink.innerCall} uses{firstLink.givenLeft}
 firstLink.watch exits{value} faults{?} reads{} writes{} calls{slot:firstLink.innerWatch} uses{firstLink.givenLeft}
 firstPage.answer exits{value} faults{} reads{} writes{} calls{} uses{}
+firstPage.home exits{value} faults{} reads{} writes{} calls{firstPage.answer} uses{}
 firstPage.route exits{value} faults{} reads{} writes{} calls{firstPage.answer} uses{}
 fixtures.change exits{merged,stale,tooBig} faults{} reads{} writes{} calls{kit.currentKit,kit.mergeFixtures} uses{}
 fixtures.list.do exits{found} faults{} reads{} writes{} calls{kit.currentKit} uses{}

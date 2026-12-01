@@ -42,7 +42,7 @@ const app = createScope({
     access.user({ remote: firstLink }),
     access.owner({ remote: ws.client }),
     home.board({ read: firstLink }),
-    home.codes({ read: ws.client }),
+    home.codes({ read: firstLink }),
     todo.board({ read: ws.client }),
     todo.api({ remote: ws.client }),
     issues.board({ read: ws.client }),

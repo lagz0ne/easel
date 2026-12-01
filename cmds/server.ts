@@ -63,7 +63,7 @@ import { stageModuleRoute, stageOps } from "@/stage/ops.server";
 import { stageServer } from "@/stage/store.server";
 import { todo } from "@/todo";
 import { todoOps } from "@/todo/ops.server";
-import { firstPageRoute, firstServer } from "@/viewer/first.server";
+import { firstHomeRoute, firstPageRoute, firstServer } from "@/viewer/first.server";
 import { words } from "@/words";
 import { wordsOps } from "@/words/ops.server";
 
@@ -180,7 +180,7 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
       "GET /api/stage/m/{name}": stageModuleRoute,
       "GET /api/runtime/{kit}/{sha}/{file}": runtimeRoute,
       "GET /api/fonts/{dir}/{file}": fontRoute,
-      ...(html === null ? {} : { "GET /c/{canvas}": firstPageRoute }),
+      ...(html === null ? {} : { "GET /": firstHomeRoute, "GET /c/{canvas}": firstPageRoute }),
       "GET /.well-known/oauth-protected-resource": mcpHttp.resource,
       "GET /.well-known/oauth-protected-resource/mcp": mcpHttp.resource,
       "GET /.well-known/oauth-authorization-server": mcpHttp.issuer,
@@ -212,7 +212,7 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
           "/.well-known/*",
           "/oauth/*",
           "/auth/*",
-          ...(html === null ? [] : ["/c/:canvas"]),
+          ...(html === null ? [] : ["/", "/c/:canvas"]),
         ],
         development: env.NODE_ENV !== "production",
         stdout,
@@ -280,7 +280,12 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
       }),
       ...(html === null
         ? []
-        : [firstServer({ services: [access.user, frames.board, stage.board, home.board], html })]),
+        : [
+            firstServer({
+              services: [access.user, frames.board, stage.board, home.board, home.codes],
+              html,
+            }),
+          ]),
       table,
       mcpTable,
     ],
