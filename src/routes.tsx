@@ -23,7 +23,9 @@ import { TextsPage } from "@/words/texts";
 
 export const openingNoHold = { pendingComponent: Opening, pendingMs: 0, pendingMinMs: 0 } as const;
 
-const root = createRootRouteWithContext<{ scope: Scope.Handle }>()({ component: Outlet });
+const root = createRootRouteWithContext<{ scope: Pick<Scope.Starting, "run"> }>()({
+  component: Outlet,
+});
 
 const index = createRoute({
   getParentRoute: () => root,
