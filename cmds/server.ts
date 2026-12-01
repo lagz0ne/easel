@@ -63,10 +63,11 @@ import { stageModuleRoute, stageOps } from "@/stage/ops.server";
 import { stageServer } from "@/stage/store.server";
 import { todo } from "@/todo";
 import { todoOps } from "@/todo/ops.server";
+import { firstPageRoute, firstServer } from "@/viewer/first.server";
 import { words } from "@/words";
 import { wordsOps } from "@/words/ops.server";
 
-import { clientEntry, files, sitePagesOf } from "./pages";
+import { clientEntry, files, siteHtmlOf, sitePagesOf } from "./pages";
 import { runtime } from "./runtime";
 
 const defaults = { PORT: "4318", GIT_SHA: "dev", BUILD: "0" };
@@ -105,6 +106,7 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
   const tabs = telemetry.tabs({ origin, sink: opsSide.tabSink });
   const site = { mode: auth.mode, project: homeEnv.parse(env).project };
   const pages = await sitePagesOf.parseAsync({ built: files, site });
+  const html = await siteHtmlOf.parseAsync({ built: files, site });
   const set = { ...defaults, ...env };
   const socket = ws.server({
     path: "/rpc",
@@ -178,6 +180,7 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
       "GET /api/stage/m/{name}": stageModuleRoute,
       "GET /api/runtime/{kit}/{sha}/{file}": runtimeRoute,
       "GET /api/fonts/{dir}/{file}": fontRoute,
+      ...(html === null ? {} : { "GET /c/{canvas}": firstPageRoute }),
       "GET /.well-known/oauth-protected-resource": mcpHttp.resource,
       "GET /.well-known/oauth-protected-resource/mcp": mcpHttp.resource,
       "GET /.well-known/oauth-authorization-server": mcpHttp.issuer,
@@ -203,7 +206,14 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
         pages,
         websocket: door,
         handlers: [table, mcpTable],
-        paths: ["/install.sh", "/mcp", "/.well-known/*", "/oauth/*", "/auth/*"],
+        paths: [
+          "/install.sh",
+          "/mcp",
+          "/.well-known/*",
+          "/oauth/*",
+          "/auth/*",
+          ...(html === null ? [] : ["/c/:canvas"]),
+        ],
         development: env.NODE_ENV !== "production",
         stdout,
       }),
@@ -268,6 +278,9 @@ export default defineMain(async ({ env, args, signal, stdout, stderr, exit }) =>
         origin: auth.origin,
         scope: mcpScope.ready,
       }),
+      ...(html === null
+        ? []
+        : [firstServer({ services: [access.user, frames.board, stage.board, home.board], html })]),
       table,
       mcpTable,
     ],

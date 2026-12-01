@@ -361,6 +361,10 @@ designProof.run exits{failed,findings,proven,signedOut} faults{} reads{} writes{
 designProof.scopeLine exits{value} faults{} reads{} writes{} calls{} uses{}
 designProof.servedBuild exits{failed,served} faults{} reads{} writes{} calls{designProof.fetch} uses{}
 designProof.toolAnswer exits{answered,failed} faults{} reads{} writes{} calls{designProof.fetch} uses{}
+firstLink.call exits{decode,encode,failed,invalid,link,missing,refused,value} faults{?} reads{} writes{} calls{slot:firstLink.innerCall} uses{firstLink.givenLeft}
+firstLink.watch exits{value} faults{?} reads{} writes{} calls{slot:firstLink.innerWatch} uses{firstLink.givenLeft}
+firstPage.answer exits{value} faults{} reads{} writes{} calls{} uses{}
+firstPage.route exits{value} faults{} reads{} writes{} calls{firstPage.answer} uses{}
 fixtures.change exits{merged,stale,tooBig} faults{} reads{} writes{} calls{kit.currentKit,kit.mergeFixtures} uses{}
 fixtures.list.do exits{found} faults{} reads{} writes{} calls{kit.currentKit} uses{}
 fixtures.set.do exits{stale,tooBig,unchanged,updated} faults{} reads{} writes{} calls{fixtures.change,kit.saveFixtures} uses{}
@@ -1545,6 +1549,8 @@ hook accessDoor#close reads{} writes{} runs{} wraps{} uses{accessDoor.state}
 hook accessDoor#start reads{} writes{} runs{} wraps{} uses{accessDoor.closeEnded,accessDoor.state}
 hook accessServer#start reads{} writes{} runs{access.checkFile,access.checkMode,access.load} wraps{} uses{}
 hook dispatchServer#start reads{} writes{} runs{queue.makeDispatchTables,queue.makeStartTables} wraps{} uses{queue.dispatcher}
+hook firstPage.server#run reads{firstPage.serverSide.get} writes{} runs{} wraps{firstPage.answer} uses{}
+hook firstPage.server#start reads{} writes{firstPage.serverSide.set} runs{} wraps{} uses{?}
 hook frame.controlValues#start reads{?} writes{?} runs{} wraps{} uses{}
 hook framesServer#start reads{} writes{} runs{frames.load} wraps{} uses{}
 hook homeServer#start reads{} writes{} runs{} wraps{} uses{home.codesFeed,home.feed}

@@ -39,15 +39,23 @@ const siteHead = site.transform(({ mode, project }) =>
   ].join(""),
 );
 
+export const siteHtmlOf = z
+  .object({ built: z.record(z.string(), z.string()), site })
+  .transform(async ({ built, site }) => {
+    const index = built["/index.html"];
+    if (!index) return null;
+
+    const head = siteHead.parse(site);
+    return (await Bun.file(index).text()).replace("</head>", `${head}</head>`);
+  });
+
 export const sitePagesOf = z
   .object({ built: z.record(z.string(), z.string()), site })
   .transform(async ({ built, site }) => {
     const routes = pagesOf.parse(built);
-    const index = built["/index.html"];
-    if (!index) return routes;
+    const html = await siteHtmlOf.parseAsync({ built, site });
+    if (html === null) return routes;
 
-    const head = siteHead.parse(site);
-    const html = (await Bun.file(index).text()).replace("</head>", `${head}</head>`);
     const headers = { ...noReferrer, "content-type": "text/html;charset=utf-8" };
 
     return {

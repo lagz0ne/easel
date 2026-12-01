@@ -56,6 +56,7 @@ first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`,
 - `tasks/fast-open.md`
 - T12a: files under `~/work/tmp/` only (the phone profile script)
 - T12c: `src/viewer/menu-code.tsx` (new: the resource `viewer.menuCode` imports `@base-ui/react/menu`; `MenuShell`), `src/viewer/canvas.tsx` (`ZoomPick`, `useResource(menuCode)` in `CanvasPage`), `src/viewer/panel.tsx` (`ListMenu`), `src/viewer/popover.tsx` (`More`, `MoreMenu`, `CloseItem`), `src/viewer/pages-list.tsx`, `src/viewer/switch-pick.tsx` (the menus only), `vite.config.ts` (the vendor group test only), `tests/browser/viewer-menu-code.test.tsx` (new), `tests/browser/viewer-pages.test.tsx` (wait for the menu after a click), `speed.json` (`startJs` 237), `tinker.graph` and `tinker.effects` (my lines only)
+- T13: `src/viewer/first-link.ts` (new), `src/viewer/first.server.ts` (new), `cmds/browser.tsx` (the link of four services), `cmds/server.ts` (the route, its path and `firstServer`), `cmds/pages.ts` (`siteHtmlOf`), `tests/first-link.test.ts` (new), `tests/first-page.test.ts` (new), `tinker.graph` and `tinker.effects` (my lines only)
 - T12b: `src/speed/start-js.server.ts` (new), `src/speed/budget.ts` (`startJs`), `src/speed/run.server.ts` (the report line and step), `speed.json` (`startJs`), `tests/speed-start-js.test.ts` (new), `tests/speed-run.test.ts` (the budgets fixture)
 
 Agreed with m: tests under load (easel-e4, 2026-11-26): it does not edit `tests/pictures.test.ts`
@@ -216,8 +217,22 @@ the picture key with the lead of dark look B (eae12f93) before T1.
     the mark `easel:open`, then idle (at most 10 s with no mark). Start JS 277.4 to 235 KB gzip; `startJs` 237.
     CI gates 46456898889 green. 827d0b3 made the speed gate red (the menu file came before `easel:open`; #37).
   - T12d The next cut by measured cost, then the phone profile again.
-    Not in: HTML at the Cloudflare edge (back when easel comes near production, the person); zod/mini (147
-    client files import zod; back when the budget needs it).
+  - T13 The first data of the canvas page comes in its HTML, through a link that easel owns. The
+    person (2026-12-01): "the intial data should not be coming from websocket"; then "that's not
+    actually the remoteData problem but rather how link got implemented"; then "do the B for now".
+    The Tinker change (#106, `initial` in remoteData) stays in the worktree `hydrate-106`, not landed.
+    - T13a The link `firstLink` (`src/viewer/first-link.ts`): `call` and `watch`, as `ws.client`
+      has them. A call whose address and value are in the page data gets that reply once, with no
+      socket. A watch of a part whose ask is in the page data gets its first signal at once. All
+      other calls go to `ws.client`. Check: `tests/first-link.test.ts`.
+    - T13b The route `GET /c/{canvas}` (`src/viewer/first.server.ts`): the page HTML with a
+      `<script type="application/json" id="easel-first">` of the first replies: `users.me` and the
+      parts of the canvas page, read in a session with the request, through the same guards. A
+      refused read is left out. `<` is escaped; `cache-control: no-store`. Check:
+      `tests/first-page.test.ts`.
+    - T13c Verify: `check:plain`, the speed gate, the smoke, then page.load traces of the live page.
+      Not in: HTML at the Cloudflare edge (back when easel comes near production, the person); zod/mini (147
+      client files import zod; back when the budget needs it).
 
 ## Paused (2026-11-26 05:45Z)
 

@@ -17,10 +17,13 @@ import { queue } from "@/queue";
 import { routeTree } from "@/routes";
 import { stage } from "@/stage";
 import { todo } from "@/todo";
+import { firstLink, firstScriptId, pageTextOf } from "@/viewer/first-link";
 import { tabMeta } from "@/viewer/gate";
 import { words } from "@/words";
 
 const stop = new AbortController();
+
+const given = pageTextOf.parse(document.getElementById(firstScriptId)?.textContent ?? null);
 
 const app = createScope({
   signal: stop.signal,
@@ -33,24 +36,25 @@ const app = createScope({
       errors: window,
     }),
     ws.client({ url: `${location.origin.replace(/^http/, "ws")}/rpc`, meta: tabMeta }),
+    firstLink({ replies: given, call: ws.client.call, watch: ws.client.watch }),
     greet.api({ remote: ws.client }),
     access.browser({ remote: ws.client }),
-    access.user({ remote: ws.client }),
+    access.user({ remote: firstLink }),
     access.owner({ remote: ws.client }),
-    home.board({ read: ws.client }),
+    home.board({ read: firstLink }),
     home.codes({ read: ws.client }),
     todo.board({ read: ws.client }),
     todo.api({ remote: ws.client }),
     issues.board({ read: ws.client }),
     issues.api({ remote: ws.client }),
-    frames.board({ read: ws.client }),
+    frames.board({ read: firstLink }),
     frames.api({ remote: ws.client }),
     frames.viewer({ remote: ws.client }),
     frames.pass({ remote: ws.client }),
     queue.viewer({ remote: ws.client }),
     queue.starts({ remote: ws.client }),
     words.api({ remote: ws.client }),
-    stage.board({ read: ws.client }),
+    stage.board({ read: firstLink }),
     stage.api({ remote: ws.client }),
   ],
 });

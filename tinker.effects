@@ -593,6 +593,17 @@ designProof.servedBuild failed writes{}
 designProof.servedBuild served writes{}
 designProof.toolAnswer answered writes{}
 designProof.toolAnswer failed writes{}
+firstLink.call decode writes{}
+firstLink.call encode writes{}
+firstLink.call failed writes{}
+firstLink.call invalid writes{}
+firstLink.call link writes{}
+firstLink.call missing writes{}
+firstLink.call refused writes{}
+firstLink.call value writes{}
+firstLink.watch value writes{}
+firstPage.answer value writes{}
+firstPage.route value writes{}
 fixtures.change merged writes{}
 fixtures.change stale writes{}
 fixtures.change tooBig writes{}
