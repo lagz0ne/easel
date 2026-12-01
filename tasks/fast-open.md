@@ -56,7 +56,7 @@ first open after a put or a change of the look. (Q1, S8; SPEC-speed step `open`,
 - `tasks/fast-open.md`
 - T12a: files under `~/work/tmp/` only (the phone profile script)
 - T12c: `src/viewer/menu-code.tsx` (new: the resource `viewer.menuCode` imports `@base-ui/react/menu`; `MenuShell`), `src/viewer/canvas.tsx` (`ZoomPick`, `useResource(menuCode)` in `CanvasPage`), `src/viewer/panel.tsx` (`ListMenu`), `src/viewer/popover.tsx` (`More`, `MoreMenu`, `CloseItem`), `src/viewer/pages-list.tsx`, `src/viewer/switch-pick.tsx` (the menus only), `vite.config.ts` (the vendor group test only), `tests/browser/viewer-menu-code.test.tsx` (new), `tests/browser/viewer-pages.test.tsx` (wait for the menu after a click), `speed.json` (`startJs` 237), `tinker.graph` and `tinker.effects` (my lines only)
-- T13: `src/viewer/first-link.ts` (new), `src/viewer/first.server.ts` (new), `cmds/browser.tsx` (the link of four services), `cmds/server.ts` (the route, its path and `firstServer`), `cmds/pages.ts` (`siteHtmlOf`), `tests/first-link.test.ts` (new), `tests/first-page.test.ts` (new), `tinker.graph` and `tinker.effects` (my lines only)
+- T13: `src/viewer/first-link.ts` (new), `src/viewer/first.server.ts` (new), `cmds/browser.tsx` (the link of five services, the start of the router), `cmds/server.ts` (the routes, their paths and `firstServer`), `cmds/pages.ts` (`siteHtmlOf`), `src/home/home.tsx` (the row link), `src/routes.tsx` (the root context type), `tinker/components/telemetry/page-load.ts` (the route at load), `tests/first-link.test.ts` (new), `tests/first-page.test.ts` (new), `tests/browser/home.test.tsx` (criterion 4), `tinker.graph` and `tinker.effects` (my lines only)
 - T12b: `src/speed/start-js.server.ts` (new), `src/speed/budget.ts` (`startJs`), `src/speed/run.server.ts` (the report line and step), `speed.json` (`startJs`), `tests/speed-start-js.test.ts` (new), `tests/speed-run.test.ts` (the budgets fixture)
 
 Agreed with m: tests under load (easel-e4, 2026-11-26): it does not edit `tests/pictures.test.ts`
@@ -232,10 +232,28 @@ the picture key with the lead of dark look B (eae12f93) before T1.
           `tests/first-page.test.ts`.
     - T13c Verify: `check:plain`, the speed gate, the smoke, then page.load traces of the live page.
       Done: 28cb350 (live build 563). `tinker check: OK` on a clean copy; ship --full smoke OK; CI gates
-      46578976575 green. Live, signed in: 11 replies in the HTML; open 159-342 ms on vibea. Open: the
-      `page.load` trace of a far browser.
+      46578976575 green. Live, signed in: 11 replies in the HTML; open 159-342 ms on vibea. The far
+      browser of the person (traces 05:14, 06:50, 06:51): see T13d, T13e. A direct open of `/c/<canvas>`
+      at 06:51 took 1229 ms, with no socket wait before the open.
       Not in: HTML at the Cloudflare edge (back when easel comes near production, the person); zod/mini (147
       client files import zod; back when the budget needs it).
+    - [x] T13d The home page `/` brings `users.me`, `rows` and `codes` in its HTML (route `GET /`,
+          `firstPage.home`). `page.load` keeps the path of the load, not the path at the send: the 05:14
+          trace said `/c`, but the person opened `/` and then clicked a canvas. Done: f6c938b (live build
+          565), CI gates green. Live, signed in: the home HTML gave `users.me` and `rows.ask`; home rows at
+          102 ms on vibea. The person at 05:57: home loads 478-985 ms.
+    - [x] T13e A canvas row of the home page loads `/c/<canvas>` as a new page (`reloadDocument`), so the
+          canvas comes with its data in the HTML. The 06:50 trace: a click from home took 3.3 s over the
+          socket (users.me, pages, parts, docs in a row). Done: 94ba959 (live build 566), CI gates green.
+          Live: the click gave a new document with 11 replies. Check: `tests/browser/home.test.tsx`
+          (criterion 4).
+    - [x] T13f The advice for timjobs (the person, 2026-12-01: "apply the same", "no need to remeasure"):
+          the router and `ScopeProvider` get the starting scope, not `await app.ready`; the root context is
+          `Pick<Scope.Starting, "run">`; `defaultPreload: "intent"`. Already there: the first answer in
+          the HTML (T13, T13d), `no-store` HTML (it holds data of one user), `immutable` hashed files, the
+          lazy menu code (T12c). Not done: `zod/mini` (cut in T12), the `budget` stage (it needs Tinker
+          0.36.10; easel has 0.36.4 and the `startJs` speed budget). Done: 787f5b5 (live build 567), CI
+          gates green. Not measured again, as the person said.
 
 ## Paused (2026-11-26 05:45Z)
 

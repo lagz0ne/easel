@@ -28,14 +28,17 @@ open after a put or a new look.
   socket; all other calls go to `ws.client`. Live, signed in: 11 replies in the HTML, open mark 159-342 ms in a
   browser on vibea. CI gates 46578976575 green (speed too). The Tinker change #106 is parked in
   `~/work/tmp/2026-12-01-tinker-106` (branch `hydrate-106`), not landed: the person picked a link that easel owns.
+- T13d home first data (f6c938b, build 565): `GET /` writes `users.me`, `rows`, `codes`; `page.load` keeps the
+  path of the load. T13e (94ba959, build 566): a home row loads `/c/<canvas>` as a new page. T13f (787f5b5, build
+  567): render before `app.ready`, `defaultPreload: "intent"`. Person's far browser: canvas open 1229 ms (06:51),
+  home 478-985 ms (05:57); before, a click from home took 3.3 s.
 - p95cold: the speed gate sets `EASEL_SHARE_OPENS_PER_MINUTE` (2a905bf). CI cold 200: p95 1733 ms.
 - Final review (build 532): success checks 1, 3, 4, 5, 6 proven; check 2 partly (2 of 105 routes
   at 69 and 106 ms, no draw, busy host). Evidence: `~/work/tmp/2026-11-30-fast-open-verify/NOTES.md`.
 
 ## In flight
 
-T13c: read the `page.load` traces of the person's next canvas open (a far browser). The goal: no wait on the
-first socket, open near 2.7 s on the phone (it was 4.9 s).
+T13c: the person confirms the open in a far browser (build 567). Not measured again after T13f, as the person said.
 
 T12d: the next JS cut by measured cost, then the phone profile again (5 runs at load below 8, compare with
 T12a: open 4759 ms median). The phone runs on build 548 were not valid: the vendor file took 4-19 s.
@@ -60,6 +63,10 @@ T12a: open 4759 ms median). The phone runs on build 548 were not valid: the vend
   the link a test inner call that answers each kind (`tests/first-link.test.ts`).
 - A watch of a given part: the server's first signal can come before the page ask is applied. Then remoteData
   drops the page answer as stale. `firstLink.watch` holds the server's pushes until the page ask is taken.
+- `page.load` before T13d read the route at the send: an open of `/` and a click to a canvas showed as `/c`.
+  Read the `home.*` and `viewer.*` spans of the trace to see which page loaded.
+- A test of `reloadDocument` cannot let the click load: the iframe of vitest goes away. Block it with
+  `history.block`; a page load asks the blocker with the current path, a router move with the next path.
 - The shared `tinker.graph` has the lines of other missions. Run `tinker check --write` on a clean copy of HEAD
   with only your files (`git archive HEAD`, then `offload --dir`), and ship your lines with `ship.sh -p`.
 
