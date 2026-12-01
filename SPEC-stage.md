@@ -253,9 +253,12 @@ rule: **each level loads only what the level above it shows.**
 24. **Level 2, the frames of the open page.** The cell `stageFrames` is keyed by canvas, page
     and stage key. The stage layer reads `where({ canvas, page })` for the open page only. A
     row is light: the place, the size, the names and the hashes. It has no value and no replies.
-25. **Level 3, the answer of a frame in view.** `stage.answer({ canvas, key })` gives the value
-    and the replies of one frame, with its member hash. The stage layer asks for it only when the
-    frame comes into view, and keeps it by member hash. A changed hash asks again; a frame that
+25. **Level 3, the answer of a frame near the view.** `stage.answer({ canvas, key })` gives the
+    value and the replies of one frame, with its member hash. The stage layer asks for it when the
+    frame comes into view or within half a window of it, and keeps it by member hash. (Changed on
+    2026-12-01, the person: "now it'll only show when I scroll over it, so we'll want to have
+    prefetch like in the app as well". The margin is `viewer.showMargin` of the canvas, 0.5. The
+    frames in that band always stay live, also past the 24 of `stage.kept`.) A changed hash asks again; a frame that
     did not change never asks again.
 26. **Level 4, the code of a screen in a live frame.** A live document loads its stage module from
     `/api/stage/m/<name>`. All the frames of one screen share one module, and the browser keeps it
@@ -394,7 +397,8 @@ type Apply =
    other iframe 1 time.
 5. **W8.** After a deploy, `easel stage put easel-ia` prints `same`.
 6. **W9.** A browser test with 1000 stage frames on 20 pages: the open page reads only its own frame
-   rows, and asks for the answers of the frames in view only.
+   rows, and asks for the answers of the frames in view or within half a window of it only. A
+   frame within half a window below the view gets its live document before a scroll.
 7. `tinker check` is OK: a test reaches each exit of each new operation.
 
 ## Boundaries

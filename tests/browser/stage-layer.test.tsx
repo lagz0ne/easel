@@ -159,12 +159,17 @@ function shown(client: Scope.Handle) {
   return host;
 }
 
-function inWindow(element: Element) {
+function nearWindow(element: Element) {
   const box = element.getBoundingClientRect();
-  return box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
+  const ahead = innerHeight * 0.5;
+  return (
+    box.bottom > -ahead && box.top < innerHeight + ahead && box.right > 0 && box.left < innerWidth
+  );
 }
 
-test("W9: a stage of 1000 frames on 20 pages reads only the frame rows of the open page, and asks only for the answers of the frames in view", async () => {
+const keyOf = (element: Element) => element.getAttribute("data-key") ?? "";
+
+test("W9: a stage of 1000 frames on 20 pages reads only the frame rows of the open page, and asks only for the answers of the frames in view or within half a window of it", async () => {
   const seeded = Array.from({ length: 20 }, (_page, p) =>
     Array.from({ length: 50 }, (_frame, f) => rowOf(p, f)),
   ).flat();
@@ -177,9 +182,9 @@ test("W9: a stage of 1000 frames on 20 pages reads only the frame rows of the op
   expect(frameReads().every((one) => one.includes('"page-00"'))).toBe(true);
 
   const figures = [...host.querySelectorAll("figure")];
-  const inView = figures.filter(inWindow).map((one) => one.getAttribute("data-key"));
+  const near = figures.filter(nearWindow).map(keyOf);
   expect(world.asked.length).toBeLessThan(50);
-  expect(world.asked.every((key) => inView.includes(key))).toBe(true);
+  expect(world.asked.every((key) => near.includes(key))).toBe(true);
 
   await expect.poll(() => host.querySelectorAll("iframe").length).toBe(world.asked.length);
   world.asked.splice(0);
@@ -192,6 +197,28 @@ test("W9: a stage of 1000 frames on 20 pages reads only the frame rows of the op
       .every((one) => one.includes('"page-07"')),
   ).toBe(true);
   expect(world.asked.filter((key) => !key.startsWith("p7."))).toEqual([]);
+});
+
+test("a frame within half a window below the view loads its answer and its live document before a scroll, as a frame of the canvas does, and a frame further away does not", async () => {
+  const seeded = Array.from({ length: 50 }, (_frame, f) => rowOf(0, f));
+  const { world, client } = await serve(seeded);
+  const host = shown(client);
+  await expect.poll(() => host.querySelectorAll("figure").length).toBe(50);
+
+  const figures = [...host.querySelectorAll("figure")];
+  const topOf = (element: Element) => element.getBoundingClientRect().top;
+  const ahead = figures
+    .filter((one) => topOf(one) >= innerHeight && topOf(one) < innerHeight * 1.4)
+    .map(keyOf);
+  const far = figures.filter((one) => topOf(one) > innerHeight * 2).map(keyOf);
+  expect(ahead.length).toBeGreaterThan(0);
+  expect(far.length).toBeGreaterThan(0);
+
+  await expect.poll(() => ahead.every((key) => world.asked.includes(key))).toBe(true);
+  await expect
+    .poll(() => ahead.every((key) => host.querySelector(`iframe[data-key="${key}"]`)))
+    .toBe(true);
+  expect(world.asked.filter((key) => far.includes(key))).toEqual([]);
 });
 
 test("W7: after a second stage write, the changed frame loads again and each other frame keeps its document", async () => {

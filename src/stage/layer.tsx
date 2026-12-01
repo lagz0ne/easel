@@ -4,6 +4,8 @@ import { memo } from "react";
 import type { CSSProperties } from "react";
 import { z } from "zod";
 
+import { showMargin } from "@/viewer/settings";
+
 import { stageModulePath } from "./contract";
 import type { BoardFrame, BoardPage } from "./contract";
 import { stage } from "./index";
@@ -20,7 +22,7 @@ export const stageFormPolicy = "form-action 'none'";
 
 export const stageOpenPage = data<string | null>({ label: "stage.openPage", initial: null });
 
-export const stageInView = data<readonly string[]>({ label: "stage.inView", initial: [] });
+export const stageNear = data<readonly string[]>({ label: "stage.near", initial: [] });
 
 export const stageKept = data<readonly string[]>({ label: "stage.kept", initial: [] });
 
@@ -124,12 +126,12 @@ export const askAnswer = operation({
 
 export const stageSaw = operation({
   label: "stage.saw",
-  input: z.array(z.object({ row: z.custom<BoardFrame>(), inView: z.boolean() })),
-  depends: { seen: stageInView.controller, kept: stageKept.controller, askAnswer },
+  input: z.array(z.object({ row: z.custom<BoardFrame>(), near: z.boolean() })),
+  depends: { seen: stageNear.controller, kept: stageKept.controller, askAnswer },
   run: ({ seen, kept, askAnswer }, { input }) => {
     const now = new Set(seen.get());
-    for (const { row, inView } of input) {
-      if (inView) {
+    for (const { row, near } of input) {
+      if (near) {
         now.add(row.key);
       } else {
         now.delete(row.key);
@@ -137,10 +139,11 @@ export const stageSaw = operation({
     }
     seen.set([...now]);
 
-    const asks = input.filter((one) => one.inView);
+    const asks = input.filter((one) => one.near);
     const fresh = asks.map(({ row }) => row.key);
-    const older = kept.get().filter((key) => !fresh.includes(key));
-    kept.set([...fresh, ...older].slice(0, stageLiveCap));
+    const stillNear = [...now].filter((key) => !fresh.includes(key));
+    const older = kept.get().filter((key) => !now.has(key));
+    kept.set([...fresh, ...stillNear, ...older].slice(0, Math.max(stageLiveCap, now.size)));
     return Promise.all(asks.map(({ row }) => askAnswer.run({ input: row })));
   },
 });
@@ -148,17 +151,20 @@ export const stageSaw = operation({
 export const stageSight = resource({
   label: "stage.watcher",
   target: "scope",
-  depends: { seen: stageInView.controller, stageSaw },
-  factory: ({ seen, stageSaw }, ctx) => {
+  depends: { seen: stageNear.controller, stageSaw, showMargin },
+  factory: ({ seen, stageSaw, showMargin }, ctx) => {
     const rows = new WeakMap<Element, BoardFrame>();
     const watchers = new Map<string, (element: HTMLElement | null) => (() => void) | undefined>();
-    const observer = new IntersectionObserver((entries) => {
-      const input = entries.flatMap((entry) => {
-        const row = rows.get(entry.target);
-        return row ? [{ row, inView: entry.isIntersecting }] : [];
-      });
-      void stageSaw.run({ input });
-    });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const input = entries.flatMap((entry) => {
+          const row = rows.get(entry.target);
+          return row ? [{ row, near: entry.isIntersecting }] : [];
+        });
+        void stageSaw.run({ input });
+      },
+      { root: document, rootMargin: `${showMargin * 100}% 0px` },
+    );
     ctx.defer(() => observer.disconnect());
 
     return (row: BoardFrame) => {
