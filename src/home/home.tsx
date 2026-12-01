@@ -257,7 +257,7 @@ function Row({ row }: { row: HomeRow }) {
 
   return (
     <li>
-      <Link className="e-home-row" to="/c/$canvas" params={{ canvas: row.canvas }}>
+      <Link className="e-home-row" to="/c/$canvas" params={{ canvas: row.canvas }} reloadDocument>
         <span className="e-home-main">
           <span className="e-home-name">{row.name}</span>
           <span className="e-home-meta">

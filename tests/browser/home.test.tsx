@@ -395,14 +395,36 @@ test("a member sees no codes that wait", async () => {
 });
 
 for (const size of [phone, desk]) {
-  test(`criterion 4 (${size.w} x ${size.h}): a row opens its canvas at /c/<canvas>; the back button before its name goes to the list`, async () => {
+  test(`criterion 4 (${size.w} x ${size.h}): a row loads /c/<canvas> as a new page, so the canvas comes with its first data in the HTML and waits on no socket`, async () => {
+    const server = await boot();
+    world.signedIn = true;
+    server.run(putRow, { input: { canvas: "shop", name: "Shop", inbox: 0, changed: now } });
+    const shown = await tab(server, "/", size);
+    const leftFrom: string[] = [];
+    const stopTheLoad = shown.history.block({
+      blockerFn: ({ nextLocation }) => {
+        leftFrom.push(nextLocation.pathname);
+        return true;
+      },
+      enableBeforeUnload: false,
+    });
+    onTestFinished(stopTheLoad);
+    const row = page.getByRole("link", { name: /^Shop/ });
+
+    await row.click();
+
+    await expect.poll(() => leftFrom).toEqual(["/"]);
+    expect(row.element().getAttribute("href")).toBe("/c/shop");
+    expect(shown.history.location.pathname).toBe("/");
+  });
+
+  test(`criterion 4 (${size.w} x ${size.h}): /c/<canvas> shows its canvas; the back button before its name goes to the list`, async () => {
     const server = await boot();
     world.signedIn = true;
     server.run(putRow, { input: { canvas: "shop", name: "Shop", inbox: 0, changed: now } });
     server.run(putFrame, { input: "shop" });
-    const shown = await tab(server, "/", size);
+    const shown = await tab(server, "/c/shop", size);
 
-    await page.getByRole("link", { name: /^Shop/ }).click();
     await expect
       .element(page.getByRole("region", { name: "Frames" }).getByText("Checkout"))
       .toBeVisible();
