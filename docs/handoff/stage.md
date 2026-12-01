@@ -42,13 +42,11 @@ In the ledger: `mission ledger easel/stage --verify`. Nothing open in code.
    person runs `mission retire easel/stage`.
 2. Open gaps: no `--base` flag for `easel stage put` (`changed` is proven by tests only); no live
    run of `easel stage check` (it runs `tinker check`, which must go through `offload`, and offload
-   does not copy the agent login); the throwaway canvas `stage-review-xo0gwg` is live, and only
-   the person can say to delete it.
+   does not copy the agent login); the throwaway canvas `stage-review-xo0gwg` is deleted (2026-12-01).
 
 ## Waiting on the human
 
-- An OK to delete the throwaway canvas `stage-review-xo0gwg` (pick: delete; it holds only review
-  data).
+- none (the throwaway canvas `stage-review-xo0gwg` was deleted on 2026-12-01 with the person's OK)
 
 ## Traps
 
