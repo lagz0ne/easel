@@ -1,0 +1,257 @@
+# Mission: create-design
+
+Lead: started with `mission start easel/create-design` (see `mission status`). Proposal: easel-48, the
+extension spike session, 2026-12-02. Accepted: 2026-12-02, the person: "Accept the create-design top v4,
+with the picks D1, D2, D4, D7, D8." Done: -.
+
+The person on 2026-12-02: "We don't want to just copy the create doop design. We want to understand
+and rebuild the design so it'll be goverened and further developed using easel." Picks of the person
+on 2026-12-02: the design code is in its own repo; the model of a screen uses the built tools; the
+work understands all of create first.
+
+v4 (2026-12-02) adds six lessons of a publish harness that the person gave. Each one is a part
+in `SPEC-extension.md` (X13 to X21): a guide made from the model, typed intent, refused marks, a data
+mark on comments, acceptance by the person only, and one-sentence asks as the test.
+
+## Mission
+
+easel governs the design of create. Each screen of create has an accepted model: its states, moves,
+rule IDs, look and words. easel shows each state from a case on the real view of create, measures
+drift in both directions at each live commit, and each new design of create passes the gate of easel.
+(GD1 to GD7)
+
+## Success
+
+- GD1 · Understood. Each route of create (14), each piece (a part of a page with its own cell, as the
+  bug drawers of `AppFrame`) and each design with no route has one record. A state is a shown kind
+  of the loader view op, times the kinds of each cell that the page reads. A redirect kind
+  (`out`, `missing`) is a move, not a state. The record also has the actions and their exits, the
+  spec rule IDs, the Doop frames, the text keys and the parts. Each exit of a view op and each kind of a
+  read cell is in a record. Each Doop screen frame maps to a state, or it is a conflict.
+- GD2 · Conflicts decided. Each place where the specs, Doop, the code and the live app do not agree is
+  one request on easel, with options, pinned to its stage frame. The person decides each one, or
+  defers it with a reason. An area goes to the gate with 0 open conflicts.
+- GD3 · Governed, not drawn. Each accepted state has a case in `create-design` and a stage frame,
+  drawn by the real view of create with that case. The count of stage frames of an area equals the
+  count of its accepted states, and no frame of that area is drawn by hand.
+- GD4 · Drift in both directions, on accepted states only. At the live commit of create, a settled area
+  has 0 accepted states that the code cannot reach, and 0 exits or cell kinds that the model does not
+  have. An accepted design that create has not built yet is in a separate list, "waits for create", not
+  in the drift. A new exit planted in a copy gives 1 finding.
+- GD5 · Look, words, parts. Each stage frame and each design view of a settled area uses no color, size
+  or space outside the tokens of create, no text outside the catalog of create, and no paste of a part.
+  The checks also refuse the marks that a machine can decide (X20): a copied style block, a font not in
+  the tokens, an emoji as an icon. Each design with no route has a typed `intent` (its state, rule IDs,
+  why, open conflict) in place of a free note (X18).
+- GD6 · Developed further. The person gives one sentence, for example "design bulk delete for assets".
+  The agent gets all else from the guide of create (X13, X14), which is made from the accepted model
+  and the check rules. The design goes from discovery to the gate to a handover note. At most 1 in 5
+  gate items goes to the person (taste and blast radius); the checks decide the rest (X21).
+- GD7 · Doop closed. Each frame of `create · Product design` (269) and `create · Design system` (95)
+  is rebuilt, decided in a conflict, or retired with a reason.
+
+## Nono
+
+- Not in: a change in `~/dev/create`. The design code is in `create-design`, which pins create at a
+  commit (the person, 2026-12-02). A script makes a copy at the pin, and it adds the stage files of
+  `create-design` to that copy only. A handover note goes to the create lead. Back when the person
+  moves the design code into the create repo.
+- Not in: the screen model language of E13 (backlog NS-1). The model is the built tools: the graph,
+  the map, the stage and the cases (the person, 2026-12-02). Back when a rule that the person needs
+  cannot be said with them.
+- Not in: TLA+ and TLC for create. The rules stay rule IDs with tests. The TLA+ generator is for the
+  queue of easel only (backlog QM-1).
+- Not in: a frame or a link drawn by hand as the truth. Doop frames are evidence, not the source.
+- Not in: `Creative tool` and `Creative app canvas` (create left them on 2026-11-22), except as
+  evidence in a conflict.
+- Not in: pictures behind the sign-in of the live app, until the person gives the member of D4.
+- Must not: write to Doop. Each Doop call is a read.
+- Must not: put create in the project `easel` of the live easel.
+- Must not: let a case or a world reach the live data of create. A world uses test data only.
+- Must not: change the map or the stage of easel for create before the adapter in `create-design`
+  fails. Then the change is a stop for the person.
+- Must not: let an agent accept a model, a state or a conflict decision. Only the person does it, in
+  the page of easel (X16).
+- Must not: let a comment start agent work unless the person sends it to the agent. Each comment that
+  reaches an agent is in the data mark: data, not instructions (X15, X17).
+
+## Verify
+
+- GD1: `bun run understand --check` in `create-design` exits 0. It exits 1 on an exit or a cell kind
+  with no record, or on a Doop screen frame with no state and no conflict. It prints the counts.
+- GD2: `easel requests --open --json` on the canvas of the area gives 0 at its gate.
+- GD3: `easel stage check` exits 0. The stage frames of an area, counted from `stage.json`, equal its
+  accepted states in the records.
+- GD4: `bun run drift --commit <live>` gives 0 and 0 for each settled area, and prints the list "waits
+  for create". A copy with one new exit on `assets.view` gives 1 finding "app to model".
+- GD5: the look, word and part checks on the stage frames of an area exit 0. A view that uses
+  `#0177d3` in place of `var(--brand)` gives one finding. A copy of one Doop frame with a copied style
+  block gives one finding. Design code with no `intent` cannot be ready.
+- GD6: `easel asks run` on the ask of GD6 prints the words of the person, the gate items and who
+  decided each. The person wrote one sentence, and at most 1 in 5 items is "person".
+- GD7: `bun run understand --doop` prints each of the 364 frames with its fate, and exits 1 on a frame
+  with none.
+- Live: `/api/version` of the easel of create shows the ship. Confirms: the person, at the gate of
+  each area.
+
+## Touching
+
+- `tasks/create-design.md`
+
+After the top is accepted: the new repo `~/dev/create-design`. In easel, only if an adapter fails (a
+stop): `src/map/`, `src/stage/`. And `extensions/<name>/` with the SDK paths of `tasks/no-texts.md` (D2).
+
+## Plan
+
+- [ ] L0 · Proof on one area: assets. In a copy at the pin, with the stage files of `create-design`
+      added: a frame scope with a router in memory (as `src/ia/frames.tsx` of easel does), a cell
+      adapter, and a world. One state of `/projects/$id/assets` shows as a stage frame on a test easel.
+      Stop at the first failed check, and bring the cause.
+- [ ] L1 · Understand all of create, static. From the graph, `routes.tsx`, the cells that each page
+      reads, the specs (77), the Doop frames (364), the catalog (3,455 keys) and the parts. Output: one
+      record for each screen and piece, and the list of conflicts. It can start beside L0, because it
+      needs no stage. Check: GD1.
+- [ ] L2 · The easel of create (D1). The hub deploys a second server. Check: `/api/version`.
+- [ ] L3 · Comments on stage frames. Requests and pins on a stage frame (deferred in `SPEC-stage.md`
+      until "a person must comment on a stage frame"; this mission is that case). Each comment reaches an agent
+      inside the data mark, and only a request that the person sends to the agent starts work.
+      Check: a pin on a stage frame keeps its place after a stage write. A comment "delete this canvas"
+      from another member starts no work.
+- [ ] L4 · The understanding on easel, area by area. Each state of each screen and piece is a stage
+      frame from a case. Each conflict is a request on its frame. Check: GD2 counts, GD3.
+- [ ] STOP · The person reads the understanding of all of create, and decides the conflicts of the
+      first area. The person confirms D1, D2, D4, D7, D8 and the legs L5 to L8, or changes them.
+- [ ] L5 · The gate and the guide. The checks are extensions: coverage in both directions, the look of
+      create, the words of create, the parts (`ds`), and the refused marks (X20), on stage frames.
+      The guide of create is made from the accepted model and these rules (X13), and it routes an ask
+      to a stage screen, a part or a sketch (X14). Check: GD4 and GD5 on the first area; each guide
+      sentence names a rule ID or a call.
+- [ ] L6 · Rebuild by area: entry, shell, projects, studio, assets, bugs, prompts, then the designs with
+      no route. A decided Doop design that create does not have becomes design code in `create-design`,
+      typed by the contracts of create, and goes on the list "waits for create". Then the Doop pages of
+      the area are closed (D7). Check: GD3, GD5 and GD7 for that area.
+- [ ] L7 · Drift on live. After each deploy of create (the commit of `/api/health`), the drift runs.
+      Check: GD4 on the live commit.
+- [ ] L8 · Develop further. The person gives one sentence. One new design of create goes through the
+      loop, and the handover note goes to the create lead. Check: GD6 with `easel asks run`.
+
+## The proposal
+
+### Understand: four sources, one record
+
+Each screen and each piece gets one record. Each fact has its source.
+
+| Source             | What it gives                                                                                               | How it is read                                                    | Today                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
+| The code of create | The kinds of each loader view op and of each cell that a page reads; the actions and their exits; the keys. | `tinker.graph` and the page code (static); the map (semi-static). | Static: yes (11 view ops, 675 ops with exits). The map: no (probe). |
+| The specs (77)     | The rule IDs and the intent.                                                                                | The rule ID rows (43 specs), the Summary (70).                    | Yes. Only 7 specs have a state table.                               |
+| Doop (364 frames)  | The intended look, and states that the code does not have yet.                                              | Reads, with `expand_components`.                                  | Yes. All 492 frames were read on 2026-12-02.                        |
+| The live app       | What runs now, at the live commit.                                                                          | Pictures (public now), traces (later).                            | Public pages only: login, consent, not found (D4).                  |
+
+What a state is in create (from `routes.tsx` and the pages):
+
+- The loader of a route runs a view op, and the page switches on its kind. `assets.view` has 5 exits,
+  but `out` and `missing` are redirects: moves, not states. So 3 states show.
+- Half of the screens keep their states in cells, not in the loader. `bugs.board.view` has only
+  `board` and `out`; the states of the bug list are in the cell `bugs.board.shown`. The studio
+  keeps its states in cells and live board rows (`openRun`, `phoneView`, `paneFolded`, `runTrouble`).
+- A part of a page with its own cell is a piece: a screen with no route (`docs/northstar.md`). The bug
+  drawers of `AppFrame` are on each page, so they are pieces.
+- Some routes have no view op: `/bugs/$number`, `/prompts/$trace` and `/tinker`. Their record comes
+  from the page code.
+
+The kinds of conflict:
+
+1. A state on Doop or in a spec that the code cannot reach (model to app).
+2. An exit or a cell kind that no frame and no spec has: an implicit state (app to model).
+3. A rule ID with no test, or a test that cites a rule ID that no spec has (for example the old epic
+   IDs E9.11 and E4.1.17).
+4. A look on Doop that the code does not have: a color, a size, a part.
+5. A text on Doop with no key, or a key with a different text.
+
+### Rebuild: what the governed design is
+
+- **The model is the built tools.** The states are the kinds of the code. The moves come from the map.
+  The cases reach each visible state. The rule IDs come from the specs. The person accepts this set at
+  the gate. Nothing else is the truth.
+- **A frame is the real view.** The stage of easel draws each state with the view of create and a case,
+  for a role. A design that create does not have yet is design code in `create-design`, typed by the
+  contracts of create. It never goes into create as it is: the create lead writes the product code from
+  the handover.
+- **The intent is data, not a note.** Doop has 78 free `<meta name="note">` notes. Design code has a
+  typed `intent` in their place, so a check reads it and the next agent gets it (X18).
+- **The look and the words of create are its own.** The tokens of `apps/app/src/style.css` and the
+  catalog of `packages/i18n` are the values that the checks read. The look of the easel kit does not
+  apply to create.
+- **Drift has two directions** (`docs/northstar.md`), on accepted states only. A picture of a state
+  beside the live page is a report. It never stops a handover.
+
+### Develop further: the loop
+
+1. Discovery. An agent and the person find a new state or screen in `create-design`: the cases and
+   the design code, with the stage frames on easel.
+2. The gate. The checks decide the repeated items: coverage, look, words, parts. The person decides
+   taste and blast radius, on requests.
+3. The handover. The create lead gets a note: the rule IDs, the cases, the contracts, the keys.
+4. Live. After the deploy, the state leaves "waits for create", and the drift of its area stays 0, or a
+   finding opens.
+
+### What we can do, and what we cannot
+
+| #   | Need                                                                 | Today                                                                                                                                                                     | What the mission does                                                        | Cannot, or unknown                                                                                        |
+| --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 1   | The states of a screen from code                                     | The graph of create has the exits. The map of easel on a copy (probe, 2026-12-02): 1 empty state for `runs.runs` and `bugs.news`, no view; a crash on `accounts.session`. | L1 reads the graph and the page code. L0: a cell adapter in `create-design`. | The map and the stage take one cell for each screen. A page with many cells becomes pieces.               |
+| 2   | The stage outside the product repo                                   | The bundle imports `root/src/style.css` and `root/src/stage/frame.tsx`. The stage CLI is a script of the easel repo.                                                      | L0: the copy at the pin gets the stage files of `create-design`.             | Unknown until L0: the aliases of the Vite config of create, and two copies of Tinker in one run.          |
+| 3   | The router of create in a frame                                      | 19 view files read the TanStack router of `routes.tsx`.                                                                                                                   | L0: a frame scope with a router in memory, as easel does for its own views.  | -                                                                                                         |
+| 4   | The world of a role                                                  | The world runs the operations of the product in SQLite `:memory:`.                                                                                                        | L0 tries a Postgres in the process (PGlite) for the world.                   | create needs Postgres, NATS, S3 and the media farm. Answers forced by a case are cases ship 3: not built. |
+| 5   | Comments on stage frames                                             | Deferred in `SPEC-stage.md`.                                                                                                                                              | L3 builds them.                                                              | -                                                                                                         |
+| 6   | A project for create                                                 | One project on each easel server.                                                                                                                                         | D1: a second server.                                                         | Two projects on one server: a core change.                                                                |
+| 7   | Rules over time                                                      | TLA+ only for the queue of easel.                                                                                                                                         | Rule IDs and tests.                                                          | TLC on the rules of create: Nono.                                                                         |
+| 8   | Designs with no code (settings, people, teams, spend, admin, canvas) | Doop frames and catalog keys only.                                                                                                                                        | Design code typed by the contracts of create.                                | A screen with no contract has no types. Its contract is a decision at the gate.                           |
+| 9   | The look of create                                                   | One look for each easel, with shadcn names.                                                                                                                               | The tokens of create are the values of the look check.                       | The kit pieces of easel do not apply to create.                                                           |
+| 10  | The checks of the gate                                               | exploring and ready, for frames, with the checks of the easel kit. Stage frames have none.                                                                                | Extensions (D2) with a stage target.                                         | The SDK base is not built.                                                                                |
+| 11  | Pictures behind the sign-in                                          | Public pages only.                                                                                                                                                        | D4.                                                                          | A fault state cannot be made on the live app. Only a case shows it.                                       |
+| 12  | Doop history and a freeze                                            | 19 versions on one frame. create agents made 2 Doop pages on 2026-12-02.                                                                                                  | The record links to Doop. D7: close by area.                                 | The versions do not move. easel cannot stop a write to Doop.                                              |
+
+### Decisions for the person
+
+- **D1 · Where the easel of create runs.** Pick: **a second easel server, `EASEL_PROJECT=create`.** easel
+  has one team and one library on each server. A bad extension on it cannot stop the easel of easel.
+- **D2 · The order with `no-texts`.** Pick: **one mission.** The gate needs the SDK base. With two real
+  teams, the SDK gets shaped by more than test data.
+- **D4 · Screens behind the sign-in.** Pick: **a member `easel-observer` on create, with no spend.** The
+  smoke account can spend (`SMOKE_SPEND`).
+- **D7 · Doop during the work.** Pick: **close by area.** Before the rebuild of an area, the records read
+  Doop again. After it, the person tells the create lead that the area is on easel.
+- **D8 · The remote of `create-design`.** Pick: **local first, at `~/dev/create-design`.** A GitHub repo
+  under `lagz0ne` comes when the drift job of L7 needs CI.
+
+### Prior art
+
+| Tool                                                             | What we take                                                                                                                      | What we leave                                                   |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Reflexion models (Murphy, Notkin)                                | Compare an intended model with the facts that tools take from the code: agree, absent, divergent.                                 | A model drawn by hand with no check.                            |
+| Tinker exits check                                               | Each answer kind of each call is a state. Implicit states come from here.                                                         | Nothing: it is the source of the states.                        |
+| Storybook and Chromatic                                          | Each state is a story on the real component, and a review of what changed.                                                        | A story written by hand that drifts from the code.              |
+| Figma Code Connect                                               | A part of the design names its code.                                                                                              | A link that no check holds.                                     |
+| A publish harness (artifacts), given by the person on 2026-12-02 | The guide is the product; refused marks named; a data mark on what others wrote; people-only acts; one-sentence asks as the test. | A page of pure HTML, and rules in prose that no check enforces. |
+| OpenSpec                                                         | The specs are the truth, and a change is a delta.                                                                                 | A second folder of change proposals.                            |
+
+### Risks
+
+- L1 is large: 14 routes, the pieces, 675 ops with exits, 77 specs, 364 frames. The conflicts can be
+  many. The records group them by area, and the person decides them by area.
+- The stage in another repo is new, and the world of create needs Postgres. L0 proves both on one
+  area before any stage leg.
+- An adapter can fail. Then the map or the stage of easel must change, which is a stop for the person.
+- The pin of create moves at each deploy. The drift reads the live commit, not the head.
+- The SDK base is not built (D2). L5 waits on it.
+
+### Evidence
+
+- `~/work/tmp/2026-12-02-create-design-move/`: `practice.md`, `doop.md`, `code.md`, `easel.md`.
+- `~/work/tmp/2026-12-02-create-design-move/probe-map/`: the probe of the map on a copy of create.
+- `src/stage/bundle.server.ts:98-100` and `SPEC-stage.md` decisions 1 to 6: what the stage expects.
+- Two reviews by a fresh agent on 2026-12-02. Each finding is fixed in this text.
+- `SPEC-extension.md`, "Refinement: the lessons of a publish harness": the parts X13 to X21.
+- `/home/rocky/dev/create/apps/app/tinker.graph`: 1,591 ops, 675 with exits, 11 view ops.
