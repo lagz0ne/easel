@@ -114,7 +114,9 @@ drift in both directions at each live commit, and each new design of create pass
 - The repo `~/dev/create-design` (local, no remote, D8).
 
 After the top is accepted: the new repo `~/dev/create-design`. In easel, only if an adapter fails (a
-stop): `src/map/`, `src/stage/`. And `extensions/<name>/` with the SDK paths of `tasks/no-texts.md` (D2).
+stop): `src/map/`, `src/stage/`. For L5b (the person, 2026-12-02): `src/stage/`, `src/cli/stage.ts`,
+`cmds/easel.ts` (stage put), `SPEC-stage-walk.md`, `docs/statecharts/stage-walk*.md`,
+`docs/statecharts/models/stage/Walk*`, `tests/stage-*.test.ts`, `tests/browser/stage-*.test.tsx`. And `extensions/<name>/` with the SDK paths of `tasks/no-texts.md` (D2).
 
 ## Plan
 
@@ -189,8 +191,15 @@ stop): `src/map/`, `src/stage/`. And `extensions/<name>/` with the SDK paths of 
 - [x] L5a · IA from the code. Check: GD8.
       Done 2026-12-02, create-design 9ac6400: `bun run ia` (14 routes, 35 differences with `docs/ia.md`:
       doc-only 19, code-only 13, no-entry 1, rail 2); the canvas `create ia` on easel-create by level.
-- [ ] L5b · The walk on the stage. Check: GD9. Designs in `SPEC-stage-walk.md` (A jump, B walk player,
-      C compare grid; pick B with a compare toggle, which is L5c4 too).
+- [ ] L5b · The walk on the stage. Check: GD9. The person picked B on 2026-12-02 ("Go with B · Walk
+      player"); `SPEC-stage-walk.md` is accepted. Ships:
+  - [ ] L5b1 · The chart `stage-walk` (and `stage-walk-pin-off-stage`, which breaks) and the SPEC decisions.
+  - [ ] L5b2 · easel: the frame posts `go`; a screen has a `path`; `stage put --variants`. Tests in
+        `tests/stage-*.test.ts` and `tests/browser/stage-frame.test.tsx`.
+  - [ ] L5b3 · easel: the walk player with a trail, Back, Compare and Request. `tests/browser/stage-walk.test.tsx`
+        reaches each rule of the chart.
+  - [ ] L5b4 · create-design: paths on the base screens, the variant names, `bun run smoke:walk` on a
+        test easel. Then easel-create gets the variants.
 - [ ] L5 · The gate and the guide (after L5a to L5c). The checks are extensions: coverage in both
       directions, the look of create, the words of create and the parts (`ds`), on stage frames.
       The guide of create is made from the accepted model and these rules (X13), and it routes an ask

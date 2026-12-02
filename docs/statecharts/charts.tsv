@@ -83,3 +83,5 @@ stage-write	models/stage/Write.tla	models/stage/Write.cfg	models/stage/Write.vie
 stage-write-no-base	models/stage/Write.tla	models/stage/WriteNoBase.cfg	models/stage/Write.view.mjs	breaks
 stage-pin	models/stage/Pin.tla	models/stage/Pin.cfg	models/stage/Pin.view.mjs	holds
 stage-pin-no-key-check	models/stage/Pin.tla	models/stage/PinNoKeyCheck.cfg	models/stage/Pin.view.mjs	breaks
+stage-walk	models/stage/Walk.tla	models/stage/Walk.cfg	models/stage/Walk.view.mjs	holds
+stage-walk-pin-off-stage	models/stage/Walk.tla	models/stage/WalkPinOffStage.cfg	models/stage/Walk.view.mjs	breaks
