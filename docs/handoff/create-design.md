@@ -58,6 +58,9 @@ https://easel-create.vibea.dev`), reads the 7 canvases, and decides the requests
   `bun run smoke:review` reads the last verdict. `bun run publish -- --raises <proof>/raises.json` puts
   the issues on easel-create (30 raises on 4 canvases `create review <data> <vp>`). The person decides
   each one. Research: `~/work/tmp/2026-12-02-create-design-review-research/report.md`.
+- IA (L5a): `bun run ia` (create-design 9ac6400) needs a review run with nav facts (`--data base` is
+  enough). The canvas `create ia` on easel-create has 35 raises. L5b waits on the design pick in
+  `SPEC-stage-walk.md`.
 - D4 (member `easel-observer` on create) at L4. `SPEC-extension.md` read at the STOP, before L5.
 
 ## Traps

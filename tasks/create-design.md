@@ -186,8 +186,11 @@ stop): `src/map/`, `src/stage/`. And `extensions/<name>/` with the SDK paths of 
         Done 2026-12-02: 30 raises on 4 canvases `create review <data> <vp>`; `publish --verify` OK.
   - [ ] L5c4 · A compare view on the stage: one state side by side in each data set and viewport. A stage
         UI change: 2 or 3 designs and a SPEC delta for the person, with L5b.
-- [ ] L5a · IA from the code. Check: GD8.
-- [ ] L5b · The walk on the stage. Check: GD9.
+- [x] L5a · IA from the code. Check: GD8.
+      Done 2026-12-02, create-design 9ac6400: `bun run ia` (14 routes, 35 differences with `docs/ia.md`:
+      doc-only 19, code-only 13, no-entry 1, rail 2); the canvas `create ia` on easel-create by level.
+- [ ] L5b · The walk on the stage. Check: GD9. Designs in `SPEC-stage-walk.md` (A jump, B walk player,
+      C compare grid; pick B with a compare toggle, which is L5c4 too).
 - [ ] L5 · The gate and the guide (after L5a to L5c). The checks are extensions: coverage in both
       directions, the look of create, the words of create and the parts (`ds`), on stage frames.
       The guide of create is made from the accepted model and these rules (X13), and it routes an ask
