@@ -11,7 +11,7 @@ real views of create, drift in both directions at each live commit, and a gate f
 
 ## Done
 
-- L0 (create-design 90bfeff, 0c2…): `bun run smoke:l0` shows `lead.assets.shown` on a test easel, from a copy
+- L0 (create-design 90bfeff): `bun run smoke:l0` shows `lead.assets.shown` on a test easel, from a copy
   of create at d961ac92 with the stage runner of easel (ca863e3, 21 files) and `app/` added. No easel change.
 - L1 (create-design 54a83c1): `bun run understand --check` OK. `records/README.md` is the readable report:
   22 records, 371 Doop fates, 656 conflicts by kind.
