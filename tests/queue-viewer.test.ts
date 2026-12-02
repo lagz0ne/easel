@@ -105,7 +105,7 @@ test("a note to a request in work steers the agent: the claim, the lease and the
   });
   const extended = await a.extend(claim);
   expect(extended.kind === "extended" && extended.notes.map((m) => [m.from, m.text])).toEqual([
-    ["Bo", "Make it blue, too."],
+    ["Bo", '<authored by="Bo">Make it blue, too.</authored>'],
   ]);
   expect(await a.resolve(claim)).toEqual({ kind: "resolved" });
 });

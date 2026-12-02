@@ -1041,6 +1041,7 @@ queue.load exits{value} faults{} reads{} writes{queue.messages.set,queue.request
 queue.loadShots exits{value} faults{} reads{} writes{} calls{queue.shotOf} uses{}
 queue.makeDispatchTables exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.makeStartTables exits{value} faults{} reads{} writes{} calls{queue.hasColumn} uses{?}
+queue.markAuthored exits{value} faults{} reads{} writes{} calls{} uses{}
 queue.mayAct exits{refused,value} faults{} reads{} writes{} calls{access.digestOf,access.user,frames.passCanvas} uses{}
 queue.missedChange exits{full,gone,wrongState} faults{} reads{} writes{} calls{queue.rowState} uses{}
 queue.missedTry exits{gone,lost,wrongState} faults{} reads{} writes{} calls{queue.rowState} uses{}
@@ -1088,7 +1089,7 @@ queue.stageRevOfKey exits{value} faults{} reads{} writes{} calls{} uses{}
 queue.startDelivery exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.starterHold exits{limit,silent,value} faults{} reads{} writes{} calls{} uses{}
 queue.stateOf exits{value} faults{} reads{} writes{} calls{} uses{}
-queue.tryClaim exits{claimed,value} faults{} reads{} writes{} calls{access.digestOf,queue.claimNoteOf,queue.claimRequest,queue.newSecret,queue.readClaimed,queue.shotOf} uses{}
+queue.tryClaim exits{claimed,value} faults{} reads{} writes{} calls{access.digestOf,queue.claimNoteOf,queue.claimRequest,queue.markAuthored,queue.newSecret,queue.readClaimed,queue.shotOf} uses{}
 queue.tryMessage exits{decline,question,release,result,value} faults{} reads{} writes{} calls{} uses{}
 queue.userKeyOf exits{value} faults{} reads{} writes{} calls{} uses{}
 queue.viewerBlock exits{value} faults{} reads{} writes{} calls{} uses{}
@@ -1107,7 +1108,7 @@ request.close.do exits{closed,gone,slow,wrongState} faults{} reads{} writes{} ca
 request.decline.do exits{declined,gone,lost,wrongState} faults{} reads{} writes{} calls{queue.holderAct} uses{}
 request.deliveries.do exits{gone,listed} faults{} reads{} writes{} calls{} uses{?}
 request.edit.do exits{edited,gone,slow,wrongState} faults{} reads{} writes{} calls{queue.actOn} uses{}
-request.extend.do exits{extended,gone,lost,wrongState} faults{} reads{} writes{} calls{queue.holderAct,queue.notesSinceClaim} uses{}
+request.extend.do exits{extended,gone,lost,wrongState} faults{} reads{} writes{} calls{queue.holderAct,queue.markAuthored,queue.notesSinceClaim} uses{}
 request.list.do exits{listed} faults{} reads{queue.requests.get,queue.requests.where} writes{} calls{queue.stateOf} uses{}
 request.next.do exits{claimed,empty} faults{} reads{} writes{} calls{queue.nextPlan,queue.tryClaim,queue.waitTurn} uses{queue.waitingBell}
 request.note.do exits{gone,noted,slow,wrongState} faults{} reads{} writes{} calls{queue.actOn} uses{}

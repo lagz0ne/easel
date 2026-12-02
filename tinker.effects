@@ -1658,6 +1658,7 @@ queue.load value writes{}
 queue.loadShots value writes{}
 queue.makeDispatchTables value writes{}
 queue.makeStartTables value writes{}
+queue.markAuthored value writes{}
 queue.mayAct refused writes{}
 queue.mayAct value writes{}
 queue.missedChange full writes{}

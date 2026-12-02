@@ -72,7 +72,9 @@ test("an agent runs next and gets it: claimed, with the request, its messages, t
   expect(got.now).toBe(now);
   expect(got.claim).toMatch(/^[0-9a-f]{12}\.[0-9a-f]{32}$/);
   expect(got.claim.startsWith(got.request.id)).toBe(true);
-  expect(got.messages.map((m) => [m.kind, m.from, m.text])).toEqual([["ask", "Bo", "Request 1."]]);
+  expect(got.messages.map((m) => [m.kind, m.from, m.text])).toEqual([
+    ["ask", "Bo", '<authored by="Bo">Request 1.</authored>'],
+  ]);
   expect(got.frame).toMatchObject({ id, name: "Home", version: 1, html: "<p>1</p>" });
   expect(got.saw).toEqual({ version: 1, kit: 1, doc: "<p>1</p>" });
   expect(got.frames).toBeNull();

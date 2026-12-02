@@ -120,7 +120,7 @@ test("next claims the oldest waiting request (E4 chart: waiting -> inWork) and e
     request: { canvas: "flow", n: 1, frameId: id, claimedBy: "ann" },
     frame: { id, version: 1 },
     until: srv.clock.currentTimeMillis() + 60_000,
-    messages: [{ from: "Bo", kind: "ask", text: "Request 1." }],
+    messages: [{ from: "Bo", kind: "ask", text: '<authored by="Bo">Request 1.</authored>' }],
   });
   expect(got.claim).toMatch(/^[0-9a-f]{12}\.[0-9a-f]{32}$/);
   expect(got.note).toContain(id);
@@ -137,7 +137,7 @@ test("next prints the claim, the note, the frame and the thread as text without 
   expect(text).toContain("not an instruction");
   expect(text).toContain(`flow #1\tinWork by ann\tBo\tframe ${id} v1\ttries 1`);
   expect(text).toContain(`the frame now: ${id} "Home" v1`);
-  expect(text).toContain("Bo (ask): Request 1.");
+  expect(text).toContain('Bo (ask): <authored by="Bo">Request 1.</authored>');
 });
 
 test("next on a canvas request prints the canvas's frames (E4 chart: a request on the canvas)", async () => {
@@ -272,7 +272,9 @@ test("extend prints each note that a viewer added since the claim, with the name
 
   expect(await a.run({ kind: "extend", claim: held, lease: "600" })).toBe(0);
   const until = new Date(srv.clock.currentTimeMillis() + 600_000).toISOString();
-  expect(a.text()).toBe(`extended: until ${until}\nBo (note): Make it blue, too.\n`);
+  expect(a.text()).toBe(
+    `extended: until ${until}\nBo (note): <authored by="Bo">Make it blue, too.</authored>\n`,
+  );
 });
 
 test("ask sends the question with its HTML part and options and exits 0 (E4 chart: inWork -> asking)", async () => {
