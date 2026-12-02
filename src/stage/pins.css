@@ -1,0 +1,81 @@
+@import "../design/tokens.css";
+
+.e-stage-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.e-stage-pins[data-picking] {
+  background-color: color-mix(in srgb, var(--e-primary) 8%, transparent);
+  cursor: crosshair;
+  pointer-events: auto;
+}
+
+.e-stage-pin {
+  position: absolute;
+  min-width: var(--e-5);
+  padding: 0 var(--e-1);
+  border-radius: var(--e-radius-full);
+  background-color: var(--e-primary);
+  color: var(--e-on-primary);
+  font-size: var(--e-size-0);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.e-stage-pin[data-draft] {
+  background-color: var(--e-surface);
+  color: var(--e-text);
+  box-shadow: var(--e-shadow-low);
+}
+
+.e-stage-request {
+  margin-top: var(--e-1);
+  padding: 0 var(--e-2);
+  border: 1px solid var(--e-line);
+  border-radius: var(--e-radius-full);
+  background-color: var(--e-surface);
+  color: var(--e-text);
+  font: inherit;
+  font-size: var(--e-size-0);
+  cursor: pointer;
+}
+
+.e-stage-request[aria-pressed="true"] {
+  border-color: var(--e-primary);
+}
+
+.e-stage-pin-box {
+  display: grid;
+  gap: var(--e-1);
+  width: calc(var(--w) * var(--stage-scale) * 1px);
+  margin-top: var(--e-1);
+  font-size: var(--e-size-0);
+}
+
+.e-stage-pin-box textarea {
+  min-height: calc(var(--e-5) * 2);
+  padding: var(--e-1);
+  border: 1px solid var(--e-line);
+  border-radius: var(--e-radius-s);
+  background-color: var(--e-card);
+  color: var(--e-text);
+  font: inherit;
+}
+
+.e-stage-pin-box p {
+  display: flex;
+  gap: var(--e-1);
+  margin: 0;
+}
+
+.e-stage-gone {
+  margin-bottom: var(--e-4);
+  color: var(--e-muted);
+  font-size: var(--e-size-1);
+}
+
+.e-stage-gone p {
+  margin: 0;
+}

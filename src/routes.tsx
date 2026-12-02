@@ -5,6 +5,7 @@ import {
   useLocation,
 } from "@tanstack/react-router";
 import type { Scope } from "@tinkered/core";
+import { lazy, Suspense } from "react";
 import { z } from "zod";
 
 import { baseVersion } from "~/components/health";
@@ -12,7 +13,6 @@ import { baseVersion } from "~/components/health";
 import { HomePage, OpenPage } from "@/home/home";
 import { readHome, readSignInLink } from "@/home/signin";
 import { Board, IssuesHome, Thread } from "@/issues/board";
-import { StageLayer } from "@/stage/layer";
 import { LayerSwitch } from "@/stage/switch";
 import { TodoList } from "@/todo/todo-list";
 import { Canvas } from "@/viewer/canvas";
@@ -43,6 +43,8 @@ const open = createRoute({
   component: () => <OpenPage link={open.useLoaderData()} />,
 });
 
+const LazyStageView = lazy(() => import("@/stage/stage-view"));
+
 const canvas = createRoute({
   getParentRoute: () => root,
   path: "/c/$canvas",
@@ -60,7 +62,9 @@ const canvas = createRoute({
     return (
       <>
         {layer === "stage" ? (
-          <StageLayer canvas={key} />
+          <Suspense fallback={null}>
+            <LazyStageView canvas={key} />
+          </Suspense>
         ) : (
           <Canvas
             canvas={key}

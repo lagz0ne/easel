@@ -1,7 +1,7 @@
 import { data, operation, resource, tag } from "@tinkered/core";
 import { useController, useData, useResource, useRun } from "@tinkered/react";
 import { memo } from "react";
-import type { CSSProperties } from "react";
+import type { ComponentType, CSSProperties } from "react";
 import { z } from "zod";
 
 import { showMargin } from "@/viewer/settings";
@@ -9,6 +9,7 @@ import { showMargin } from "@/viewer/settings";
 import { stageModulePath } from "./contract";
 import type { BoardFrame, BoardPage } from "./contract";
 import { stage } from "./index";
+import { layerCanvas, stagePageList } from "./pages";
 import { stageAnswer, stageDataId, stageMark, stagePost } from "./reply";
 import type { StageAnswer, StageWait } from "./reply";
 
@@ -31,8 +32,6 @@ export const stageAnswers = data<Readonly<Record<string, StageAnswer>>>({
   initial: {},
 });
 
-const layerCanvas = tag<string>({ label: "stage.layerCanvas" });
-
 const layerPage = tag<string>({ label: "stage.layerPage" });
 
 const docModule = tag<string>({ label: "stage.docModule" });
@@ -53,13 +52,6 @@ export const stageDoc = operation({
       "</body></html>",
     ].join("");
   },
-});
-
-export const stagePageList = resource({
-  label: "stage.pageList",
-  config: { canvas: layerCanvas.required },
-  depends: (c) => ({ pages: stage.board.stagePages.where({ canvas: c.canvas }) }),
-  factory: ({ pages }): BoardPage[] => [...pages.get()].sort((a, b) => a.order - b.order),
 });
 
 export const stageSections = resource({
@@ -311,7 +303,29 @@ function StageDecision({ row, talk }: { row: BoardFrame; talk: FrameTalk }) {
   );
 }
 
-const StageFrame = memo(function StageFrame({ row }: { row: BoardFrame }) {
+export type StagePinViews = {
+  Over: ComponentType<{ row: BoardFrame }>;
+  Under: ComponentType<{ row: BoardFrame }>;
+  Gone: ComponentType<{ canvas: string }>;
+};
+
+function NoFramePin() {
+  return <></>;
+}
+
+function NoGonePins() {
+  return <></>;
+}
+
+const noPinViews: StagePinViews = { Over: NoFramePin, Under: NoFramePin, Gone: NoGonePins };
+
+const StageFrame = memo(function StageFrame({
+  row,
+  pins,
+}: {
+  row: BoardFrame;
+  pins: StagePinViews;
+}) {
   const watch = useResource(stageSight);
   const live = useData(stageKept, (keys) => keys.includes(row.key));
   const ears = useResource(stageEars);
@@ -354,13 +368,15 @@ const StageFrame = memo(function StageFrame({ row }: { row: BoardFrame }) {
         ) : (
           <p className="e-stage-card">{name}</p>
         )}
+        <pins.Over row={row} />
       </div>
+      <pins.Under row={row} />
       {talk ? <StageDecision row={row} talk={talk} /> : null}
     </figure>
   );
 });
 
-function StagePage({ canvas, page }: { canvas: string; page: string }) {
+function StagePage({ canvas, page, pins }: { canvas: string; page: string; pins: StagePinViews }) {
   const sections = useData(stageSections({ canvas, page }));
   return (
     <div className="e-stage-page">
@@ -369,7 +385,7 @@ function StagePage({ canvas, page }: { canvas: string; page: string }) {
           <h2>{section.name}</h2>
           <div className="e-stage-row">
             {section.frames.map((row) => (
-              <StageFrame key={row.key} row={row} />
+              <StageFrame key={row.key} row={row} pins={pins} />
             ))}
           </div>
         </section>
@@ -378,7 +394,13 @@ function StagePage({ canvas, page }: { canvas: string; page: string }) {
   );
 }
 
-export function StageLayer({ canvas }: { canvas: string }) {
+export function StageLayer({
+  canvas,
+  pins = noPinViews,
+}: {
+  canvas: string;
+  pins?: StagePinViews;
+}) {
   const pages = useData(stagePageList({ canvas }));
   const picked = useData(stageOpenPage);
   const pick = useController(stageOpenPage);
@@ -398,10 +420,11 @@ export function StageLayer({ canvas }: { canvas: string }) {
           </button>
         ))}
       </nav>
+      <pins.Gone canvas={canvas} />
       {open === null ? (
         <p role="status">This canvas has no stage. Run easel stage put {canvas}.</p>
       ) : (
-        <StagePage canvas={canvas} page={open} />
+        <StagePage canvas={canvas} page={open} pins={pins} />
       )}
     </main>
   );

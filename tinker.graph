@@ -1197,6 +1197,7 @@ stage.askAnswer exits{kept,skipped} faults{?} reads{stage.answers.get,stage.aski
 stage.back exits{value} faults{} reads{stage.talk.get} writes{stage.marked.set,stage.talk.set} calls{} uses{}
 stage.bundleScreen exits{built,failed} faults{} reads{} writes{} calls{stage.frameEntrySource,stage.moduleCode,stage.sha256Of} uses{}
 stage.bundleScreens exits{value} faults{} reads{} writes{} calls{stage.bundleScreen} uses{}
+stage.cancelPin exits{cancelled,held} faults{} reads{stage.pinDraft.get} writes{stage.pinDraft.set,stage.pinFor.set} calls{} uses{}
 stage.canonicalJson exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.canvasExists exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.cellEntry exits{value} faults{} reads{} writes{} calls{map.walkReplies,stage.screenExamples} uses{}
@@ -1230,6 +1231,7 @@ stage.moduleRoute exits{value} faults{} reads{} writes{} calls{} uses{?}
 stage.mount exits{noAnswer,shown} faults{} reads{} writes{} calls{stage.frameExtra,stage.frameScope} uses{stage.decider}
 stage.pagesOf exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.pick exits{gone,sent} faults{} reads{} writes{} calls{} uses{stage.ears}
+stage.placePin exits{held,placed} faults{} reads{stage.pinDraft.get} writes{stage.pinDraft.set} calls{} uses{}
 stage.plainEntry exits{value} faults{} reads{} writes{} calls{map.walkReplies} uses{}
 stage.plan exits{findings,planned} faults{} reads{} writes{} calls{stage.cellRefusal,stage.check,stage.deriveScreens,stage.layoutOf} uses{}
 stage.planApply exits{value} faults{} reads{} writes{} calls{stage.changesOf,stage.pagesOf,stage.refusalOf,stage.rev,stage.stored,stage.write} uses{}
@@ -1244,8 +1246,12 @@ stage.rev exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.run exits{findings,ready} faults{} reads{} writes{} calls{stage.answersOf,stage.bundleScreens,stage.membersOf,stage.plan} uses{}
 stage.saw exits{value} faults{} reads{stage.kept.get,stage.near.get} writes{stage.kept.set,stage.near.set} calls{stage.askAnswer} uses{}
 stage.screenExamples exits{value} faults{} reads{} writes{} calls{map.walkReplies} uses{}
+stage.sendPin exits{added,notReady,notSent,unknown} faults{?} reads{stage.pinDraft.get} writes{stage.pinDraft.set} calls{?,stage.sentPin} uses{}
+stage.sentPin exits{added,notSent} faults{} reads{} writes{stage.pinDraft.set,stage.pinFor.set} calls{} uses{}
 stage.sha256Of exits{value} faults{} reads{} writes{} calls{} uses{}
+stage.startPin exits{held,started} faults{} reads{stage.pinDraft.get,stage.pinFor.get} writes{stage.pinFor.set} calls{} uses{}
 stage.stored exits{value} faults{} reads{} writes{} calls{} uses{}
+stage.typePin exits{value} faults{} reads{stage.pinDraft.get} writes{stage.pinDraft.set} calls{} uses{}
 stage.watch exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.worldOf exits{failed,world} faults{} reads{} writes{} calls{} uses{}
 stage.write exits{value} faults{} reads{} writes{} calls{} uses{}
@@ -1455,6 +1461,10 @@ view src/stage/layer.tsx#StageDecision reads{} runs{stage.back,stage.pick}
 view src/stage/layer.tsx#StageFrame reads{?,stage.kept.get,stage.marked.get,stage.talk.get} runs{}
 view src/stage/layer.tsx#StageLayer reads{?,stage.openPage.get} runs{}
 view src/stage/layer.tsx#StagePage reads{?} runs{}
+view src/stage/pins.tsx#PinBox reads{} runs{stage.cancelPin,stage.sendPin,stage.typePin}
+view src/stage/pins.tsx#StageGonePins reads{queue.requests.where,stage.frames.where} runs{}
+view src/stage/pins.tsx#StagePinBar reads{stage.pinDraft.get,stage.pinFor.get} runs{stage.startPin}
+view src/stage/pins.tsx#StagePins reads{queue.requests.where,stage.pinDraft.get,stage.pinFor.get} runs{stage.placePin}
 view src/stage/switch.tsx#LayerSwitch reads{?} runs{}
 view src/todo/todo-list.tsx#TodoList reads{todo.list.where} runs{?}
 view src/todo/todo-list.tsx#TodoRow reads{} runs{?}
