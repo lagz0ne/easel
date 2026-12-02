@@ -131,6 +131,9 @@ const help = `easel: the canvas CLI. Every command takes --json (one JSON value 
   easel release <claim> --reason <text>            give the request back: it waits again, the try counts
   easel ask <claim> --text <q> [--html <file>] [--option <o>]...
                                                    a question for a viewer, with up to 6 options
+  easel raise <canvas> <stage key> --text <t> --option <o>... [--at <x>,<y>]
+                                                   a conflict on a stage frame, for an owner to decide:
+                                                   2 to 6 options; the pin is at 24,24 when there is no --at
   easel resolve <claim> --text <t> [--html <file>] [--build <n>]  the result: say what changed; a build request needs --build, the live build that holds the change
   easel decline <claim> --reason <text>            the request goes to a person
   easel requests [--canvas <k>] [--state <state>]  the requests; --state person: those that need a person
@@ -655,6 +658,30 @@ const queueInvocations = [
       command: {
         kind: "queue",
         act: { kind: "ask", claim, text: values.text, html: values.html, options: values.option },
+      },
+    })),
+  z
+    .object({
+      positionals: z.tuple([z.literal("raise"), z.string(), z.string()]),
+      values: z.strictObject({
+        ...common,
+        text: z.string(),
+        option: z.array(z.string()).optional(),
+        at: z.string().optional(),
+      }),
+    })
+    .transform(({ positionals: [, canvas, stage], values }): unknown => ({
+      at: values.server,
+      command: {
+        kind: "queue",
+        act: {
+          kind: "raise",
+          canvas,
+          stage,
+          text: values.text,
+          options: values.option,
+          at: values.at,
+        },
       },
     })),
   z

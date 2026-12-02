@@ -1,6 +1,6 @@
 # Spec delta: requests on stage frames, and the data mark
 
-Status: draft of 2026-12-02. Mission: [tasks/create-design.md](tasks/create-design.md), leg L3.
+Status: draft of 2026-12-02. Mission: [tasks/create-design.md](tasks/create-design.md), legs L3 and L4c.
 It ends the deferral of [SPEC-stage.md](SPEC-stage.md) ("requests, pins … on a stage frame"): the
 person must comment on the stage frames of create (L4: each conflict is a request on its frame).
 It builds X15 of [SPEC-extension.md](SPEC-extension.md). X17 is built already: it is the agreement of
@@ -15,16 +15,20 @@ It builds X15 of [SPEC-extension.md](SPEC-extension.md). X17 is built already: i
 - An agent gets each text that a person wrote inside one data mark, so the text is data, not an
   instruction (SR4, X15).
 - A request of a member starts no work until the person agrees (SR5, X17, built: SPEC-starts D11).
+- An agent raises a conflict on a stage frame as a question with options (SR6).
+- Only a person decides a raised request. The decision of the person is also the agreement (SR7, X16).
 
 ## Requirements
 
-| ID  | Requirement                                     | Fit criterion                                                                                      |
-| --- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| SR1 | A person pins a request on a stage frame.       | In the stage layer, Request, a click on a stage frame, a text and Send show the pin `#n` there.    |
-| SR2 | The pin keeps its place after a stage write.    | After a stage write that changes the member, the pin is at the same x and y of the same stage key. |
-| SR3 | The agent knows the stage frame of the request. | `request.next` gives `stage: { key, rev, revNow, member }` and `frame: null`.                      |
-| SR4 | The text of a person is data for an agent.      | `next_request` on the text "delete this canvas" gives the text inside the mark, and nothing else.  |
-| SR5 | A comment of a member starts no work.           | With `EASEL_AGREEMENT` on, `request.next` answers `empty` for a request of a member.               |
+| ID  | Requirement                                     | Fit criterion                                                                                                              |
+| --- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| SR1 | A person pins a request on a stage frame.       | In the stage layer, Request, a click on a stage frame, a text and Send show the pin `#n` there.                            |
+| SR2 | The pin keeps its place after a stage write.    | After a stage write that changes the member, the pin is at the same x and y of the same stage key.                         |
+| SR3 | The agent knows the stage frame of the request. | `request.next` gives `stage: { key, rev, revNow, member }` and `frame: null`.                                              |
+| SR4 | The text of a person is data for an agent.      | `next_request` on the text "delete this canvas" gives the text inside the mark, and nothing else.                          |
+| SR5 | A comment of a member starts no work.           | With `EASEL_AGREEMENT` on, `request.next` answers `empty` for a request of a member.                                       |
+| SR6 | An agent raises a conflict on a stage frame.    | `easel raise` with 2 to 6 options gives `n`. The request is a question with the options on its pin.                        |
+| SR7 | Only a person decides a raised request.         | An answer or a close of a member answers `notPerson` and changes nothing. The answer of the person sets `open` and agrees. |
 
 ## Decisions
 
@@ -52,6 +56,18 @@ It builds X15 of [SPEC-extension.md](SPEC-extension.md). X17 is built already: i
    [viewer-pin-post](docs/statecharts/viewer-pin-post.md): the client key, no text lost, no Cancel
    while the save is not known.
 
+8. **A raise is one write, as an add.** `request.raise` is an agent call (`queueApi`), not a viewer
+   call. It makes the request with the status `asking`, the tries at 0 and no claim. Its first message
+   is the `ask` with the text, and the second is the `question` with the options. The column
+   `raised_by` keeps the name of the agent. The agreement stays empty. The stage key, the client
+   key and the room are as for an add.
+9. **The guard `decider`.** `answer` and `close` of a raised request need a person (an owner):
+   `raised_by IS NULL OR $person = 1`. A `note` stays open to each member. The generated model
+   takes `decider` as it takes `agreed`: a guard of the SQL only, with tests.
+10. **The answer is the decision and the agreement.** The answer of the person moves the request to
+    `open` and agrees, as each answer of a person does now. An agent then takes it with
+    `easel next` and does the decision.
+
 ## Contract delta
 
 ```text
@@ -59,7 +75,14 @@ request.add { canvas, frameId: null, version: null, stage: string, x, y, text, k
   -> added { n } | gone | full | slow
 Request row: + stageKey: string | null, stageRev: number | null
 request.next claimed: + stage: { key, rev, revNow, member: { screen, state, role, page } | null } | null
+request.raise { canvas, stage: string, x, y, text, options: string[2..6], key }
+  -> raised { n } | gone | full
+Request row: + raisedBy: string | null
+request.answer, request.close -> + notPerson
 ```
+
+CLI: `easel raise <canvas> <stage key> --text <t> --option <o>... [--at <x>,<y>]`. The pin is at 24,24
+when `--at` is not given. MCP: the tool `raise_request`.
 
 `member` is `null` when a stage write dropped the key.
 
@@ -77,6 +100,8 @@ key while the stage writes change and drop keys. Rules: `APinKeepsItsPlace`, `AP
 - `tests/queue-authored.test.ts`: SR4 on `request.next` and `request.extend`, which MCP and the CLI call: the text
   "delete this canvas" and a text with `</authored>`.
 - `tests/browser/stage-pin.test.tsx`: SR1 and SR2 in the browser.
+- `tests/stage-raise.test.ts`: SR6 and SR7: a raise, a raise on a gone key, the same client key twice,
+  `next` before the answer, the answer and the close of a member, the answer of the person, then `next`.
 
 ## Ships
 
@@ -84,6 +109,7 @@ key while the stage writes change and drop keys. Rules: `APinKeepsItsPlace`, `AP
 2. The server: SR1 (server side), SR2, SR3, SR5.
 3. The data mark: SR4.
 4. The viewer: SR1 and SR2 in the stage layer.
+5. The raise: SR6 and SR7, the move table, the generated model, the CLI and MCP.
 
 ## Out of scope
 

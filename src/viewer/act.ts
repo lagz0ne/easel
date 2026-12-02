@@ -268,6 +268,7 @@ const refusal = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("gone") }),
   z.object({ kind: z.literal("full") }),
   z.object({ kind: z.literal("slow"), retryIn: z.number() }),
+  z.object({ kind: z.literal("notPerson") }),
   z.object({ kind: z.literal("fault"), error: z.unknown() }),
 ]);
 

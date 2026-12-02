@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS queue_requests (
   agreed_by TEXT,
   stage_key TEXT,
   stage_rev INTEGER,
+  raised_by TEXT,
   UNIQUE (canvas, n),
   UNIQUE (canvas, key)
 );
@@ -103,6 +104,7 @@ const addedColumns = [
   ["queue_messages", "after_kit", "INTEGER"],
   ["queue_requests", "stage_key", "TEXT"],
   ["queue_requests", "stage_rev", "INTEGER"],
+  ["queue_requests", "raised_by", "TEXT"],
 ] as const;
 
 const requestColumns = `canvas, id, n, frame_id AS frameId, version, COALESCE(kit, 1) AS kit, x, y,
@@ -280,6 +282,20 @@ const addSql = `INSERT INTO queue_requests (id, canvas, n, frame_id, version, ki
   FROM queue_requests WHERE canvas = $canvas
   RETURNING ${requestColumns}`;
 
+const raiseSql = `INSERT INTO queue_requests (id, canvas, n, frame_id, version, kit, x, y, page,
+    stage_key, stage_rev, author, raised_by, key, created, ${moveSql.raise.columns})
+  SELECT $id, $canvas, COALESCE(MAX(n), 0) + 1, NULL, NULL,
+    (SELECT MAX(version) FROM kit_versions), $x, $y, NULL,
+    $stage, $stageRev, $author, $author, $key, $now, ${moveSql.raise.values}
+  FROM queue_requests WHERE canvas = $canvas
+  RETURNING ${requestColumns}`;
+
+const raiseRoomSql = `SELECT ${moveSql.raise.where} AS room`;
+
+const questionSql = `INSERT INTO queue_messages (id, canvas, request, kind, sender, text, options, created)
+  VALUES ($id, $canvas, $request, 'question', $from, $text, $options, $now)
+  RETURNING ${messageColumns}`;
+
 const plainMessage = `INSERT INTO queue_messages (id, canvas, request, kind, sender, text, pick, created)
   VALUES ($id, $canvas, $request, $kind, $from, $text, $option, $now)
   RETURNING ${messageColumns}`;
@@ -406,6 +422,117 @@ export const saveRequest = operation({
   },
 });
 
+const raiseWrite = z.object({
+  canvas: z.string(),
+  stage: z.string(),
+  x: z.number(),
+  y: z.number(),
+  text: z.string(),
+  options: z.array(z.string()),
+  key: z.string(),
+  id: z.string(),
+  author: z.string(),
+  ask: z.string(),
+  question: z.string(),
+  now: z.number(),
+});
+
+export const raiseQuestion = "Select one option.";
+
+const raiseRows = operation({
+  label: "queue.raiseRows",
+  input: z.object({ write: raiseWrite, stageRev: z.number(), db: z.custom<Database>() }),
+  run: (_, { input: { write, stageRev, db } }) => {
+    const at = { $canvas: write.canvas, $now: write.now };
+    const row = request.parse(
+      db.query(raiseSql).get({
+        ...at,
+        $id: write.id,
+        $x: write.x,
+        $y: write.y,
+        $stage: write.stage,
+        $stageRev: stageRev,
+        $author: write.author,
+        $key: write.key,
+      }),
+    );
+    const first = messageRow.parse(
+      db.query(plainMessage).get({
+        ...at,
+        $id: write.ask,
+        $request: row.id,
+        $kind: "ask",
+        $from: write.author,
+        $text: write.text,
+        $option: null,
+      }),
+    );
+    const asked = messageRow.parse(
+      db.query(questionSql).get({
+        ...at,
+        $id: write.question,
+        $request: row.id,
+        $from: write.author,
+        $text: raiseQuestion,
+        $options: JSON.stringify(write.options),
+      }),
+    );
+    return { row, first, asked };
+  },
+});
+
+export const saveRaise = operation({
+  label: "queue.saveRaise",
+  input: raiseWrite,
+  depends: {
+    connection: bunSqlite.connection,
+    requestCells: requests.atScope.controller,
+    messageCells: messages.atScope.controller,
+    stageRevOfKey,
+    raiseRows,
+  },
+  run: async (deps, { input }) => {
+    const { connection, requestCells, messageCells, stageRevOfKey, raiseRows } = deps;
+    const db = connection.db.$client;
+    const at = { $canvas: input.canvas, $now: input.now };
+
+    const answer = db.transaction(() => {
+      const seen = z
+        .object({ n: z.number() })
+        .nullable()
+        .parse(
+          db
+            .query("SELECT n FROM queue_requests WHERE canvas = $canvas AND key = $key")
+            .get({ ...at, $key: input.key }),
+        );
+      if (seen) return { kind: "raised" as const, n: seen.n, rows: null };
+
+      const stageRev = stageRevOfKey.run({
+        input: { canvas: input.canvas, stage: input.stage, db },
+      });
+      if (stageRev === null) return { kind: "gone" as const };
+      const { room } = z.object({ room: z.number() }).parse(db.query(raiseRoomSql).get(at));
+      if (room === 0) return { kind: "full" as const };
+
+      const rows = raiseRows.run({ input: { write: input, stageRev, db } });
+      return { kind: "raised" as const, n: rows.row.n, rows };
+    })();
+
+    switch (answer.kind) {
+      case "raised":
+        if (answer.rows) {
+          requestCells.set(answer.rows.row);
+          messageCells.set(answer.rows.first);
+          messageCells.set(answer.rows.asked);
+        }
+        return { kind: "raised" as const, n: answer.n };
+      case "gone":
+      case "full":
+        return answer;
+    }
+  },
+});
+
 const viewerWrite = z.object({
   kind: z.enum(["edit", "note", "answer", "accept", "reopen", "close"]),
   canvas: z.string(),
@@ -433,12 +560,22 @@ export const changeSqlOf = movesSql.transform((sql) =>
 
 const changeSql = changeSqlOf.parse(moves);
 
+const decides = ["answer", "close"] as const;
+
 const missedChange = operation({
   label: "queue.missedChange",
-  input: z.object({ kind: viewerWrite.shape.kind, row: request.nullable(), now: z.number() }),
+  input: z.object({
+    kind: viewerWrite.shape.kind,
+    row: request.nullable(),
+    raised: z.boolean(),
+    person: z.boolean(),
+    now: z.number(),
+  }),
   depends: { rowState },
-  run: ({ rowState }, { input: { kind, row, now } }) => {
+  run: ({ rowState }, { input: { kind, row, raised, person, now } }) => {
     if (row === null) return { kind: "gone" as const };
+    const decision = decides.some((one) => one === kind);
+    if (decision && raised && !person) return { kind: "notPerson" as const };
     if (kind === "reopen" && row.status === "resolved") return { kind: "full" as const };
     return { kind: "wrongState" as const, state: rowState.run({ input: { row, now } }) };
   },
@@ -478,10 +615,14 @@ export const changeRequest = operation({
       });
       if (changed === null) {
         const now = db
-          .query(`SELECT ${requestColumns} FROM queue_requests WHERE canvas = $canvas AND n = $n`)
+          .query(
+            `SELECT ${requestColumns}, raised_by AS raisedBy FROM queue_requests WHERE canvas = $canvas AND n = $n`,
+          )
           .get(at);
-        const row = request.nullable().parse(now);
-        return missedChange.run({ input: { kind: input.kind, row, now: input.now } });
+        const row = request.extend({ raisedBy: z.string().nullable() }).nullable().parse(now);
+        const raised = row !== null && row.raisedBy !== null;
+        const missed = { kind: input.kind, row, raised, person: input.person, now: input.now };
+        return missedChange.run({ input: missed });
       }
 
       const row = request.parse(changed);
@@ -519,6 +660,7 @@ export const changeRequest = operation({
       case "gone":
       case "full":
       case "wrongState":
+      case "notPerson":
         return answer;
     }
   },

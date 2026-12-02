@@ -145,6 +145,7 @@ const wrongState = z.object({ kind: z.literal("wrongState"), state });
 const lost = z.object({ kind: z.literal("lost") });
 const tooBig = z.object({ kind: z.literal("tooBig"), maxBytes: z.number() });
 const offFrame = z.object({ kind: z.literal("offFrame") });
+const notPerson = z.object({ kind: z.literal("notPerson") });
 
 const refused = [wrongState, gone, slow] as const;
 
@@ -175,7 +176,11 @@ export const requestContracts = {
   },
   "request.answer": {
     input: z.strictObject({ ...one, text, option: z.number().int().min(0).max(5).optional() }),
-    output: z.discriminatedUnion("kind", [z.object({ kind: z.literal("answered") }), ...refused]),
+    output: z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("answered") }),
+      ...refused,
+      notPerson,
+    ]),
   },
   "request.accept": {
     input: z.strictObject(one),
@@ -191,7 +196,11 @@ export const requestContracts = {
   },
   "request.close": {
     input: z.strictObject({ ...one, text: text.optional() }),
-    output: z.discriminatedUnion("kind", [z.object({ kind: z.literal("closed") }), ...refused]),
+    output: z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("closed") }),
+      ...refused,
+      notPerson,
+    ]),
   },
 };
 
@@ -206,7 +215,25 @@ export const nextInput = z
   })
   .refine((call) => call.n === undefined || call.canvas !== undefined, "n needs canvas");
 
+export const raiseInput = z.strictObject({
+  canvas: canvasKey,
+  stage: stageKey,
+  x: place,
+  y: place,
+  text,
+  options,
+  key: clientKey,
+});
+
 export const queueContracts = {
+  "request.raise": {
+    input: raiseInput,
+    output: z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("raised"), n: z.number() }),
+      gone,
+      full,
+    ]),
+  },
   "request.next": {
     input: nextInput,
     output: z.discriminatedUnion("kind", [
@@ -300,6 +327,7 @@ type RequestKind<A extends RequestAddress> = KindOf<
 >;
 
 export const queueSuccessKinds = {
+  "request.raise": ["raised"],
   "request.next": ["claimed", "empty"],
   "request.extend": ["extended"],
   "request.release": ["released"],

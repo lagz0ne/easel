@@ -267,6 +267,7 @@ export const mcpCall = operation({
     "request.extend": queueApi["request.extend"],
     "request.release": queueApi["request.release"],
     "request.decline": queueApi["request.decline"],
+    "request.raise": queueApi["request.raise"],
     "request.ask": queueApi["request.ask"],
     "request.resolve": queueApi["request.resolve"],
     "request.list": queueApi["request.list"],

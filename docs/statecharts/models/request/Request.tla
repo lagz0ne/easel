@@ -13,9 +13,10 @@
 \*
 \* Each action comes from one move of the table in src/queue/moves.ts: its guard gives the
 \* conjuncts before the first primed variable, and its set gives the rest. The guard word posted
-\* gives status = "unposted"; in the SQL, the INSERT of add makes the row, so it gives no term.
-\* The guard words room and agreed (the count of open requests, and the agreement of a person)
-\* have no variable here, so they give no conjunct. The set words queued and agreement (the
+\* gives status = "unposted"; in the SQL, the INSERT of add or raise makes the row, so it gives no
+\* term. The guard words room, agreed and decider (the count of open requests, the agreement of a
+\* person, and the person who decides a raised request) have no variable here, so they give no
+\* conjunct. The set words queued and agreement (the
 \* order of the queue, and the agreement of a person) also give no conjunct.
 \* In the code, no agent claims a request with no agreement, so it waits.
 \* The model assumes that each request is agreed.
@@ -53,6 +54,13 @@ Init ==
 ViewerAdds ==
   /\ status = "unposted"
   /\ status' = "open"
+  /\ tries' = 0
+  /\ UNCHANGED <<live, accepted>>
+
+\* By the agent: request.raise: the agent asks a person to decide a conflict (SR6).
+AgentRaises ==
+  /\ status = "unposted"
+  /\ status' = "asking"
   /\ tries' = 0
   /\ UNCHANGED <<live, accepted>>
 
@@ -160,6 +168,7 @@ Closed ==
   /\ UNCHANGED vars
 
 AgentStep ==
+  \/ AgentRaises
   \/ AgentClaims
   \/ AgentExtends
   \/ AgentReleases
@@ -178,6 +187,7 @@ ViewerStep ==
 
 Next ==
   \/ ViewerAdds
+  \/ AgentRaises
   \/ AgentClaims
   \/ AgentExtends
   \/ AgentReleases

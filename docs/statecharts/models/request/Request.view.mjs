@@ -57,6 +57,7 @@ export const colors = {
 
 const steps = {
   ViewerAdds: "a viewer asks",
+  AgentRaises: "an agent raises a conflict, with options",
   AgentClaims: "an agent claims it",
   LeaseRunsOut: "the lease runs out",
   AgentReleases: "the agent releases it, with a reason",

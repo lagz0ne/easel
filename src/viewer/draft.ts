@@ -76,7 +76,7 @@ export type Acting = {
   text: string;
   saw: Shown;
   step: "typing" | "naming" | "sending" | "notSent";
-  why: "none" | "first" | "started" | "gone" | "full" | "slow" | "link" | "failed";
+  why: "none" | "first" | "started" | "gone" | "full" | "slow" | "link" | "failed" | "notPerson";
 };
 
 export const acting = data<Acting | null>({ label: "viewer.acting", initial: null });

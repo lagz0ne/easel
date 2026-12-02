@@ -20,6 +20,7 @@ import {
   endTry,
   notesSinceClaim,
   readClaimed,
+  saveRaise,
   saveRequest,
   seenKey,
   soonestEnd,
@@ -152,6 +153,8 @@ export const editRequest = operation({
         return answer;
       case "full":
         throw new Error("only a reopen answers full");
+      case "notPerson":
+        throw new Error("only an answer or a close needs a person");
     }
   },
 });
@@ -171,6 +174,8 @@ export const noteRequest = operation({
         return answer;
       case "full":
         throw new Error("only a reopen answers full");
+      case "notPerson":
+        throw new Error("only an answer or a close needs a person");
     }
   },
 });
@@ -189,6 +194,7 @@ export const answerRequest = operation({
       case "slow":
       case "gone":
       case "wrongState":
+      case "notPerson":
         return answer;
       case "full":
         throw new Error("only a reopen answers full");
@@ -214,6 +220,8 @@ export const acceptRequest = operation({
         return answer;
       case "full":
         throw new Error("only a reopen answers full");
+      case "notPerson":
+        throw new Error("only an answer or a close needs a person");
     }
   },
 });
@@ -232,6 +240,8 @@ export const reopenRequest = operation({
       case "wrongState":
       case "full":
         return answer;
+      case "notPerson":
+        throw new Error("only an answer or a close needs a person");
     }
   },
 });
@@ -250,6 +260,7 @@ export const closeRequest = operation({
       case "slow":
       case "gone":
       case "wrongState":
+      case "notPerson":
         return answer;
       case "full":
         throw new Error("only a reopen answers full");
@@ -491,6 +502,19 @@ export const declineRequest = operation({
   },
 });
 
+export const raiseRequest = operation({
+  label: "request.raise.do",
+  input: queueApi["request.raise"].input,
+  depends: { whoActs, saveRaise, newId },
+  run: ({ whoActs, saveRaise, newId }, { input, clock }) => {
+    const who = whoActs.run();
+    const ids = { id: newId.run(), ask: newId.run(), question: newId.run() };
+    return saveRaise.run({
+      input: { ...input, ...ids, author: who.name, now: clock.currentTimeMillis() },
+    });
+  },
+});
+
 export const askRequest = operation({
   label: "request.ask.do",
   input: queueApi["request.ask"].input,
@@ -568,6 +592,7 @@ export const requestOps = {
 } as const;
 
 export const queueOps = {
+  "request.raise": raiseRequest,
   "request.next": nextRequest,
   "request.extend": extendRequest,
   "request.release": releaseRequest,

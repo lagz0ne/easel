@@ -44,7 +44,7 @@ type Change = {
 };
 
 type Plan =
-  | { kind: "gone" | "full" | "slow" | "fail" }
+  | { kind: "gone" | "full" | "slow" | "fail" | "notPerson" }
   | { kind: "wrongState"; state: State; first: Change };
 
 const store = {
@@ -259,6 +259,8 @@ function refusedBy(plan: Plan) {
       return { kind: "gone" as const };
     case "full":
       return { kind: "full" as const };
+    case "notPerson":
+      return { kind: "notPerson" as const };
     case "wrongState":
       return { kind: "wrongState" as const, state: plan.state };
   }
@@ -300,7 +302,7 @@ const editStub = operation({
   depends: { called },
   run: ({ called }, { input }) => {
     const a = called.run({ input: { call: "request.edit", input } });
-    if (a.kind === "full") throw new Error("an edit is not full");
+    if (a.kind === "full" || a.kind === "notPerson") throw new Error(`an edit is not ${a.kind}`);
     return a.kind === "saved" ? { kind: "edited" as const } : a;
   },
 });
@@ -311,7 +313,7 @@ const noteStub = operation({
   depends: { called },
   run: ({ called }, { input }) => {
     const a = called.run({ input: { call: "request.note", input } });
-    if (a.kind === "full") throw new Error("a note is not full");
+    if (a.kind === "full" || a.kind === "notPerson") throw new Error(`a note is not ${a.kind}`);
     return a.kind === "saved" ? { kind: "noted" as const } : a;
   },
 });
@@ -333,7 +335,7 @@ const acceptStub = operation({
   depends: { called },
   run: ({ called }, { input }) => {
     const a = called.run({ input: { call: "request.accept", input } });
-    if (a.kind === "full") throw new Error("an accept is not full");
+    if (a.kind === "full" || a.kind === "notPerson") throw new Error(`an accept is not ${a.kind}`);
     return a.kind === "saved" ? { kind: "accepted" as const } : a;
   },
 });
@@ -344,6 +346,7 @@ const reopenStub = operation({
   depends: { called },
   run: ({ called }, { input }) => {
     const a = called.run({ input: { call: "request.reopen", input } });
+    if (a.kind === "notPerson") throw new Error("a reopen is not notPerson");
     return a.kind === "saved" ? { kind: "reopened" as const } : a;
   },
 });
@@ -1166,11 +1169,19 @@ test("gone, full, slow and a fault save nothing: the text is kept, and the popov
   await expect
     .element(alertIn(2))
     .toHaveTextContent("Not sent: this request is not on the canvas any more. Your text is kept.");
+  store.plan.push({ kind: "notPerson" });
+  await dialog(2).getByRole("button", { name: "Send" }).click();
+  await expect
+    .element(alertIn(2))
+    .toHaveTextContent(
+      "Not sent: an agent raised this request, so only an owner decides it. Your text is kept.",
+    );
 
   expect(calls().map((c) => c.call)).toEqual([
     "request.reopen",
     "request.reopen",
     "request.reopen",
+    "request.answer",
     "request.answer",
   ]);
 });

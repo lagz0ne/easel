@@ -14,6 +14,7 @@ export const guardSchema = z.object({
   accepted: z.literal(false).optional(),
   room: z.literal(true).optional(),
   agreed: z.literal(true).optional(),
+  decider: z.literal(true).optional(),
 });
 
 export type Guard = z.input<typeof guardSchema>;
@@ -47,6 +48,7 @@ export type Move = {
 
 export const moveName = z.enum([
   "add",
+  "raise",
   "next",
   "extend",
   "release",
@@ -78,6 +80,11 @@ export const moves = {
     from: { posted: false, room: true },
     set: { status: "open", tries: "zero", queued: "now", agreement: "renew" },
   },
+  raise: {
+    actor: "agent",
+    from: { posted: false, room: true },
+    set: { status: "asking", tries: "zero", queued: "now" },
+  },
   next: {
     actor: "agent",
     from: { status: ["open"], live: false, triesBelow: "maxTries", agreed: true },
@@ -100,7 +107,7 @@ export const moves = {
   },
   answer: {
     actor: "viewer",
-    from: { status: ["asking"] },
+    from: { status: ["asking"], decider: true },
     set: { status: "open", tries: "zero", agreement: "renew" },
   },
   accept: {
@@ -115,7 +122,7 @@ export const moves = {
   },
   close: {
     actor: "viewer",
-    from: { status: ["open", "asking", "person"] },
+    from: { status: ["open", "asking", "person"], decider: true },
     set: { status: "closed", claim: "drop" },
   },
   leaseEnd: { actor: "clock", from: inWork, set: { claim: "lapse" } },
@@ -183,6 +190,10 @@ export const guardWordSql = {
   agreed: guardSchema.shape.agreed
     .unwrap()
     .transform(() => "(agreed_at IS NOT NULL OR $open = 1)")
+    .pipe(whereTerm),
+  decider: guardSchema.shape.decider
+    .unwrap()
+    .transform(() => "(raised_by IS NULL OR $person = 1)")
     .pipe(whereTerm),
 } as const satisfies Record<GuardWord, z.ZodType<SqlSide>>;
 
@@ -307,15 +318,22 @@ const insertSqlOf = z
   .object({ actor: moveActor, from: insertGuardSql, set: setPairs })
   .pipe(moveTexts);
 
-const updateMove = writtenMove.exclude(["add"]);
+const updateMove = writtenMove.exclude(["add", "raise"]);
 
 export const movesSql = z
   .record(moveName, z.unknown())
   .transform((table) => ({
     add: table.add,
+    raise: table.raise,
     updates: Object.fromEntries(updateMove.options.map((name) => [name, table[name]])),
   }))
-  .pipe(z.object({ add: insertSqlOf, updates: z.record(updateMove, updateSqlOf) }))
-  .transform(({ add, updates }) => ({ add, ...updates }));
+  .pipe(
+    z.object({
+      add: insertSqlOf,
+      raise: insertSqlOf,
+      updates: z.record(updateMove, updateSqlOf),
+    }),
+  )
+  .transform(({ add, raise, updates }) => ({ add, raise, ...updates }));
 
 export const moveSql = movesSql.parse(moves);

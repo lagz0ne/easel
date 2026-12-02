@@ -62,6 +62,14 @@ export const queueCommand = z.discriminatedUnion("kind", [
     n: z.string(),
     text: z.string().optional(),
   }),
+  z.object({
+    kind: z.literal("raise"),
+    canvas: z.string(),
+    stage: z.string(),
+    text: z.string(),
+    options: z.array(z.string()).optional(),
+    at: z.string().optional(),
+  }),
 ]);
 
 export type QueueCommand = z.infer<typeof queueCommand>;
@@ -73,6 +81,7 @@ const badFlag = {
   lease: "--lease takes seconds, 30 to 3600",
   state: `--state takes one of ${state.options.join(", ")}`,
   html: "--html takes the path of an HTML file that can be read",
+  at: "--at takes the place in the stage frame as <x>,<y>, for example --at 120,40",
 } as const;
 
 const seconds = z.string().regex(/^\d+$/).transform(Number);
@@ -131,6 +140,7 @@ const invalid = operation({
 });
 
 const address = z.enum([
+  "request.raise",
   "request.next",
   "request.extend",
   "request.release",
@@ -612,6 +622,9 @@ const sendUser = operation({
   },
 });
 
+const notPersonText =
+  "notPerson: an agent raised this request, so only an owner decides it or closes it. Nothing was written.";
+
 const userText = operation({
   label: "cli.userText",
   input: z.object({
@@ -632,6 +645,8 @@ const userText = operation({
       case "gone":
       case "slow":
         return { text: refusalText.run({ input: answer }), error: true };
+      case "notPerson":
+        return { text: notPersonText, error: true };
     }
   },
 });
@@ -666,12 +681,93 @@ export const userAct = operation({
   },
 });
 
+const raiseAt = z
+  .string()
+  .regex(/^\d+(\.\d+)?,\d+(\.\d+)?$/)
+  .transform((typed) => typed.split(",").map(Number))
+  .pipe(z.tuple([z.number(), z.number()]));
+
+const raisedText = operation({
+  label: "cli.raisedText",
+  input: z.object({ named: z.string(), answer: queueContracts["request.raise"].output }),
+  depends: { refusalText },
+  run: ({ refusalText }, { input: { named, answer } }) => {
+    switch (answer.kind) {
+      case "raised":
+        return {
+          text: `raised: ${named.split(" ")[0]} #${answer.n} waits for a person to decide`,
+          error: false,
+        };
+      case "gone":
+        return {
+          text: `gone: the canvas has no stage frame ${named.split(" ")[1]}. Nothing was written.`,
+          error: true,
+        };
+      case "full":
+        return { text: refusalText.run({ input: answer }), error: true };
+    }
+  },
+});
+
+const sendRaise = operation({
+  label: "cli.sendRaise",
+  input: queueContracts["request.raise"].input,
+  depends: { queueFault, deadline: queueDeadline, call: queue.api["request.raise"] },
+  run: async ({ queueFault, deadline, call }, { input }) => {
+    const stop = deadline.run({ input: "request.raise" });
+    const reply = await call.settle({ input, signal: stop.signal });
+    stop.abort();
+
+    if (reply.status === "cancelled") {
+      return { answered: false as const, exit: queueFault.run({ input: reply.reason }) };
+    }
+    if (reply.status === "failed") {
+      return { answered: false as const, exit: queueFault.run({ input: reply.error }) };
+    }
+
+    return { answered: true as const, answer: reply.value };
+  },
+});
+
+export const raise = operation({
+  label: "cli.raise",
+  input: queueCommand.options[9],
+  depends: { say, usage, invalid, sendRaise, raisedText, exitOf: queueExitOf },
+  run: async (deps, { input, random }) => {
+    const at = raiseAt.safeParse(input.at ?? "24,24");
+    if (!at.success) return deps.usage.run({ input: badFlag.at });
+
+    const [x, y] = at.data;
+    const call = {
+      canvas: input.canvas,
+      stage: input.stage,
+      x,
+      y,
+      text: input.text,
+      options: input.options ?? [],
+      key: random.uuid(),
+    };
+    const parsed = queueContracts["request.raise"].input.safeParse(call);
+    if (!parsed.success) return deps.invalid.run({ input: parsed.error.issues });
+
+    const sent = await deps.sendRaise.run({ input: parsed.data });
+    if (!sent.answered) return sent.exit;
+
+    const { answer } = sent;
+    const named = `${input.canvas} ${input.stage}`;
+    deps.say.run({ input: { json: answer, ...deps.raisedText.run({ input: { named, answer } }) } });
+
+    return deps.exitOf.run({ input: { address: "request.raise", kind: answer.kind } });
+  },
+});
+
 export const queueRun = operation({
   label: "cli.queue",
   input: queueCommand,
-  depends: { next, holder, requestsLs, userAct },
+  depends: { next, holder, requestsLs, userAct, raise },
   run: (ops, { input }) => {
     if (input.kind === "next") return ops.next.run({ input });
+    if (input.kind === "raise") return ops.raise.run({ input });
     if (input.kind === "requests") return ops.requestsLs.run({ input });
     if (input.kind === "edit" || input.kind === "close") return ops.userAct.run({ input });
     return ops.holder.run({ input });

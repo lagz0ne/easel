@@ -47,6 +47,7 @@ const missed = {
   slow: { why: "you sent many changes in a short time.", next: " Send again in a minute." },
   link: { why: "no link to easel.", next: " Send again when Reconnecting goes." },
   failed: { why: "easel had a problem.", next: " Send again." },
+  notPerson: { why: "an agent raised this request, so only an owner decides it.", next: "" },
 } as const;
 
 function Step({ line }: { line: Extract<Line, { kind: "step" }> }) {

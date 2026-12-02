@@ -48,6 +48,7 @@ test("each move of the table gives one action and one disjunct of Next", () => {
     "AgentClaims",
     "AgentExtends",
     "AgentReleases",
+    "AgentRaises",
     "AgentDeclines",
     "AgentAsks",
     "AgentResolves",
@@ -73,7 +74,9 @@ test("a copy of the table with one changed guard changes the TLA+ action and the
   expect(actionOf(model, "ViewerAnswers").split("\n")).toContain('  /\\ status = "asking"');
   expect(actionOf(changed, "ViewerCloses")).toBe(actionOf(model, "ViewerCloses"));
 
-  expect(movesSql.parse(moves).answer.where).toBe("status = 'asking'");
+  expect(movesSql.parse(moves).answer.where).toBe(
+    "status = 'asking' AND (raised_by IS NULL OR $person = 1)",
+  );
   expect(movesSql.parse(answerFromPerson).answer.where).toBe("status = 'person'");
 });
 
@@ -99,7 +102,7 @@ test("each guard word of the table has a defined SQL side and a defined TLA+ sid
     expect(side).toEqual({
       word: side.word,
       sql: side.word === "posted" ? "newRow" : "where",
-      tla: side.word === "room" || side.word === "agreed" ? "sqlOnly" : "conjunct",
+      tla: ["room", "agreed", "decider"].includes(side.word) ? "sqlOnly" : "conjunct",
     });
   }
 });

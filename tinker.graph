@@ -229,7 +229,7 @@ cli.putFindings exits{value} faults{} reads{} writes{} calls{} uses{}
 cli.putFlags exits{value} faults{} reads{} writes{} calls{} uses{}
 cli.putText exits{value} faults{} reads{} writes{} calls{cli.foundText,cli.refusedText} uses{}
 cli.putUsage exits{value} faults{} reads{} writes{} calls{cli.placeUsage} uses{}
-cli.queue exits{value} faults{} reads{} writes{} calls{cli.holder,cli.next,cli.requests,cli.userAct} uses{}
+cli.queue exits{value} faults{} reads{} writes{} calls{cli.holder,cli.next,cli.raise,cli.requests,cli.userAct} uses{}
 cli.queueBadLine exits{value} faults{} reads{} writes{} calls{} uses{}
 cli.queueDeadline exits{value} faults{} reads{} writes{} calls{} uses{}
 cli.queueExitOf exits{value} faults{} reads{} writes{} calls{} uses{}
@@ -237,6 +237,8 @@ cli.queueFault exits{value} faults{} reads{} writes{} calls{cli.faultExit} uses{
 cli.queueInvalid exits{value} faults{} reads{} writes{} calls{cli.say} uses{}
 cli.queueRefusalText exits{value} faults{} reads{} writes{} calls{} uses{}
 cli.queueUsage exits{value} faults{} reads{} writes{} calls{cli.say} uses{}
+cli.raise exits{value} faults{} reads{} writes{} calls{cli.queueExitOf,cli.queueInvalid,cli.queueUsage,cli.raisedText,cli.say,cli.sendRaise} uses{}
+cli.raisedText exits{value} faults{} reads{} writes{} calls{cli.queueRefusalText} uses{}
 cli.readDocument exits{bad,files,image,text,value} faults{} reads{} writes{} calls{cli.readFolder} uses{}
 cli.readFolder exits{bad,files} faults{} reads{} writes{} calls{} uses{}
 cli.readPatch exits{value} faults{} reads{} writes{} calls{} uses{}
@@ -262,10 +264,11 @@ cli.sectionText exits{value} faults{} reads{} writes{} calls{cli.changedText} us
 cli.sectionUsage exits{value} faults{} reads{} writes{} calls{} uses{}
 cli.sendHolder exits{value} faults{} reads{} writes{} calls{cli.queueDeadline,cli.queueFault,cli.settleHolder} uses{}
 cli.sendPut exits{value} faults{?} reads{} writes{} calls{?,cli.framesDeadline,cli.framesFault,cli.sentDoc} uses{}
+cli.sendRaise exits{value} faults{?} reads{} writes{} calls{?,cli.queueDeadline,cli.queueFault} uses{}
 cli.sendUser exits{value} faults{} reads{} writes{} calls{cli.queueDeadline,cli.queueFault,cli.settleUser} uses{}
 cli.sentDoc exits{value} faults{} reads{} writes{} calls{} uses{}
 cli.settleHolder exits{asked,declined,extended,gone,lost,needsBuild,notLive,released,resolved,wrongState} faults{?} reads{} writes{} calls{?} uses{}
-cli.settleUser exits{closed,edited,gone,slow,wrongState} faults{?} reads{} writes{} calls{?} uses{}
+cli.settleUser exits{closed,edited,gone,notPerson,slow,wrongState} faults{?} reads{} writes{} calls{?} uses{}
 cli.setupLogin exits{value} faults{decode,encode,failed,invalid,link,missing,refused} reads{} writes{} calls{access.login/login.setup,cli.deadline,cli.faultExit,cli.no,cli.signedIn} uses{}
 cli.share exits{value} faults{?} reads{} writes{} calls{?,cli.framesDeadline,cli.framesExitOf,cli.framesFault,cli.framesUsage,cli.noCanvas,cli.say} uses{}
 cli.shareRun exits{value} faults{} reads{} writes{} calls{cli.share,cli.unshare} uses{}
@@ -998,7 +1001,7 @@ portLink.send exits{decode,encode,failed,invalid,link,missing,refused,value} fau
 portLink.serve exits{value} faults{} reads{} writes{} calls{} uses{}
 portLink.serveStream exits{value} faults{} reads{} writes{} calls{} uses{}
 portLink.watch exits{} faults{} reads{} writes{} calls{} uses{}
-queue.actOn exits{done,full,gone,slow,wrongState} faults{} reads{} writes{} calls{queue.changeRequest,queue.newId,queue.viewerLimit,queue.whoActs} uses{}
+queue.actOn exits{done,full,gone,notPerson,slow,wrongState} faults{} reads{} writes{} calls{queue.changeRequest,queue.newId,queue.viewerLimit,queue.whoActs} uses{}
 queue.addBuildRequest exits{value} faults{} reads{} writes{} calls{queue.buildText,queue.frameVersionOf,queue.liveBuildOfLastResult,queue.natsCovers,queue.saveRequest} uses{}
 queue.addPlace exits{value} faults{} reads{} writes{} calls{queue.pageOfAsk,queue.stageRevOfKey} uses{}
 queue.agreeOldRequests exits{value} faults{} reads{} writes{} calls{} uses{?}
@@ -1008,7 +1011,7 @@ queue.attemptOnGithub exits{failed,sent} faults{} reads{} writes{} calls{queue.c
 queue.attemptOnNats exits{failed,sent} faults{} reads{} writes{} calls{queue.natsCall} uses{}
 queue.buildRule exits{go,needsBuild,notLive} faults{} reads{} writes{} calls{queue.isBuildRequest} uses{}
 queue.buildText exits{value} faults{} reads{} writes{} calls{} uses{}
-queue.changeRequest exits{done,full,gone,wrongState} faults{} reads{} writes{queue.messages.set,queue.requests.set} calls{queue.missedChange,queue.pickedOption} uses{?,queue.waitingBell}
+queue.changeRequest exits{done,full,gone,notPerson,wrongState} faults{} reads{} writes{queue.messages.set,queue.requests.set} calls{queue.missedChange,queue.pickedOption} uses{?,queue.waitingBell}
 queue.channelInfoOf exits{github,nats} faults{} reads{} writes{} calls{queue.channelLimitsOf,queue.userKeyOf} uses{}
 queue.channelLimitsOf exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.channelNow exits{github,nats,value} faults{} reads{} writes{} calls{} uses{?}
@@ -1043,7 +1046,7 @@ queue.makeDispatchTables exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.makeStartTables exits{value} faults{} reads{} writes{} calls{queue.hasColumn} uses{?}
 queue.markAuthored exits{value} faults{} reads{} writes{} calls{} uses{}
 queue.mayAct exits{refused,value} faults{} reads{} writes{} calls{access.digestOf,access.user,frames.passCanvas} uses{}
-queue.missedChange exits{full,gone,wrongState} faults{} reads{} writes{} calls{queue.rowState} uses{}
+queue.missedChange exits{full,gone,notPerson,wrongState} faults{} reads{} writes{} calls{queue.rowState} uses{}
 queue.missedTry exits{gone,lost,wrongState} faults{} reads{} writes{} calls{queue.rowState} uses{}
 queue.natsAnswerOf exits{acked,failed,rejected} faults{} reads{} writes{} calls{queue.natsCauseOf} uses{}
 queue.natsCall exits{acked,failed,rejected} faults{} reads{} writes{} calls{queue.natsAnswerOf,queue.userKeyOf} uses{}
@@ -1061,6 +1064,7 @@ queue.openIssue exits{failed,sent} faults{} reads{} writes{} calls{queue.githubS
 queue.pageOfAsk exits{value} faults{} reads{} writes{} calls{frames.firstPageOf,frames.hasPage} uses{}
 queue.pickedOption exits{value} faults{} reads{} writes{} calls{} uses{}
 queue.placeOfAdd exits{value} faults{} reads{} writes{} calls{} uses{}
+queue.raiseRows exits{value} faults{} reads{} writes{} calls{} uses{}
 queue.readAttempt exits{ended,go} faults{} reads{} writes{} calls{queue.channelNow,queue.endedBy,queue.requestNow,queue.stateOf} uses{}
 queue.readChannels exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.readClaimed exits{value} faults{} reads{} writes{} calls{queue.frameOfClaim,queue.stageOfClaim} uses{?}
@@ -1072,6 +1076,7 @@ queue.requestNow exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.requestOfStartRef exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.rowState exits{value} faults{} reads{} writes{} calls{queue.stateOf} uses{}
 queue.saveChannel exits{value} faults{} reads{} writes{} calls{} uses{?}
+queue.saveRaise exits{full,gone,raised} faults{} reads{} writes{queue.messages.set,queue.requests.set} calls{queue.raiseRows,queue.stageRevOfKey} uses{?}
 queue.saveRequest exits{added,full,gone,offFrame} faults{} reads{} writes{queue.messages.set,queue.requests.set} calls{queue.addPlace,queue.saveShot,queue.shotOnFrame} uses{?,queue.waitingBell}
 queue.saveShot exits{value} faults{} reads{} writes{} calls{} uses{}
 queue.scrub exits{value} faults{} reads{} writes{} calls{} uses{}
@@ -1102,9 +1107,9 @@ release.version exits{value} faults{} reads{} writes{} calls{} uses{}
 request.accept.do exits{accepted,gone,slow,wrongState} faults{} reads{} writes{} calls{queue.actOn,queue.addBuildRequest} uses{}
 request.add.do exits{added,badImage,full,gone,offFrame,slow,tooBig} faults{?} reads{} writes{} calls{?,queue.newId,queue.placeOfAdd,queue.saveRequest,queue.seenKey,queue.shotWriteOf,queue.viewerLimit,queue.whoActs} uses{}
 request.agree.do exits{agreed,gone,notPerson,wrongState} faults{} reads{} writes{queue.holds.delete} calls{queue.stateOf} uses{?,queue.waitingBell}
-request.answer.do exits{answered,gone,slow,wrongState} faults{} reads{} writes{} calls{queue.actOn} uses{}
+request.answer.do exits{answered,gone,notPerson,slow,wrongState} faults{} reads{} writes{} calls{queue.actOn} uses{}
 request.ask.do exits{asked,gone,lost,wrongState} faults{} reads{} writes{} calls{queue.holderAct} uses{}
-request.close.do exits{closed,gone,slow,wrongState} faults{} reads{} writes{} calls{queue.actOn} uses{}
+request.close.do exits{closed,gone,notPerson,slow,wrongState} faults{} reads{} writes{} calls{queue.actOn} uses{}
 request.decline.do exits{declined,gone,lost,wrongState} faults{} reads{} writes{} calls{queue.holderAct} uses{}
 request.deliveries.do exits{gone,listed} faults{} reads{} writes{} calls{} uses{?}
 request.edit.do exits{edited,gone,slow,wrongState} faults{} reads{} writes{} calls{queue.actOn} uses{}
@@ -1112,6 +1117,7 @@ request.extend.do exits{extended,gone,lost,wrongState} faults{} reads{} writes{}
 request.list.do exits{listed} faults{} reads{queue.requests.get,queue.requests.where} writes{} calls{queue.stateOf} uses{}
 request.next.do exits{claimed,empty} faults{} reads{} writes{} calls{queue.nextPlan,queue.tryClaim,queue.waitTurn} uses{queue.waitingBell}
 request.note.do exits{gone,noted,slow,wrongState} faults{} reads{} writes{} calls{queue.actOn} uses{}
+request.raise.do exits{full,gone,raised} faults{} reads{} writes{} calls{queue.newId,queue.saveRaise,queue.whoActs} uses{}
 request.release.do exits{gone,lost,released,wrongState} faults{} reads{} writes{} calls{queue.holderAct} uses{}
 request.reopen.do exits{full,gone,reopened,slow,wrongState} faults{} reads{} writes{} calls{queue.actOn} uses{}
 request.resolve.do exits{gone,lost,needsBuild,notLive,resolved,wrongState} faults{} reads{} writes{} calls{queue.buildRule,queue.claimParts,queue.holderAct} uses{}
@@ -1292,8 +1298,8 @@ viewer.askForIt exits{asked,stays} faults{} reads{viewer.walking.get} writes{vie
 viewer.askProof exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.axesFor exits{value} faults{} reads{} writes{} calls{viewer.appOffers,viewer.frameValue} uses{}
 viewer.backToList exits{value} faults{} reads{} writes{viewer.panelOpen.set} calls{viewer.closeRequest} uses{}
-viewer.callNamed exits{accepted,answered,closed,edited,full,gone,noted,reopened,slow,wrongState} faults{} reads{} writes{} calls{viewer.callOnce,viewer.keptName,viewer.namePass} uses{}
-viewer.callOnce exits{accepted,answered,closed,edited,full,gone,noted,reopened,slow,wrongState} faults{?} reads{} writes{} calls{?} uses{}
+viewer.callNamed exits{accepted,answered,closed,edited,full,gone,notPerson,noted,reopened,slow,wrongState} faults{} reads{} writes{} calls{viewer.callOnce,viewer.keptName,viewer.namePass} uses{}
+viewer.callOnce exits{accepted,answered,closed,edited,full,gone,notPerson,noted,reopened,slow,wrongState} faults{?} reads{} writes{} calls{?} uses{}
 viewer.cancelBox exits{value} faults{} reads{} writes{viewer.acting.set} calls{} uses{}
 viewer.caseFirstAxes exits{value} faults{} reads{} writes{} calls{} uses{}
 viewer.caseFramePicks exits{value} faults{} reads{} writes{} calls{} uses{}

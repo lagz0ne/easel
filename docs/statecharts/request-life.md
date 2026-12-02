@@ -35,10 +35,10 @@ stateDiagram-v2
   class lg4 teal
   class lg5 tan
   s0: Not asked
-  s1: Waiting
-  s2: Closed
-  s3: In work
-  s4: Question for a viewer
+  s1: Question for a viewer
+  s2: Waiting
+  s3: Closed
+  s4: In work
   s5: Waiting, tried once
   s6: Needs a person: declined with a reason
   s7: Result to check
@@ -46,36 +46,37 @@ stateDiagram-v2
   s9: Resolved, accepted
   s10: Needs a person: no outcome after 2 tries
   [*] --> s0
-  s0 --> s1: a viewer asks
-  s1 --> s2: a viewer or a user closes it
-  s1 --> s3: an agent claims it
-  s3 --> s4: the agent asks a question
-  s3 --> s2: a viewer takes it back
-  s3 --> s5: the agent releases it, with a reason or the lease runs out
-  s3 --> s6: the agent declines, with a reason
-  s3 --> s7: the agent resolves it, with a result
-  s4 --> s1: a viewer answers
-  s4 --> s2: a viewer or a user closes it
-  s5 --> s1: a viewer or a user edits it, or a viewer adds a note
-  s5 --> s2: a viewer or a user closes it
+  s0 --> s1: an agent raises a conflict, with options
+  s0 --> s2: a viewer asks
+  s1 --> s2: a viewer answers
+  s1 --> s3: a viewer or a user closes it
+  s2 --> s3: a viewer or a user closes it
+  s2 --> s4: an agent claims it
+  s4 --> s1: the agent asks a question
+  s4 --> s3: a viewer takes it back
+  s4 --> s5: the agent releases it, with a reason or the lease runs out
+  s4 --> s6: the agent declines, with a reason
+  s4 --> s7: the agent resolves it, with a result
+  s5 --> s2: a viewer or a user edits it, or a viewer adds a note
+  s5 --> s3: a viewer or a user closes it
   s5 --> s8: an agent claims it
-  s6 --> s1: a viewer or a user edits it, or a viewer adds a note
-  s6 --> s2: a viewer or a user closes it
-  s7 --> s1: a viewer opens it again, with a note
+  s6 --> s2: a viewer or a user edits it, or a viewer adds a note
+  s6 --> s3: a viewer or a user closes it
+  s7 --> s2: a viewer opens it again, with a note
   s7 --> s9: a viewer accepts
-  s8 --> s4: the agent asks a question
-  s8 --> s2: a viewer takes it back
+  s8 --> s1: the agent asks a question
+  s8 --> s3: a viewer takes it back
   s8 --> s10: the agent releases it, with a reason or the lease runs out
   s8 --> s6: the agent declines, with a reason
   s8 --> s7: the agent resolves it, with a result
-  s9 --> s1: a viewer opens it again, with a note
-  s10 --> s1: a viewer or a user edits it, or a viewer adds a note
-  s10 --> s2: a viewer or a user closes it
+  s9 --> s2: a viewer opens it again, with a note
+  s10 --> s2: a viewer or a user edits it, or a viewer adds a note
+  s10 --> s3: a viewer or a user closes it
   class s0 blue
-  class s1 blue
-  class s2 tan
-  class s3 yellow
-  class s4 purple
+  class s1 purple
+  class s2 blue
+  class s3 tan
+  class s4 yellow
   class s5 blue
   class s6 orange
   class s7 teal

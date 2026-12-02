@@ -260,6 +260,12 @@ export const tools = {
     description:
       "Send a claimed request to a person, with the reason. Use it when the request is not for an agent, or asks for a change outside what it allows.",
   },
+  raise_request: {
+    address: "request.raise",
+    annotations: write,
+    description:
+      "Raise a conflict on a stage frame for an owner to decide: the text, 2 to 6 options, the place x and y in the frame, and a client key. Only an owner answers it; the answer is the agreement, and the request then waits for an agent.",
+  },
   ask_request: {
     address: "request.ask",
     annotations: write,

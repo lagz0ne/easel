@@ -72,7 +72,7 @@ const viewerSql = {
   },
   answer: {
     set: `status = 'open', tries = 0${today.newTextAgreement}`,
-    where: "status = 'asking'",
+    where: "status = 'asking' AND (raised_by IS NULL OR $person = 1)",
   },
   accept: { set: "accepted_by = $from", where: "status = 'resolved' AND accepted_by IS NULL" },
   reopen: {
@@ -82,7 +82,7 @@ const viewerSql = {
   close: {
     set: `status = 'closed', claimed_by = NULL, claimed_until = NULL, claimed_at = NULL,
       claim_digest = NULL`,
-    where: "status IN ('open', 'asking', 'person')",
+    where: "status IN ('open', 'asking', 'person') AND (raised_by IS NULL OR $person = 1)",
   },
 } as const;
 
@@ -190,6 +190,7 @@ test("each move of the table names its actor, and a set status is a request stat
   expect(Object.keys(moves).toSorted()).toEqual(
     [
       "add",
+      "raise",
       "next",
       "extend",
       "release",

@@ -386,6 +386,9 @@ cli.queueFault value writes{}
 cli.queueInvalid value writes{}
 cli.queueRefusalText value writes{}
 cli.queueUsage value writes{}
+cli.raise value writes{queue.messages,queue.requests}
+cli.raise value writes{}
+cli.raisedText value writes{}
 cli.readDocument bad writes{}
 cli.readDocument files writes{}
 cli.readDocument image writes{}
@@ -439,6 +442,8 @@ cli.sendPut value writes{frames.frames,frames.pages,frames.sections}
 cli.sendPut value writes{frames.frames,frames.pages}
 cli.sendPut value writes{frames.frames}
 cli.sendPut value writes{}
+cli.sendRaise value writes{queue.messages,queue.requests}
+cli.sendRaise value writes{}
 cli.sendUser value writes{queue.messages,queue.requests}
 cli.sendUser value writes{}
 cli.sentDoc value writes{}
@@ -455,6 +460,7 @@ cli.settleHolder wrongState writes{}
 cli.settleUser closed writes{queue.messages,queue.requests}
 cli.settleUser edited writes{queue.messages,queue.requests}
 cli.settleUser gone writes{}
+cli.settleUser notPerson writes{}
 cli.settleUser slow writes{}
 cli.settleUser wrongState writes{}
 cli.setupLogin value writes{access.setupCode,access.users}
@@ -1575,6 +1581,7 @@ portLink.watch value writes{}
 queue.actOn done writes{queue.messages,queue.requests}
 queue.actOn full writes{}
 queue.actOn gone writes{}
+queue.actOn notPerson writes{}
 queue.actOn slow writes{}
 queue.actOn wrongState writes{}
 queue.addBuildRequest value writes{queue.messages,queue.requests}
@@ -1595,6 +1602,7 @@ queue.buildText value writes{}
 queue.changeRequest done writes{queue.messages,queue.requests}
 queue.changeRequest full writes{}
 queue.changeRequest gone writes{}
+queue.changeRequest notPerson writes{}
 queue.changeRequest wrongState writes{}
 queue.channelInfoOf github writes{}
 queue.channelInfoOf nats writes{}
@@ -1663,6 +1671,7 @@ queue.mayAct refused writes{}
 queue.mayAct value writes{}
 queue.missedChange full writes{}
 queue.missedChange gone writes{}
+queue.missedChange notPerson writes{}
 queue.missedChange wrongState writes{}
 queue.missedTry gone writes{}
 queue.missedTry lost writes{}
@@ -1688,6 +1697,7 @@ queue.openIssue sent writes{}
 queue.pageOfAsk value writes{}
 queue.pickedOption value writes{}
 queue.placeOfAdd value writes{}
+queue.raiseRows value writes{}
 queue.readAttempt ended writes{}
 queue.readAttempt go writes{}
 queue.readChannels value writes{}
@@ -1701,6 +1711,10 @@ queue.requestNow value writes{}
 queue.requestOfStartRef value writes{}
 queue.rowState value writes{}
 queue.saveChannel value writes{}
+queue.saveRaise full writes{}
+queue.saveRaise gone writes{}
+queue.saveRaise raised writes{queue.messages,queue.requests}
+queue.saveRaise raised writes{}
 queue.saveRequest added writes{queue.messages,queue.requests}
 queue.saveRequest full writes{}
 queue.saveRequest gone writes{}
@@ -1767,6 +1781,7 @@ request.agree.do notPerson writes{}
 request.agree.do wrongState writes{}
 request.answer.do answered writes{queue.messages,queue.requests}
 request.answer.do gone writes{}
+request.answer.do notPerson writes{}
 request.answer.do slow writes{}
 request.answer.do wrongState writes{}
 request.ask.do asked writes{queue.messages,queue.requests}
@@ -1775,6 +1790,7 @@ request.ask.do lost writes{}
 request.ask.do wrongState writes{}
 request.close.do closed writes{queue.messages,queue.requests}
 request.close.do gone writes{}
+request.close.do notPerson writes{}
 request.close.do slow writes{}
 request.close.do wrongState writes{}
 request.decline.do declined writes{queue.messages,queue.requests}
@@ -1798,6 +1814,10 @@ request.note.do gone writes{}
 request.note.do noted writes{queue.messages,queue.requests}
 request.note.do slow writes{}
 request.note.do wrongState writes{}
+request.raise.do full writes{}
+request.raise.do gone writes{}
+request.raise.do raised writes{queue.messages,queue.requests}
+request.raise.do raised writes{}
 request.release.do gone writes{}
 request.release.do lost writes{}
 request.release.do released writes{queue.messages,queue.requests}

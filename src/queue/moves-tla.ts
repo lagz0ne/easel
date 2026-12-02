@@ -19,6 +19,7 @@ type SetWords = z.infer<typeof setSchema>;
 
 const actionName = {
   add: "ViewerAdds",
+  raise: "AgentRaises",
   next: "AgentClaims",
   extend: "AgentExtends",
   release: "AgentReleases",
@@ -36,6 +37,7 @@ const actionName = {
 
 const moveTold = {
   add: "request.add",
+  raise: "request.raise: the agent asks a person to decide a conflict (SR6)",
   next: "request.next: the claim, one try more",
   extend: "request.extend: the lease goes on",
   release: "request.release --reason: no outcome; the try counts",
@@ -102,6 +104,9 @@ export const guardWordTla = {
   agreed: guardSchema.shape.agreed
     .unwrap()
     .transform((): TlaSide => ({ kind: "sqlOnly", reason: "the agreement of a person" })),
+  decider: guardSchema.shape.decider
+    .unwrap()
+    .transform((): TlaSide => ({ kind: "sqlOnly", reason: "the decision of a person" })),
 } as const satisfies Record<GuardWord, z.ZodType<TlaSide>>;
 
 const termsTla = guardSchema.transform((guard) => [
@@ -301,9 +306,10 @@ export const requestTla = z.record(moveName, moveTla).transform((table) => {
 \*
 \* Each action comes from one move of the table in src/queue/moves.ts: its guard gives the
 \* conjuncts before the first primed variable, and its set gives the rest. The guard word posted
-\* gives status = "unposted"; in the SQL, the INSERT of add makes the row, so it gives no term.
-\* The guard words room and agreed (the count of open requests, and the agreement of a person)
-\* have no variable here, so they give no conjunct. The set words queued and agreement (the
+\* gives status = "unposted"; in the SQL, the INSERT of add or raise makes the row, so it gives no
+\* term. The guard words room, agreed and decider (the count of open requests, the agreement of a
+\* person, and the person who decides a raised request) have no variable here, so they give no
+\* conjunct. The set words queued and agreement (the
 \* order of the queue, and the agreement of a person) also give no conjunct.
 \* In the code, no agent claims a request with no agreement, so it waits.
 \* The model assumes that each request is agreed.`,

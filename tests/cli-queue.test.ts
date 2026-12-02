@@ -2,10 +2,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { bunSqlite } from "@tinkered/bun/sqlite";
 import { exits } from "@tinkered/cli/test";
-import { createScope } from "@tinkered/core";
+import { createScope, operation } from "@tinkered/core";
 import { memory, preset } from "@tinkered/core/testing";
 import { afterEach, expect, test } from "vite-plus/test";
+import { z } from "zod";
 
 import { access } from "@/access";
 import { cli } from "@/cli";
@@ -15,6 +17,9 @@ import { frames } from "@/frames";
 import { queue } from "@/queue";
 import { editRequest, extendRequest, nextRequest } from "@/queue/ops.server";
 import { release } from "@/release";
+import type { ApplyInput } from "@/stage/contract";
+import { planApply } from "@/stage/ops.server";
+import { stageServer } from "@/stage/store.server";
 
 import { boot, closers, natsChannel, tick, viewer } from "./support/queue";
 import type { Server } from "./support/queue";
@@ -469,4 +474,78 @@ test("a call with no answer in 60 s exits 69: the deadline ends it, not the late
     expect(await run).toBe(69);
     expect(a.lines()).toEqual([{ unreachable: origin }]);
   }
+});
+
+const stageWrite = operation({
+  label: "test.cliStageWrite",
+  input: z.custom<ApplyInput>(),
+  depends: { connection: bunSqlite.connection, planApply },
+  run: async ({ connection, planApply }, { input }) => {
+    const db = connection.db.$client;
+    return db.transaction(() => planApply.run({ input: { write: input, db } }))().answer;
+  },
+});
+
+const homeCode = "export const screen = 'home';";
+
+const oneStage: ApplyInput = {
+  canvas: "flow",
+  base: 0,
+  set: [
+    {
+      key: "owner.home",
+      screen: "home",
+      state: "shown",
+      role: "owner",
+      note: "",
+      width: 1024,
+      height: 768,
+      page: "First visit",
+      pageOrder: 0,
+      section: "Home",
+      sectionOrder: 0,
+      order: 0,
+      module: new Bun.CryptoHasher("sha256").update(homeCode).digest("hex"),
+      replies: {},
+    },
+  ],
+  drop: [],
+  allowDrop: false,
+  modules: [
+    { name: new Bun.CryptoHasher("sha256").update(homeCode).digest("hex"), code: homeCode },
+  ],
+};
+
+test("raise puts a conflict on a stage frame for an owner to decide; a gone key exits 1, a bad --at 64, one option 65 (SR6)", async () => {
+  const srv = await boot(":memory:", [], { extra: [stageServer] });
+  const { a } = await queued(srv, 0, false);
+  expect(await srv.server.run(stageWrite, { input: oneStage })).toMatchObject({ kind: "applied" });
+  const raise = {
+    kind: "raise" as const,
+    canvas: "flow",
+    text: "Two tabs or three?",
+    options: ["Two", "Three"],
+  };
+
+  expect(await a.run({ ...raise, stage: "owner.home", at: "10,20" })).toBe(0);
+  expect(a.text()).toBe("raised: flow #1 waits for a person to decide\n");
+  expect(await a.run({ ...raise, stage: "nobody.home" })).toBe(1);
+  expect(a.text()).toBe("gone: the canvas has no stage frame nobody.home. Nothing was written.\n");
+  expect(await a.run({ ...raise, stage: "owner.home", at: "left" })).toBe(64);
+  expect(a.text()).toContain("--at takes the place");
+  expect(await a.run({ ...raise, stage: "owner.home", options: ["Two"] })).toBe(65);
+  expect(a.text()).toContain("options");
+
+  const bot = await easel(srv);
+  expect(
+    await bot.scope.run(cli.run, { input: { kind: "login", name: "bot", noWait: true } }),
+  ).toBe(0);
+  const code = String(bot.lines()[0]?.code);
+  expect(await a.scope.run(access.owner["users.approve"], { input: { code } })).toMatchObject({
+    kind: "approved",
+  });
+  expect(await bot.scope.run(cli.run, { input: { kind: "resume" } })).toBe(0);
+  bot.lines();
+  expect(await bot.run({ kind: "close", canvas: "flow", n: "1" })).toBe(1);
+  expect(bot.lines()).toEqual([{ kind: "notPerson" }]);
 });
