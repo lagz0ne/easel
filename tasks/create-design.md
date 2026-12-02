@@ -132,6 +132,19 @@ stop): `src/map/`, `src/stage/`. And `extensions/<name>/` with the SDK paths of 
       place after a stage write, the gone key and SR5 (a member request starts no work).
 - [ ] L4 · The understanding on easel, area by area. Each state of each screen and piece is a stage
       frame from a case. Each conflict is a request on its frame. Check: GD2 counts, GD3.
+  - [x] L4a · The cut: base-choice cases (a base case, then one case for each other view kind and each
+        other kind of a state cell). 29,510 states give 127 cases. create-design 5f996fd.
+  - [x] L4b · The cases of assets as stage frames, from one module: `bun run smoke:l4` (8 cases, 7 frames,
+        1 skip with a reason, 3 cases that show nothing more than the base). create-design c626e70.
+  - [x] L4c · An agent raises a conflict on a stage frame, with 2 to 6 options (`request.raise`). Only a
+        person answers it, and the answer is the agreement (X16). Delta in `SPEC-stage-requests.md`.
+        easel 867fd98, build 582.
+  - [x] L4d · The conflicts of assets as requests on their frames, grouped by record, kind and source.
+        `bun run smoke:l4`: 15 requests for 95 conflicts and 4 findings, each a pin on its frame. The 15
+        conflicts of `assetsItem` wait for its frame. create-design e8bede2.
+  - [ ] L4e · The other records: `assetsItem`, then projects, entry, shell, prompts, bugs, studio (world
+        data and setters). Done: assets (5487bc2), projects (44a0d0e), entry (abed35b): 31 cases, 28
+        frames, 3 skips, 48 requests for 201 conflicts. Next: prompts, bugs, shell, studio.
 - [ ] STOP · The person reads the understanding of all of create, and decides the conflicts of the
       first area. The person confirms D1, D2, D4, D7, D8 and the legs L5 to L8, or changes them.
 - [ ] L5 · The gate and the guide. The checks are extensions: coverage in both directions, the look of

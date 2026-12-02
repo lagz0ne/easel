@@ -17,16 +17,26 @@ real views of create, drift in both directions at each live commit, and a gate f
   22 records, 371 Doop fates, 656 conflicts by kind.
 - L3 (easel 2eadb9c, 083c558, bdf7423, 8eb6dd9; build 580; create-design 72b07e5): requests and pins on
   stage frames (`SPEC-stage-requests.md`, model `stage-pin`). `bun run smoke:l3` proves it on a test easel.
+- L4a cut (create-design 5f996fd): base-choice cases, 29,510 states give 127 cases.
+- L4b, L4d (create-design c626e70, e8bede2): cases as stage frames from one module; each conflict group is a
+  raised request with options on its frame (`scripts/understand/raises.ts`).
+- L4c (easel 867fd98, build 582): `request.raise`; only an owner answers or closes a raised request.
+- L4e so far (create-design abed35b): areas assets, projects, entry. `bun run smoke:l4`: 31 cases, 28
+  frames, 3 skips, 48 requests for 201 conflicts, 0 wait.
 
 ## In flight
 
 `mission ledger easel/create-design --verify`. L2 waits on the person (hubq for a second easel server).
-L4 is next.
+L4e: prompts, bugs, shell, studio are not on the stage yet.
 
 ## Next steps
 
-1. L4 needs a cut of the states: the studio has 27,648 (view kinds times cell kinds). Pick the state cells of
-   each record in `model/` and report the pick at the STOP.
+1. L4e, one area at a time. For a record: add it to `stageRecords` (`app/src/design/case-screens.ts`), its
+   calls to `recordCalls` (`app.server.ts`), its role and search if needed, world data in
+   `world.server.ts` (pin each id in `people.ts`), and a setter in `case-cells.ts` for each axis cell.
+   Pieces (shell, bug-*) need a host path and a base per record. Bugs read a copy of GitHub issues: use
+   the GitHub fake of the tests of create. Prompts and studio need model calls: use the mock model of
+   `tests/prompts/board-api.test.ts`.
 2. After the person says yes to L2: `hubq` (skill `hub-request`), then check `/api/version` of the new host.
 
 ## Waiting on the human
@@ -38,8 +48,11 @@ L4 is next.
 
 - Never change `~/dev/create`. `bun run copy` makes the copy under `~/work/tmp/2026-12-02-create-design-copy/`
   with `bun install --ignore-scripts`.
-- The `easel` in `~/.local/bin` is from 2026-11-26 and has no `stage`. The build 580 binary is in
-  `~/work/tmp/2026-12-02-create-design-copy/bin/easel`.
+- The `easel` in `~/.local/bin` is from 2026-11-26 and has no `stage`. The build 582 binary (with
+  `raise`) is in `~/work/tmp/2026-12-02-create-design-copy/bin/easel`.
+- A stage frame replays recorded replies by call name, in order. A call with no reply waits for ever, so the
+  frame shows its loading state. The router entry is the search of the case path.
+- better-auth makes a new device code each run: the world pins it in the table `device_code`.
 - The map of easel gives `MissingConfig` on most cells of create. Do not change it (Nono); read types instead.
 - A mission check that runs over 30 s must look like a behavior check (`smoke`, `bun run test`), or it times out.
 - Doop is read only. Product design changes while we work (276 frames on 2026-12-02 08:28, 269 before).
