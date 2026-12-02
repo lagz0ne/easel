@@ -149,9 +149,15 @@ stop): `src/map/`, `src/stage/`. And `extensions/<name>/` with the SDK paths of 
         requests for 598 conflicts and 48 findings on 7 canvases, 0 crashed. The pieces
         `error` (17 conflicts) and `boot` (5) wait: they have no host page in the adapter. The adapter is
         Tinker operations with tests (create-design 7d2194e, 959038e).
-  - GD3 at L4: `easel stage check` runs the tinker check of create. On the copy, types, rules and graph
-    pass. 6 of the 22 policy scans of create fail: they scan all of `src/` and see the runner of easel
-    (`src/stage`, `src/map`) and `src/design`. The person decides the scope at the STOP.
+  - GD3 at L4 (the person picked A on 2026-12-02): the runner is out of `src/` of create. easel
+    1a8715d takes the frame from the folder of the runner. The copy puts the runner flat in
+    `easel-stage/` and the adapter in `design/`, both linked into `node_modules` (create-design
+    852026a). `bun run check:create` on the copy: types, rules, graph and budget pass, and 1,921 tests
+    pass with one retry (create-design 68cc404). The exits stage stays out: its findings are in
+    `src/media` of create.
+  - L2 (hq-a72): `https://easel-create.vibea.dev` serves the build of easel, with `EASEL_PROJECT=create`
+    and its own data and backup. `bun run publish` puts the stage and the raises there as a member, one
+    time each (`bun run smoke:publish`: 7 canvases, 211 requests, a second publish raises 0; 570f011).
 - [ ] STOP · The person reads the understanding of all of create, and decides the conflicts of the
       first area. The person confirms D1, D2, D4, D7, D8 and the legs L5 to L8, or changes them.
 - [ ] L5 · The gate and the guide. The checks are extensions: coverage in both directions, the look of

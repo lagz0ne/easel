@@ -24,30 +24,33 @@ real views of create, drift in both directions at each live commit, and a gate f
 - L4e (create-design abed35b..49e9a7a): all areas. `bun run smoke:l4` walks each stage page
   (`-- --area <area>` walks one). The pieces `error` and `boot` have no host page, so their 22
   conflicts wait for a frame. The adapter is Tinker operations with tests (7d2194e, 959038e):
-  `app/tests/design/design.test.ts`, `app/tests/browser/design-stage.test.tsx`, and `app/tinker.graph`.
+  `app/tests/design/design.test.ts` and `app/tests/browser/design-stage.test.tsx`.
+- GD3 pick A (easel 1a8715d; create-design 852026a, 68cc404): the runner (`easel-stage/`) and the
+  adapter (`app/design/`) are out of `src/` of create, linked as `@easel/stage` and
+  `@create-design/adapter` by `app/design/link.sh`. `bun run check:create` passes on the copy.
+- L2 (hq-a72): `https://easel-create.vibea.dev`, one host unit beside easel on the same release, project
+  create, data `~/data/easel-create`, daily backup, no paseo bridge. EASEL_AUTH=single: one owner.
+- Publish (create-design 9748e34, 570f011): `bun run publish` puts each area and its raises on the server
+  as a member, one time each. `bun run publish -- --verify` checks it. `bun run smoke:publish` proves it.
 
 ## In flight
 
-`mission ledger easel/create-design --verify`. L2 waits on the person (hubq for a second easel server).
-L4 is done up to GD3. `easel stage check` runs create's tinker check: types, rules and graph pass on
-the copy. 6 policy scans of create (`tests/zod-mini.test.ts`, `tests/agents/failure-texts.test.ts`,
-`tests/agents/refusal-texts.test.ts`) scan all of `src/` and see the runner and `src/design`. The person
-decides the scope at the STOP (leg `stop`). The pick: A, the runner as a package and the adapter out of `src/`.
+`mission ledger easel/create-design --verify`. Stream `stop.publish` waits for a member token on
+easel-create (`~/.config/easel-create-agent/user.json`, key `token`). The person decides how it comes
+(leg `stop`): the hub makes it from the setup code, or the person runs `easel users add`.
 
 ## Next steps
 
-1. After the person says yes to L2: `hubq` (skill `hub-request`), then check `/api/version` of the new host.
-2. Put the stage of create on that easel, raise the conflicts there, and stop for the person (the STOP leg).
-3. To add a record: add it to `stageRecords` (`app/src/design/case-screens.ts`), its calls to
+1. When the token is there: `bun run smoke:l4`, then `bun run publish`, then `bun run publish -- --verify`.
+   Close `stop.publish`. The person reads the 7 canvases `create <area>` and decides the first area.
+2. To add a record: add it to `stageRecords` (`app/design/case-screens.ts`), its calls to
    `recordCalls` (`app.server.ts`), world data in `world.server.ts` (pin each id in `people.ts`), and a
    setter in `case-cells.ts`. A cell that a loader resets goes in `caseLate`.
 
 ## Waiting on the human
 
-- L2: the hubq request for `easel-create.vibea.dev` (D1). Pick: yes.
-- STOP, GD3 scope: A (runner as a package, adapter out of `src/`; an easel stage change), B (the copy
-  leaves `src/stage`, `src/map`, `src/design` out of the 3 scans) or C (the runner follows the rules of
-  create). Pick: A.
+- STOP, the member token on easel-create. Pick: a hubq; the hub uses the setup code, makes the owner
+  lagz0ne and the member vibea-claude, writes the token file (mode 600), and gives the person a sign-in link.
 - D4 (member `easel-observer` on create) at L4. `SPEC-extension.md` read at the STOP, before L5.
 
 ## Traps
@@ -69,8 +72,12 @@ decides the scope at the STOP (leg `stop`). The pick: A, the runner as a package
 - The dirty `src/words/*` and `tinker.*` files belong to texts-speed. Do not touch them.
 - `vp test` on offload can exit 1 with all tests passed (`success: true` in the JSON report). Read the
   JSON report, not the exit code.
-- Run create's scans: `offload --pull apps/app/scans.json -- bash -c "cd apps/app && bun scripts/embed-client.ts
-&& bun --bun vp test --run --reporter=json --outputFile=scans.json <files>"` from the copy root.
+- Run create's scans: `offload --pull apps/app/scans.json -- bash -c "cd apps/app && sh design/link.sh &&
+bun scripts/embed-client.ts && bun --bun vp test --run --reporter=json --outputFile=scans.json <files>"`
+  from the copy root. `offload` copies no `node_modules`: each command runs `design/link.sh` first.
+- `offload` keeps only part of the output of a failed run. Read a JSON report (`--pull`), not the log.
+- A stale offload base made create's `bugs-mine` browser test fail. `offload --clean` fixed it once.
+- A mission check stops at about 90 s. `smoke:gd3` reads the verdict of the last `check:create`.
 
 ## Start here
 
