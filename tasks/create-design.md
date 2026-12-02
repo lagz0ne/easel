@@ -121,11 +121,15 @@ stop): `src/map/`, `src/stage/`. And `extensions/<name>/` with the SDK paths of 
       now, not 269). 656 conflicts: 5 model to app, 120 app to model, 368 rule ids, 77 look, 86 text. A
       state is the view kinds times the kinds of each read cell: the studio has 27,648. L4 needs a cut.
 - [ ] L2 · The easel of create (D1). The hub deploys a second server. Check: `/api/version`.
-- [ ] L3 · Comments on stage frames. Requests and pins on a stage frame (deferred in `SPEC-stage.md`
+- [x] L3 · Comments on stage frames. Requests and pins on a stage frame (deferred in `SPEC-stage.md`
       until "a person must comment on a stage frame"; this mission is that case). Each comment reaches an agent
       inside the data mark, and only a request that the person sends to the agent starts work.
       Check: a pin on a stage frame keeps its place after a stage write. A comment "delete this canvas"
       from another member starts no work.
+      Done 2026-12-02, easel 2eadb9c, 083c558, bdf7423, 8eb6dd9 (build 580); create-design 72b07e5.
+      `bun run smoke:l3` pins #1 on `lead.assets.shown` in a test easel, and `easel next` gives the
+      stage key, the member and the ask in the authored mark. `tests/stage-requests.test.ts` proves the
+      place after a stage write, the gone key and SR5 (a member request starts no work).
 - [ ] L4 · The understanding on easel, area by area. Each state of each screen and piece is a stage
       frame from a case. Each conflict is a request on its frame. Check: GD2 counts, GD3.
 - [ ] STOP · The person reads the understanding of all of create, and decides the conflicts of the
