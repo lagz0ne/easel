@@ -1,7 +1,8 @@
 # Handoff: create-design
 
-Written 2026-12-02 by easel-48 (the session that wrote the proposal). Repo: `~/dev/easel`. Mission page:
-`tasks/create-design.md` (top v4, accepted 2026-12-02 with D1, D2, D4, D7, D8). Leads so far: none.
+Written 2026-12-02 by lead 51fa4bc. Repo: `~/dev/easel` and `~/dev/create-design` (local git, no remote, D8).
+Mission page: `tasks/create-design.md` (top v4, accepted 2026-12-02 with D1, D2, D4, D7, D8). Leads so far:
+easel-48 (proposal), 51fa4bc. Do not resume them.
 
 ## Goal
 
@@ -10,45 +11,43 @@ real views of create, drift in both directions at each live commit, and a gate f
 
 ## Done
 
-- The proposal, reviewed two times by a fresh agent, and the top accepted.
-- Research in `~/work/tmp/2026-12-02-create-design-move/`: `practice.md`, `doop.md`, `code.md`, `easel.md`,
-  Doop and live pictures, and `probe-map/` (a clone of create and `probe.ts`).
-- `SPEC-extension.md`: the SDK base (draft), and "Refinement: the lessons of a publish harness" (X13 to X21).
-- lagz0ne/easel#38: the data mark, the addressee on requests, and a guide by topic (X13, X15, X17).
+- L0 (create-design 90bfeff, 0c2…): `bun run smoke:l0` shows `lead.assets.shown` on a test easel, from a copy
+  of create at d961ac92 with the stage runner of easel (ca863e3, 21 files) and `app/` added. No easel change.
+- L1 (create-design 54a83c1): `bun run understand --check` OK. `records/README.md` is the readable report:
+  22 records, 371 Doop fates, 656 conflicts by kind.
 
-## In flight when it stopped
+## In flight
 
-- Nothing runs. No ledger and no road yet.
+`mission ledger easel/create-design --verify`. L2 waits on the person (hubq for a second easel server).
+L3 (comments on stage frames, an easel feature) is next.
 
 ## Next steps
 
-1. Write the road from the plan: `mission leg easel/create-design L0 now "..."`, and the legs L1 to L8 and STOP.
-2. L0: make `~/dev/create-design` (D8: local, a git repo, no remote). Make a copy of create at the live
-   pin (`curl -s https://create.vibea.dev/api/health` gives the commit) under `work new`. Add the stage
-   files to the copy only. Prove one state of `/projects/$id/assets` as a stage frame on a test easel.
-3. L1 beside L0: the records from `apps/app/tinker.graph`, `routes.tsx` and the cells that each page reads.
-4. L2 (D1) is a gate: a second easel server, `EASEL_PROJECT=create`, through `hubq`.
+1. L3: read `SPEC-stage.md` (deferred items), `SPEC-queue.md`, `SPEC-extension.md` X15 and X17. Write the delta
+   spec and the TLA+ model first (AGENTS.md table). Claim the easel paths before a change.
+2. L4 needs a cut of the states: the studio has 27,648 (view kinds times cell kinds). Pick the state cells of
+   each record in `model/` and report the pick at the STOP.
+3. After the person says yes to L2: `hubq` (skill `hub-request`), then check `/api/version` of the new host.
 
 ## Waiting on the human
 
-- D4: the member `easel-observer` on create (no spend) is a secret and a gate. Ask at L4, not before.
-- `tasks/no-texts.md` is untracked and not accepted. D2 puts its SDK base in this mission. The person
-  reads `SPEC-extension.md` at the STOP, before L5.
+- L2: the hubq request for `easel-create.vibea.dev` (D1). Pick: yes.
+- D4 (member `easel-observer` on create) at L4. `SPEC-extension.md` read at the STOP, before L5.
 
 ## Traps
 
-- Never change `~/dev/create`. Read it, or use a copy under `~/work/tmp`.
-- A `bun install` in a copy under `~/work` runs `prepare` and sets `core.hooksPath` on `~/work`: use
-  `--ignore-scripts`.
-- The map probe needs easel's `node_modules` linked into the probe folder, and an absolute import of
-  `src/map/source.server.ts`. It gave 1 empty state for `runs.runs` and `bugs.news`, and crashed on
-  `accounts.session` (`shown.watch is not a function`, `src/map/trial.ts:90`): likely two copies of Tinker.
-- Doop is read only. All product pages of create need a sign-in.
-- The dirty `src/words/*`, `tests/texts-uses.test.ts`, `tests/browser/texts-page.test.tsx`, `tinker.effects`
-  and `tinker.graph` belong to texts-speed. Do not touch them.
+- Never change `~/dev/create`. `bun run copy` makes the copy under `~/work/tmp/2026-12-02-create-design-copy/`
+  with `bun install --ignore-scripts`.
+- The `easel` in `~/.local/bin` is from 2026-11-26 and has no `stage`. The build 573 binary is in
+  `~/work/tmp/2026-12-02-create-design-copy/bin/easel`.
+- The map of easel gives `MissingConfig` on most cells of create. Do not change it (Nono); read types instead.
+- A mission check that runs over 30 s must look like a behavior check (`smoke`, `bun run test`), or it times out.
+- Doop is read only. Product design changes while we work (276 frames on 2026-12-02 08:28, 269 before).
+- The dirty `src/words/*` and `tinker.*` files belong to texts-speed. Do not touch them.
 
 ## Start here
 
 1. Read this file and `tasks/create-design.md`.
-2. Run `git log --oneline -10` and `git status --short`.
-3. Run `mission road easel/create-design`.
+2. Run `mission ledger easel/create-design --verify`. A FAIL or DO line is your first job.
+3. Run `git log --oneline -10` and `git status --short`, here and in `~/dev/create-design`.
+4. Run `cd ~/dev/create-design && bun run understand --check`.

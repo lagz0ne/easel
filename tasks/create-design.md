@@ -96,21 +96,30 @@ drift in both directions at each live commit, and each new design of create pass
 
 ## Touching
 
-- `tasks/create-design.md`
+- `tasks/create-design.md`, `docs/handoff/create-design.md`
+- The repo `~/dev/create-design` (local, no remote, D8).
 
 After the top is accepted: the new repo `~/dev/create-design`. In easel, only if an adapter fails (a
 stop): `src/map/`, `src/stage/`. And `extensions/<name>/` with the SDK paths of `tasks/no-texts.md` (D2).
 
 ## Plan
 
-- [ ] L0 · Proof on one area: assets. In a copy at the pin, with the stage files of `create-design`
+- [x] L0 · Proof on one area: assets. In a copy at the pin, with the stage files of `create-design`
       added: a frame scope with a router in memory (as `src/ia/frames.tsx` of easel does), a cell
       adapter, and a world. One state of `/projects/$id/assets` shows as a stage frame on a test easel.
       Stop at the first failed check, and bring the cause.
-- [ ] L1 · Understand all of create, static. From the graph, `routes.tsx`, the cells that each page
+      Done 2026-12-02, create-design 90bfeff: `bun run smoke:l0` starts a test easel (build 573), puts the
+      stage of a copy at d961ac92, and finds `lead.assets.shown` with the words of the world and no page
+      error. The stage of easel needed no change. The world runs the operations of create on PGlite. The
+      map of easel cannot derive the cells of create (`MissingConfig`), so L1 reads them statically.
+- [x] L1 · Understand all of create, static. From the graph, `routes.tsx`, the cells that each page
       reads, the specs (77), the Doop frames (364), the catalog (3,455 keys) and the parts. Output: one
       record for each screen and piece, and the list of conflicts. It can start beside L0, because it
       needs no stage. Check: GD1.
+      Done 2026-12-02, create-design 54a83c1: `bun run understand --check` exits 0. 22 records (14 routes,
+      8 pieces). 371 Doop frames: 116 states, 5 conflicts, 250 not screens (Product design has 276 frames
+      now, not 269). 656 conflicts: 5 model to app, 120 app to model, 368 rule ids, 77 look, 86 text. A
+      state is the view kinds times the kinds of each read cell: the studio has 27,648. L4 needs a cut.
 - [ ] L2 · The easel of create (D1). The hub deploys a second server. Check: `/api/version`.
 - [ ] L3 · Comments on stage frames. Requests and pins on a stage frame (deferred in `SPEC-stage.md`
       until "a person must comment on a stage frame"; this mission is that case). Each comment reaches an agent
