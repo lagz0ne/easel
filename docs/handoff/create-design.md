@@ -21,27 +21,33 @@ real views of create, drift in both directions at each live commit, and a gate f
 - L4b, L4d (create-design c626e70, e8bede2): cases as stage frames from one module; each conflict group is a
   raised request with options on its frame (`scripts/understand/raises.ts`).
 - L4c (easel 867fd98, build 582): `request.raise`; only an owner answers or closes a raised request.
-- L4e so far (create-design abed35b): areas assets, projects, entry. `bun run smoke:l4`: 31 cases, 28
-  frames, 3 skips, 48 requests for 201 conflicts, 0 wait.
+- L4e (create-design abed35b..49e9a7a): all areas. `bun run smoke:l4` walks each stage page
+  (`-- --area <area>` walks one). The pieces `error` and `boot` have no host page, so their 22
+  conflicts wait for a frame. The adapter is Tinker operations with tests (7d2194e, 959038e):
+  `app/tests/design/design.test.ts`, `app/tests/browser/design-stage.test.tsx`, and `app/tinker.graph`.
 
 ## In flight
 
 `mission ledger easel/create-design --verify`. L2 waits on the person (hubq for a second easel server).
-L4e: prompts, bugs, shell, studio are not on the stage yet.
+L4 is done up to GD3. `easel stage check` runs create's tinker check: types, rules and graph pass on
+the copy. 6 policy scans of create (`tests/zod-mini.test.ts`, `tests/agents/failure-texts.test.ts`,
+`tests/agents/refusal-texts.test.ts`) scan all of `src/` and see the runner and `src/design`. The person
+decides the scope at the STOP (leg `stop`). The pick: A, the runner as a package and the adapter out of `src/`.
 
 ## Next steps
 
-1. L4e, one area at a time. For a record: add it to `stageRecords` (`app/src/design/case-screens.ts`), its
-   calls to `recordCalls` (`app.server.ts`), its role and search if needed, world data in
-   `world.server.ts` (pin each id in `people.ts`), and a setter in `case-cells.ts` for each axis cell.
-   Pieces (shell, bug-*) need a host path and a base per record. Bugs read a copy of GitHub issues: use
-   the GitHub fake of the tests of create. Prompts and studio need model calls: use the mock model of
-   `tests/prompts/board-api.test.ts`.
-2. After the person says yes to L2: `hubq` (skill `hub-request`), then check `/api/version` of the new host.
+1. After the person says yes to L2: `hubq` (skill `hub-request`), then check `/api/version` of the new host.
+2. Put the stage of create on that easel, raise the conflicts there, and stop for the person (the STOP leg).
+3. To add a record: add it to `stageRecords` (`app/src/design/case-screens.ts`), its calls to
+   `recordCalls` (`app.server.ts`), world data in `world.server.ts` (pin each id in `people.ts`), and a
+   setter in `case-cells.ts`. A cell that a loader resets goes in `caseLate`.
 
 ## Waiting on the human
 
 - L2: the hubq request for `easel-create.vibea.dev` (D1). Pick: yes.
+- STOP, GD3 scope: A (runner as a package, adapter out of `src/`; an easel stage change), B (the copy
+  leaves `src/stage`, `src/map`, `src/design` out of the 3 scans) or C (the runner follows the rules of
+  create). Pick: A.
 - D4 (member `easel-observer` on create) at L4. `SPEC-extension.md` read at the STOP, before L5.
 
 ## Traps
@@ -56,8 +62,15 @@ L4e: prompts, bugs, shell, studio are not on the stage yet.
 - The map of easel gives `MissingConfig` on most cells of create. Do not change it (Nono); read types instead.
 - A mission check that runs over 30 s must look like a behavior check (`smoke`, `bun run test`), or it times out.
 - Doop is read only. Product design changes while we work (276 frames on 2026-12-02 08:28, 269 before).
+- A `remoteData` watch has the key of the cell as its address (`runs`, not `runs.runs`), with the input
+  `{read: "where", part}`. Its rows come from the call `<key>.ask`. `app.server.ts` records both.
+- A frame waits 0.3 s, then runs the late setters. The proof polls the snapshot until the frame has content.
 - `agent-browser snapshot` does not show the stage pins: wait with `wait --text "#1"`.
 - The dirty `src/words/*` and `tinker.*` files belong to texts-speed. Do not touch them.
+- `vp test` on offload can exit 1 with all tests passed (`success: true` in the JSON report). Read the
+  JSON report, not the exit code.
+- Run create's scans: `offload --pull apps/app/scans.json -- bash -c "cd apps/app && bun scripts/embed-client.ts
+&& bun --bun vp test --run --reporter=json --outputFile=scans.json <files>"` from the copy root.
 
 ## Start here
 

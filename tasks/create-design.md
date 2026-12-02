@@ -142,9 +142,16 @@ stop): `src/map/`, `src/stage/`. And `extensions/<name>/` with the SDK paths of 
   - [x] L4d · The conflicts of assets as requests on their frames, grouped by record, kind and source.
         `bun run smoke:l4`: 15 requests for 95 conflicts and 4 findings, each a pin on its frame. The 15
         conflicts of `assetsItem` wait for its frame. create-design e8bede2.
-  - [ ] L4e · The other records: `assetsItem`, then projects, entry, shell, prompts, bugs, studio (world
-        data and setters). Done: assets (5487bc2), projects (44a0d0e), entry (abed35b): 31 cases, 28
-        frames, 3 skips, 48 requests for 201 conflicts. Next: prompts, bugs, shell, studio.
+  - [x] L4e · The other records: `assetsItem`, then projects, entry, shell, prompts, bugs, studio (world
+        data and setters). Done: assets (5487bc2), projects (44a0d0e), entry (abed35b), shell (e892399),
+        bugs (fa73e77), studio (83c3a83), prompts (49e9a7a). `bun run smoke:l4` puts each area on its own canvas (an easel
+        canvas holds at most 200 open requests): 127 cases, 115 frames, 12 skips with a reason, 211
+        requests for 598 conflicts and 48 findings on 7 canvases, 0 crashed. The pieces
+        `error` (17 conflicts) and `boot` (5) wait: they have no host page in the adapter. The adapter is
+        Tinker operations with tests (create-design 7d2194e, 959038e).
+  - GD3 at L4: `easel stage check` runs the tinker check of create. On the copy, types, rules and graph
+    pass. 6 of the 22 policy scans of create fail: they scan all of `src/` and see the runner of easel
+    (`src/stage`, `src/map`) and `src/design`. The person decides the scope at the STOP.
 - [ ] STOP · The person reads the understanding of all of create, and decides the conflicts of the
       first area. The person confirms D1, D2, D4, D7, D8 and the legs L5 to L8, or changes them.
 - [ ] L5 · The gate and the guide. The checks are extensions: coverage in both directions, the look of
