@@ -35,22 +35,24 @@ real views of create, drift in both directions at each live commit, and a gate f
 
 ## In flight
 
-`mission ledger easel/create-design --verify`. Stream `stop.publish` waits for a member token on
-easel-create (`~/.config/easel-create-agent/user.json`, key `token`). The person decides how it comes
-(leg `stop`): the hub makes it from the setup code, or the person runs `easel users add`.
+`mission ledger easel/create-design --verify`. The understanding is on easel-create (7 canvases
+`create <area>`, 211 requests; `bun run publish -- --verify` OK). The member token is in
+`~/.config/easel-create-agent/user.json` (hq-yxz). The owner login of the person is in
+`~/.config/secrets/easel-create-owner`: agents never use it. The STOP waits on the person.
 
 ## Next steps
 
-1. When the token is there: `bun run smoke:l4`, then `bun run publish`, then `bun run publish -- --verify`.
-   Close `stop.publish`. The person reads the 7 canvases `create <area>` and decides the first area.
+1. After a change of the design: `bun run smoke:l4`, then `bun run publish`, then `bun run publish -- --verify`.
+   A publish adds only the raises that are not there yet.
 2. To add a record: add it to `stageRecords` (`app/design/case-screens.ts`), its calls to
    `recordCalls` (`app.server.ts`), world data in `world.server.ts` (pin each id in `people.ts`), and a
    setter in `case-cells.ts`. A cell that a loader resets goes in `caseLate`.
 
 ## Waiting on the human
 
-- STOP, the member token on easel-create. Pick: a hubq; the hub uses the setup code, makes the owner
-  lagz0ne and the member vibea-claude, writes the token file (mode 600), and gives the person a sign-in link.
+- STOP: the person signs in (`EASEL_CONFIG_HOME=~/.config/secrets/easel-create-owner easel open --server
+https://easel-create.vibea.dev`), reads the 7 canvases, and decides the requests of the first area.
+  Pick: entry (10 requests, first in the L6 order). Then D1, D2, D4, D7, D8 and L5 to L8.
 - D4 (member `easel-observer` on create) at L4. `SPEC-extension.md` read at the STOP, before L5.
 
 ## Traps
