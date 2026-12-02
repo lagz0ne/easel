@@ -40,13 +40,21 @@ drift in both directions at each live commit, and each new design of create pass
   in the drift. A new exit planted in a copy gives 1 finding.
 - GD5 · Look, words, parts. Each stage frame and each design view of a settled area uses no color, size
   or space outside the tokens of create, no text outside the catalog of create, and no paste of a part.
-  The checks also refuse the marks that a machine can decide (X20): a copied style block, a font not in
-  the tokens, an emoji as an icon. Each design with no route has a typed `intent` (its state, rule IDs,
+  X20 (refused marks) is out (the person, 2026-12-02: "No refused"). Each design with no route has a typed `intent` (its state, rule IDs,
   why, open conflict) in place of a free note (X18).
 - GD6 · Developed further. The person gives one sentence, for example "design bulk delete for assets".
   The agent gets all else from the guide of create (X13, X14), which is made from the accepted model
   and the check rules. The design goes from discovery to the gate to a handover note. At most 1 in 5
   gate items goes to the person (taste and blast radius); the checks decide the rest (X21).
+- GD8 · IA (the person, 2026-12-02: "need IA and prototyping"). Each route and piece of create is on
+  easel by level, with its rail, breadcrumb, entry points and roles, all from the code. Each place where
+  `docs/ia.md` of create differs is one request.
+- GD9 · Walk. A person walks create on the stage. A link goes to the frame of the next screen, a pick
+  shows the frame of the next state, and a call shows its answers. Each move comes from the code.
+- GD10 · Review matrix. Each state of an area shows for each data set (base, long at the contract limits,
+  many) and each viewport (1280x800, 390x844). Rule checks run on each frame: overflow, cut text, tap size
+  by WCAG 2.5.8, axe, and the lines that grow between data sets. Each group of issues is one request on
+  its frame.
 - GD7 · Doop closed. Each frame of `create · Product design` (269) and `create · Design system` (95)
   is rebuilt, decided in a conflict, or retired with a reason.
 
@@ -69,7 +77,8 @@ drift in both directions at each live commit, and each new design of create pass
 - Must not: put create in the project `easel` of the live easel.
 - Must not: let a case or a world reach the live data of create. A world uses test data only.
 - Must not: change the map or the stage of easel for create before the adapter in `create-design`
-  fails. Then the change is a stop for the person.
+  fails. Then the change is a stop for the person. Lifted for L5a to L5c (the person, 2026-12-02, option 2);
+  a change of the stage UI still brings 2 or 3 designs and a SPEC delta to the person.
 - Must not: let an agent accept a model, a state or a conflict decision. Only the person does it, in
   the page of easel (X16).
 - Must not: let a comment start agent work unless the person sends it to the agent. Each comment that
@@ -89,6 +98,11 @@ drift in both directions at each live commit, and each new design of create pass
   block gives one finding. Design code with no `intent` cannot be ready.
 - GD6: `easel asks run` on the ask of GD6 prints the words of the person, the gate items and who
   decided each. The person wrote one sentence, and at most 1 in 5 items is "person".
+- GD8: `bun run ia --check` in `create-design` exits 0 and prints the levels. A route planted in a copy
+  with no level gives 1 finding.
+- GD9: `bun run smoke:walk` goes from entry to projects to assets by clicks on stage frames only.
+- GD10: `bun run review --check` in `create-design` exits 0: each frame of the matrix was checked, 0
+  errors, and the planted control fires. A planted overflow in a copy gives 1 finding.
 - GD7: `bun run understand --doop` prints each of the 364 frames with its fate, and exits 1 on a frame
   with none.
 - Live: `/api/version` of the easel of create shows the ship. Confirms: the person, at the gate of
@@ -160,8 +174,22 @@ stop): `src/map/`, `src/stage/`. And `extensions/<name>/` with the SDK paths of 
     time each (`bun run smoke:publish`: 7 canvases, 211 requests, a second publish raises 0; 570f011).
 - [ ] STOP · The person reads the understanding of all of create, and decides the conflicts of the
       first area. The person confirms D1, D2, D4, D7, D8 and the legs L5 to L8, or changes them.
-- [ ] L5 · The gate and the guide. The checks are extensions: coverage in both directions, the look of
-      create, the words of create, the parts (`ds`), and the refused marks (X20), on stage frames.
+- [ ] L5c · Review matrix (first; research `~/work/tmp/2026-12-02-create-design-review-research/report.md`).
+  - [x] L5c1 · Data sets and viewports in `create-design`: `CREATE_DESIGN_DATA` (base, long, many) and
+        `CREATE_DESIGN_VIEWPORT`. Check: a test builds each world, and the long data is at the limits.
+        Done 2026-12-02, create-design 336592d: 9 of 9 design tests and the static stages pass on offload.
+  - [x] L5c2 · `bun run review`: the matrix on a test easel, the rule checks and axe on each frame, issue
+        groups in `proofs/l5c-*/review.json`. Check: GD10.
+        Done 2026-12-02, create-design 3fd454a: 690 frames (3 data sets x 2 viewports, all areas), 0
+        errors, the control fired, 30 issues (11 fix, 19 look), 15 min on offload. `bun run smoke:review`.
+  - [x] L5c3 · The issue groups as requests on easel-create, one canvas for each data set and viewport.
+        Done 2026-12-02: 30 raises on 4 canvases `create review <data> <vp>`; `publish --verify` OK.
+  - [ ] L5c4 · A compare view on the stage: one state side by side in each data set and viewport. A stage
+        UI change: 2 or 3 designs and a SPEC delta for the person, with L5b.
+- [ ] L5a · IA from the code. Check: GD8.
+- [ ] L5b · The walk on the stage. Check: GD9.
+- [ ] L5 · The gate and the guide (after L5a to L5c). The checks are extensions: coverage in both
+      directions, the look of create, the words of create and the parts (`ds`), on stage frames.
       The guide of create is made from the accepted model and these rules (X13), and it routes an ask
       to a stage screen, a part or a sketch (X14). Check: GD4 and GD5 on the first area; each guide
       sentence names a rule ID or a call.

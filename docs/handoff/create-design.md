@@ -53,11 +53,11 @@ real views of create, drift in both directions at each live commit, and a gate f
 - STOP: the person signs in (`EASEL_CONFIG_HOME=~/.config/secrets/easel-create-owner easel open --server
 https://easel-create.vibea.dev`), reads the 7 canvases, and decides the requests of the first area.
   Pick: entry (10 requests, first in the L6 order). Then D1, D2, D4, D7, D8 and L5 to L8.
-- Review research (2026-12-02, the person asked it): `~/work/tmp/2026-12-02-create-design-review-research/report.md`.
-  The variant and viewport code in create-design is not committed (`app/design/variants.server.ts`,
-  `world.server.ts`, `layout.ts`). Proposal: a review matrix on the stage (state x data set x viewport),
-  rule checks, a diff between data sets, and grouped issues as requests. It waits on the person with the
-  mission change at leg stop.
+- Review matrix (L5c, the person picked option 2 on 2026-12-02): `bun run review` in create-design
+  (3fd454a) runs the matrix on offload (`offload --host vibea -- bun scripts/review.ts`, 15 min).
+  `bun run smoke:review` reads the last verdict. `bun run publish -- --raises <proof>/raises.json` puts
+  the issues on easel-create (30 raises on 4 canvases `create review <data> <vp>`). The person decides
+  each one. Research: `~/work/tmp/2026-12-02-create-design-review-research/report.md`.
 - D4 (member `easel-observer` on create) at L4. `SPEC-extension.md` read at the STOP, before L5.
 
 ## Traps
