@@ -120,6 +120,7 @@ export const addBuildRequest = operation({
         x: accepted.x,
         y: accepted.y,
         page: accepted.page,
+        stage: accepted.stageKey,
         text,
         key: `build-${accepted.id}`,
         author: buildAuthor,

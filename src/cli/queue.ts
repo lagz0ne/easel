@@ -224,7 +224,12 @@ const requestLine = operation({
   input: z.object({ request, now: z.number() }),
   depends: { stateOf },
   run: ({ stateOf }, { input: { request: r, now } }) => {
-    const at = r.frameId === null ? "on the canvas" : `frame ${r.frameId} v${r.version}`;
+    const at =
+      r.stageKey !== null
+        ? `stage frame ${r.stageKey} rev ${r.stageRev}`
+        : r.frameId === null
+          ? "on the canvas"
+          : `frame ${r.frameId} v${r.version}`;
     const shown = stateOf.run({ input: { request: r, now } });
     const by = shown === "inWork" ? ` by ${r.claimedBy}` : "";
 

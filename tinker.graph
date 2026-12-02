@@ -1000,6 +1000,7 @@ portLink.serveStream exits{value} faults{} reads{} writes{} calls{} uses{}
 portLink.watch exits{} faults{} reads{} writes{} calls{} uses{}
 queue.actOn exits{done,full,gone,slow,wrongState} faults{} reads{} writes{} calls{queue.changeRequest,queue.newId,queue.viewerLimit,queue.whoActs} uses{}
 queue.addBuildRequest exits{value} faults{} reads{} writes{} calls{queue.buildText,queue.frameVersionOf,queue.liveBuildOfLastResult,queue.natsCovers,queue.saveRequest} uses{}
+queue.addPlace exits{value} faults{} reads{} writes{} calls{queue.pageOfAsk,queue.stageRevOfKey} uses{}
 queue.agreeOldRequests exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.attemptDelivery exits{value} faults{} reads{} writes{} calls{queue.attemptOnChannel,queue.endAttempt,queue.readAttempt,queue.scrub} uses{}
 queue.attemptOnChannel exits{failed,sent} faults{} reads{} writes{} calls{queue.attemptOnGithub,queue.attemptOnNats} uses{}
@@ -1024,6 +1025,7 @@ queue.dispatchState exits{value} faults{} reads{} writes{} calls{} uses{queue.di
 queue.endAttempt exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.endTry exits{done,gone,lost,wrongState} faults{} reads{} writes{queue.messages.set,queue.requests.set} calls{queue.missedTry,queue.tryMessage} uses{?,queue.waitingBell}
 queue.endedBy exits{value} faults{} reads{} writes{} calls{queue.stateOf} uses{}
+queue.frameOfClaim exits{value} faults{} reads{} writes{} calls{} uses{}
 queue.frameVersionOf exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.githubCall exits{answer,network,timeout} faults{} reads{} writes{} calls{} uses{}
 queue.githubMessage exits{value} faults{} reads{} writes{} calls{queue.scrub} uses{}
@@ -1057,9 +1059,10 @@ queue.notesSinceClaim exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.openIssue exits{failed,sent} faults{} reads{} writes{} calls{queue.githubStep} uses{}
 queue.pageOfAsk exits{value} faults{} reads{} writes{} calls{frames.firstPageOf,frames.hasPage} uses{}
 queue.pickedOption exits{value} faults{} reads{} writes{} calls{} uses{}
+queue.placeOfAdd exits{value} faults{} reads{} writes{} calls{} uses{}
 queue.readAttempt exits{ended,go} faults{} reads{} writes{} calls{queue.channelNow,queue.endedBy,queue.requestNow,queue.stateOf} uses{}
 queue.readChannels exits{value} faults{} reads{} writes{} calls{} uses{?}
-queue.readClaimed exits{value} faults{} reads{} writes{} calls{} uses{?}
+queue.readClaimed exits{value} faults{} reads{} writes{} calls{queue.frameOfClaim,queue.stageOfClaim} uses{?}
 queue.readRepo exits{failed,ok} faults{} reads{} writes{} calls{queue.githubStep} uses{}
 queue.readStarterChannel exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.refusalOf exits{refused} faults{} reads{} writes{} calls{queue.githubMessage} uses{}
@@ -1068,7 +1071,7 @@ queue.requestNow exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.requestOfStartRef exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.rowState exits{value} faults{} reads{} writes{} calls{queue.stateOf} uses{}
 queue.saveChannel exits{value} faults{} reads{} writes{} calls{} uses{?}
-queue.saveRequest exits{added,full,gone,offFrame} faults{} reads{} writes{queue.messages.set,queue.requests.set} calls{queue.pageOfAsk,queue.saveShot,queue.shotOnFrame} uses{?,queue.waitingBell}
+queue.saveRequest exits{added,full,gone,offFrame} faults{} reads{} writes{queue.messages.set,queue.requests.set} calls{queue.addPlace,queue.saveShot,queue.shotOnFrame} uses{?,queue.waitingBell}
 queue.saveShot exits{value} faults{} reads{} writes{} calls{} uses{}
 queue.scrub exits{value} faults{} reads{} writes{} calls{} uses{}
 queue.seenKey exits{value} faults{} reads{} writes{} calls{} uses{?}
@@ -1080,6 +1083,8 @@ queue.shotOnFrame exits{value} faults{} reads{} writes{} calls{} uses{}
 queue.shotWriteOf exits{none,ready,refused} faults{} reads{} writes{} calls{images.read} uses{}
 queue.showHolds exits{value} faults{} reads{queue.holds.get} writes{queue.holds.delete,queue.holds.set} calls{queue.holdOfRequest} uses{?}
 queue.soonestEnd exits{value} faults{} reads{} writes{} calls{} uses{?}
+queue.stageOfClaim exits{value} faults{} reads{} writes{} calls{} uses{}
+queue.stageRevOfKey exits{value} faults{} reads{} writes{} calls{} uses{}
 queue.startDelivery exits{value} faults{} reads{} writes{} calls{} uses{?}
 queue.starterHold exits{limit,silent,value} faults{} reads{} writes{} calls{} uses{}
 queue.stateOf exits{value} faults{} reads{} writes{} calls{} uses{}
@@ -1094,7 +1099,7 @@ queue.writeAgain exits{failed,sent} faults{} reads{} writes{} calls{queue.github
 release.install exits{value} faults{} reads{} writes{} calls{} uses{}
 release.version exits{value} faults{} reads{} writes{} calls{} uses{}
 request.accept.do exits{accepted,gone,slow,wrongState} faults{} reads{} writes{} calls{queue.actOn,queue.addBuildRequest} uses{}
-request.add.do exits{added,badImage,full,gone,offFrame,slow,tooBig} faults{?} reads{} writes{} calls{?,queue.newId,queue.saveRequest,queue.seenKey,queue.shotWriteOf,queue.viewerLimit,queue.whoActs} uses{}
+request.add.do exits{added,badImage,full,gone,offFrame,slow,tooBig} faults{?} reads{} writes{} calls{?,queue.newId,queue.placeOfAdd,queue.saveRequest,queue.seenKey,queue.shotWriteOf,queue.viewerLimit,queue.whoActs} uses{}
 request.agree.do exits{agreed,gone,notPerson,wrongState} faults{} reads{} writes{queue.holds.delete} calls{queue.stateOf} uses{?,queue.waitingBell}
 request.answer.do exits{answered,gone,slow,wrongState} faults{} reads{} writes{} calls{queue.actOn} uses{}
 request.ask.do exits{asked,gone,lost,wrongState} faults{} reads{} writes{} calls{queue.holderAct} uses{}

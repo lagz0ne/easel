@@ -1579,6 +1579,7 @@ queue.actOn slow writes{}
 queue.actOn wrongState writes{}
 queue.addBuildRequest value writes{queue.messages,queue.requests}
 queue.addBuildRequest value writes{}
+queue.addPlace value writes{}
 queue.agreeOldRequests value writes{}
 queue.attemptDelivery value writes{}
 queue.attemptOnChannel failed writes{}
@@ -1625,6 +1626,7 @@ queue.endTry gone writes{}
 queue.endTry lost writes{}
 queue.endTry wrongState writes{}
 queue.endedBy value writes{}
+queue.frameOfClaim value writes{}
 queue.frameVersionOf value writes{}
 queue.githubCall answer writes{}
 queue.githubCall network writes{}
@@ -1684,6 +1686,7 @@ queue.openIssue failed writes{}
 queue.openIssue sent writes{}
 queue.pageOfAsk value writes{}
 queue.pickedOption value writes{}
+queue.placeOfAdd value writes{}
 queue.readAttempt ended writes{}
 queue.readAttempt go writes{}
 queue.readChannels value writes{}
@@ -1720,6 +1723,8 @@ queue.shotWriteOf refused writes{}
 queue.showHolds value writes{queue.holds}
 queue.showHolds value writes{}
 queue.soonestEnd value writes{}
+queue.stageOfClaim value writes{}
+queue.stageRevOfKey value writes{}
 queue.startDelivery value writes{}
 queue.starterHold limit writes{}
 queue.starterHold silent writes{}

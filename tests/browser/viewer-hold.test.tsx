@@ -99,6 +99,8 @@ const row: Request = {
   id: "r1",
   n: 1,
   page: null,
+  stageKey: null,
+  stageRev: null,
   frameId: home,
   version: 1,
   kit: 1,

@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS queue_requests (
   page TEXT,
   agreed_at INTEGER,
   agreed_by TEXT,
+  stage_key TEXT,
+  stage_rev INTEGER,
   UNIQUE (canvas, n),
   UNIQUE (canvas, key)
 );
@@ -94,15 +96,17 @@ BEGIN
 END;`;
 
 const addedColumns = [
-  ["queue_requests", "claimed_at"],
-  ["queue_requests", "kit"],
-  ["queue_requests", "claim_kit"],
-  ["queue_messages", "before_kit"],
-  ["queue_messages", "after_kit"],
+  ["queue_requests", "claimed_at", "INTEGER"],
+  ["queue_requests", "kit", "INTEGER"],
+  ["queue_requests", "claim_kit", "INTEGER"],
+  ["queue_messages", "before_kit", "INTEGER"],
+  ["queue_messages", "after_kit", "INTEGER"],
+  ["queue_requests", "stage_key", "TEXT"],
+  ["queue_requests", "stage_rev", "INTEGER"],
 ] as const;
 
 const requestColumns = `canvas, id, n, frame_id AS frameId, version, COALESCE(kit, 1) AS kit, x, y,
-  page, author, key, status,
+  page, stage_key AS stageKey, stage_rev AS stageRev, author, key, status,
   claimed_by AS claimedBy, claimed_until AS claimedUntil, claimed_at AS claimedAt, tries,
   queued_at AS queuedAt,
   accepted_by AS acceptedBy, created, updated`;
@@ -181,6 +185,7 @@ const addWrite = z.object({
   x: z.number(),
   y: z.number(),
   page: z.string().nullable(),
+  stage: z.string().nullable(),
   text: z.string(),
   key: z.string(),
   author: z.string(),
@@ -250,11 +255,28 @@ const saveShot = operation({
 
 const roomSql = `SELECT ${moveSql.add.where} AS room`;
 
-const addSql = `INSERT INTO queue_requests (id, canvas, n, frame_id, version, kit, x, y, page, author, key,
-    created, ${moveSql.add.columns})
+const stageRevOfKey = operation({
+  label: "queue.stageRevOfKey",
+  input: z.object({ canvas: z.string(), stage: z.string(), db: z.custom<Database>() }),
+  run: (_, { input: { canvas, stage, db } }) =>
+    z
+      .object({ rev: z.number() })
+      .nullable()
+      .parse(
+        db
+          .query(
+            `SELECT h.rev AS rev FROM stage_members m JOIN stage_heads h ON h.canvas = m.canvas
+             WHERE m.canvas = $canvas AND m.key = $stage`,
+          )
+          .get({ $canvas: canvas, $stage: stage }),
+      )?.rev ?? null,
+});
+
+const addSql = `INSERT INTO queue_requests (id, canvas, n, frame_id, version, kit, x, y, page,
+    stage_key, stage_rev, author, key, created, ${moveSql.add.columns})
   SELECT $id, $canvas, COALESCE(MAX(n), 0) + 1, $frame, $version,
     MIN(COALESCE($kit, $past), (SELECT MAX(version) FROM kit_versions)), $x, $y, $page,
-    $author, $key, $now, ${moveSql.add.values}
+    $stage, $stageRev, $author, $key, $now, ${moveSql.add.values}
   FROM queue_requests WHERE canvas = $canvas
   RETURNING ${requestColumns}`;
 
@@ -273,6 +295,32 @@ const pageOfAsk = operation({
   },
 });
 
+const addPlace = operation({
+  label: "queue.addPlace",
+  input: z.object({
+    canvas: z.string(),
+    frameId: z.string().nullable(),
+    page: z.string().nullable(),
+    stage: z.string().nullable(),
+    db: z.custom<Database>(),
+  }),
+  depends: { pageOfAsk, stageRevOfKey },
+  run: ({ pageOfAsk, stageRevOfKey }, { input: { canvas, frameId, stage, db, ...asked } }) => {
+    if (stage !== null) {
+      const stageRev = stageRevOfKey.run({ input: { canvas, stage, db } });
+      return { there: stageRev !== null, page: null, stageRev };
+    }
+    if (frameId === null) {
+      const page = pageOfAsk.run({ input: { canvas, page: asked.page, db } });
+      return { there: page !== null, page, stageRev: null };
+    }
+    const found = db
+      .query("SELECT 1 FROM frames_frames WHERE canvas = $canvas AND id = $id")
+      .get({ $canvas: canvas, $id: frameId });
+    return { there: found !== null, page: null, stageRev: null };
+  },
+});
+
 export const saveRequest = operation({
   label: "queue.saveRequest",
   input: addWrite,
@@ -281,12 +329,12 @@ export const saveRequest = operation({
     requestCells: requests.atScope.controller,
     messageCells: messages.atScope.controller,
     bell: waitingBell,
-    pageOfAsk,
+    addPlace,
     shotOnFrame,
     saveShot,
   },
   run: async (deps, { input }) => {
-    const { connection, requestCells, messageCells, bell, pageOfAsk } = deps;
+    const { connection, requestCells, messageCells, bell, addPlace } = deps;
     const { shotOnFrame, saveShot } = deps;
     const db = connection.db.$client;
     const at = { $canvas: input.canvas, $now: input.now };
@@ -302,14 +350,8 @@ export const saveRequest = operation({
         );
       if (seen) return { kind: "added" as const, n: seen.n, rows: null };
 
-      const page = input.frameId === null ? pageOfAsk.run({ input: { ...input, db } }) : null;
-      const there =
-        input.frameId === null
-          ? page !== null
-          : db
-              .query("SELECT 1 FROM frames_frames WHERE canvas = $canvas AND id = $id")
-              .get({ ...at, $id: input.frameId }) !== null;
-      if (!there) return { kind: "gone" as const };
+      const place = addPlace.run({ input: { ...input, db } });
+      if (!place.there) return { kind: "gone" as const };
       const { room } = z.object({ room: z.number() }).parse(db.query(roomSql).get(at));
       if (room === 0) return { kind: "full" as const };
       if (!shotOnFrame.run({ input: { ...input, db } })) return { kind: "offFrame" as const };
@@ -324,7 +366,9 @@ export const saveRequest = operation({
           $past: Number.MAX_SAFE_INTEGER,
           $x: input.x,
           $y: input.y,
-          $page: page,
+          $page: place.page,
+          $stage: input.stage,
+          $stageRev: place.stageRev,
           $author: input.author,
           $from: input.author,
           $key: input.key,
@@ -723,40 +767,66 @@ export const endTry = operation({
   },
 });
 
-export const readClaimed = operation({
-  label: "queue.readClaimed",
-  input: z.object({ row: request, claimVersion: z.number().nullable() }),
-  depends: { connection: bunSqlite.connection },
-  run: async ({ connection }, { input: { row } }) => {
-    const db = connection.db.$client;
-    const thread = db
-      .query(
-        `SELECT ${messageColumns} FROM queue_messages WHERE request = $id ORDER BY created, rowid`,
-      )
-      .all({ $id: row.id })
-      .map((m) => messageRow.parse(m));
-    const box = z.object({
-      id: z.string(),
-      name: z.string(),
-      page: z.string(),
-      x: z.number(),
-      y: z.number(),
-      w: z.number(),
-      h: z.number(),
-      version: z.number(),
-    });
+const claimBox = z.object({
+  id: z.string(),
+  name: z.string(),
+  page: z.string(),
+  x: z.number(),
+  y: z.number(),
+  w: z.number(),
+  h: z.number(),
+  version: z.number(),
+});
 
+const stageOfClaim = operation({
+  label: "queue.stageOfClaim",
+  input: z.object({
+    canvas: z.string(),
+    key: z.string(),
+    rev: z.number(),
+    db: z.custom<Database>(),
+  }),
+  run: (_, { input: { canvas, key, rev, db } }) => {
+    const member = z
+      .object({ screen: z.string(), state: z.string(), role: z.string(), page: z.string() })
+      .nullable()
+      .parse(
+        db
+          .query(
+            `SELECT json_extract(body, '$.screen') AS screen, json_extract(body, '$.state') AS state,
+               json_extract(body, '$.role') AS role, page
+             FROM stage_members WHERE canvas = $canvas AND key = $key`,
+          )
+          .get({ $canvas: canvas, $key: key }),
+      );
+    const { revNow } = z
+      .object({ revNow: z.number() })
+      .parse(
+        db
+          .query(
+            "SELECT COALESCE((SELECT rev FROM stage_heads WHERE canvas = $canvas), 0) AS revNow",
+          )
+          .get({ $canvas: canvas }),
+      );
+    return { key, rev, revNow, member };
+  },
+});
+
+const frameOfClaim = operation({
+  label: "queue.frameOfClaim",
+  input: z.object({ row: request, db: z.custom<Database>() }),
+  run: (_, { input: { row, db } }) => {
     if (row.frameId === null) {
       const frames = db
         .query(
           "SELECT id, name, page, x, y, w, h, version FROM frames_frames WHERE canvas = $canvas AND page = $page ORDER BY made, rowid",
         )
         .all({ $canvas: row.canvas, $page: row.page })
-        .map((f) => box.parse(f));
-      return { messages: thread, frame: null, saw: null, frames };
+        .map((f) => claimBox.parse(f));
+      return { frame: null, saw: null, frames };
     }
 
-    const frame = box
+    const frame = claimBox
       .extend({ html: z.string(), status: frameStatus })
       .nullable()
       .parse(
@@ -779,7 +849,30 @@ export const readClaimed = operation({
     const doc = frame && frame.version === row.version ? frame.html : (kept?.html ?? null);
     const saw =
       row.version !== null && doc !== null ? { version: row.version, kit: row.kit, doc } : null;
-    return { messages: thread, frame, saw, frames: null };
+    return { frame, saw, frames: null };
+  },
+});
+
+export const readClaimed = operation({
+  label: "queue.readClaimed",
+  input: z.object({ row: request, claimVersion: z.number().nullable() }),
+  depends: { connection: bunSqlite.connection, stageOfClaim, frameOfClaim },
+  run: async ({ connection, stageOfClaim, frameOfClaim }, { input: { row } }) => {
+    const db = connection.db.$client;
+    const thread = db
+      .query(
+        `SELECT ${messageColumns} FROM queue_messages WHERE request = $id ORDER BY created, rowid`,
+      )
+      .all({ $id: row.id })
+      .map((m) => messageRow.parse(m));
+
+    if (row.stageKey !== null) {
+      const at = { canvas: row.canvas, key: row.stageKey, rev: row.stageRev ?? 0, db };
+      const stage = stageOfClaim.run({ input: at });
+      return { messages: thread, frame: null, saw: null, frames: null, stage };
+    }
+
+    return { messages: thread, ...frameOfClaim.run({ input: { row, db } }), stage: null };
   },
 });
 
@@ -823,7 +916,7 @@ export const seenView = operation({
 
 const firstPageOfOldAsks = `UPDATE queue_requests SET page = (SELECT p.key FROM frames_pages p
   WHERE p.canvas = queue_requests.canvas ORDER BY p.ord, p.rowid LIMIT 1)
-  WHERE frame_id IS NULL AND page IS NULL`;
+  WHERE frame_id IS NULL AND page IS NULL AND stage_key IS NULL`;
 
 const agreeOldRequests = operation({
   label: "queue.agreeOldRequests",
@@ -855,10 +948,10 @@ const load = operation({
   run: async ({ agreeOldRequests, connection, requestCells, messageCells, out }) => {
     const db = connection.db.$client;
     db.exec(schema);
-    for (const [table, column] of addedColumns) {
+    for (const [table, column, type] of addedColumns) {
       const columns = db.query(`PRAGMA table_info(${table})`).all();
       if (!columns.some((c) => z.object({ name: z.literal(column) }).safeParse(c).success)) {
-        db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} INTEGER`);
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
       }
     }
     const requestColumnsNow = db.query("PRAGMA table_info(queue_requests)").all();

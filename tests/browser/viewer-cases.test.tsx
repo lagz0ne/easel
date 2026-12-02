@@ -392,6 +392,8 @@ const askOn = operation({
       id: `r${n}`,
       n,
       page: "page-1",
+      stageKey: null,
+      stageRev: null,
       frameId,
       version: 1,
       kit: 1,

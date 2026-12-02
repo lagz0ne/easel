@@ -52,6 +52,8 @@ const asked: Request = {
   id: "r1",
   n: 1,
   page: "page-1",
+  stageKey: null,
+  stageRev: null,
   frameId: null,
   version: null,
   kit: 1,

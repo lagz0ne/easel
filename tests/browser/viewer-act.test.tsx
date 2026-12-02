@@ -102,6 +102,8 @@ function stored(n: number, text: string, patch: Partial<Request> = {}) {
     id: `r${n}`,
     n,
     page: null,
+    stageKey: null,
+    stageRev: null,
     frameId: home,
     version: 1,
     kit: 1,

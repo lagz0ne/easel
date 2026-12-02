@@ -63,6 +63,8 @@ const row = (n: number, patch: Partial<Request>): Request => ({
   id: `r${n}`,
   n,
   page: null,
+  stageKey: null,
+  stageRev: null,
   frameId: null,
   version: null,
   kit: 1,

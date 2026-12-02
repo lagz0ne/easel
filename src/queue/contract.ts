@@ -14,6 +14,7 @@ import {
   version,
 } from "@/frames/contract";
 import { kitVersion } from "@/kit/contract";
+import { stageKey } from "@/stage/contract";
 
 import { message, request } from "./cells";
 import { delivery } from "./channels";
@@ -112,7 +113,28 @@ export const addInput = z.union([
     key: clientKey,
     shot: imageShot.optional(),
   }),
+  z.strictObject({
+    canvas: canvasKey,
+    frameId: z.null(),
+    version: z.null(),
+    kit: kitVersion.optional(),
+    stage: stageKey,
+    x: place,
+    y: place,
+    text,
+    key: clientKey,
+    shot: z.never().optional(),
+  }),
 ]);
+
+export const stageOfRequest = z.object({
+  key: z.string(),
+  rev: z.number(),
+  revNow: z.number(),
+  member: z
+    .object({ screen: z.string(), state: z.string(), role: z.string(), page: z.string() })
+    .nullable(),
+});
 
 const one = { canvas: canvasKey, n: requestN };
 
@@ -195,6 +217,7 @@ export const queueContracts = {
         frame: frame.nullable(),
         saw: z.object({ version: z.number(), kit: z.number(), doc: z.string() }).nullable(),
         frames: z.array(frameInfo).nullable(),
+        stage: stageOfRequest.nullable(),
         shot: shotInfo.nullable(),
         claim: z.string(),
         until: z.number(),

@@ -84,6 +84,8 @@ const putRequest = operation({
       x: 0,
       y: 0,
       page: "page-1",
+      stageKey: null,
+      stageRev: null,
       author: "ann",
       key: `k${input.n}`,
       status: z.enum(["open", "asking", "resolved", "person", "closed"]).parse(input.status),

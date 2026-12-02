@@ -262,6 +262,7 @@ async function boot(options: Boot = {}) {
           x: 1,
           y: 2,
           page: null,
+          stage: null,
           text: "Change it.",
           key: `pictures-key-${String(n).padStart(8, "0")}`,
           author: "Mai",

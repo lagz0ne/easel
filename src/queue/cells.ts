@@ -13,6 +13,8 @@ export const request = z.object({
   x: z.number(),
   y: z.number(),
   page: z.string().nullable(),
+  stageKey: z.string().nullable(),
+  stageRev: z.number().nullable(),
   author: z.string(),
   key: z.string(),
   status: requestStatus,

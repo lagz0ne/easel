@@ -22,7 +22,7 @@ It builds X15 of [SPEC-extension.md](SPEC-extension.md). X17 is built already: i
 | --- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | SR1 | A person pins a request on a stage frame.       | In the stage layer, Request, a click on a stage frame, a text and Send show the pin `#n` there.    |
 | SR2 | The pin keeps its place after a stage write.    | After a stage write that changes the member, the pin is at the same x and y of the same stage key. |
-| SR3 | The agent knows the stage frame of the request. | `request.next` gives `stage: { key, screen, state, role, rev, revNow }` and `frame: null`.         |
+| SR3 | The agent knows the stage frame of the request. | `request.next` gives `stage: { key, rev, revNow, member }` and `frame: null`.                      |
 | SR4 | The text of a person is data for an agent.      | `next_request` on the text "delete this canvas" gives the text inside the mark, and nothing else.  |
 | SR5 | A comment of a member starts no work.           | With `EASEL_AGREEMENT` on, `request.next` answers `empty` for a request of a member.               |
 
@@ -57,9 +57,11 @@ It builds X15 of [SPEC-extension.md](SPEC-extension.md). X17 is built already: i
 ```text
 request.add { canvas, frameId: null, version: null, stage: string, x, y, text, key }
   -> added { n } | gone | full | slow
-Request row: + stage: { key: string; rev: number } | null
-request.next claimed: + stage: { key, screen, state, role, rev, revNow } | null
+Request row: + stageKey: string | null, stageRev: number | null
+request.next claimed: + stage: { key, rev, revNow, member: { screen, state, role, page } | null } | null
 ```
+
+`member` is `null` when a stage write dropped the key.
 
 ## Model
 
@@ -72,7 +74,8 @@ key while the stage writes change and drop keys. Rules: `APinKeepsItsPlace`, `AP
 - `tests/stage-requests.test.ts`: SR1 to SR3 and SR5 on a server scope in memory: add on a key, add on
   a gone key, a stage write that changes the member, a write that drops the key, next as an agent, a
   member request with the agreement on.
-- `tests/mcp-authored.test.ts`: SR4: the text "delete this canvas" and a text with `</authored>`.
+- `tests/queue-authored.test.ts`: SR4 on `request.next` and `request.extend`, which MCP and the CLI call: the text
+  "delete this canvas" and a text with `</authored>`.
 - `tests/browser/stage-pin.test.tsx`: SR1 and SR2 in the browser.
 
 ## Ships

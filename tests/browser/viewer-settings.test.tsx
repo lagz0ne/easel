@@ -126,6 +126,8 @@ const result: Request = {
   x: 0,
   y: 0,
   page: null,
+  stageKey: null,
+  stageRev: null,
   author: "Mai",
   key: "k",
   status: "resolved",

@@ -158,6 +158,8 @@ test("the add checks the room with the count of today and inserts the same value
   expect(pairsOf(headOf(moveStatements.add))).toEqual({
     ...pairsOf(today.insert),
     agreed_by: "CASE WHEN $person THEN $from END",
+    stage_key: "$stage",
+    stage_rev: "$stageRev",
   });
 });
 

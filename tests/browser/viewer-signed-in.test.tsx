@@ -92,6 +92,8 @@ function rowOf(n: number, author: string, at: { x: number; y: number }, key: str
     id: `r${n}`,
     n,
     page: null,
+    stageKey: null,
+    stageRev: null,
     frameId: home,
     version: 1,
     kit: 1,
