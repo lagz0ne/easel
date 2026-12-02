@@ -98,7 +98,7 @@ export const frameEntrySource = operation({
       `import ${JSON.stringify(join(root, "src/style.css"))};`,
       `import { createElement } from "react";`,
       `import { createScope } from "@tinkered/core";`,
-      `import { stageMount } from ${JSON.stringify(join(root, "src/stage/frame.tsx"))};`,
+      `import { stageMount } from ${JSON.stringify(join(import.meta.dirname, "frame.tsx"))};`,
       `import { ${view.name} as Shown } from ${JSON.stringify(entry.view)};`,
       cell,
       scope,

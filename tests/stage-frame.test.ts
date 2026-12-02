@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { ownerContracts } from "@/access/contract";
 import { maps } from "@/live/screens";
 import { deriveOf } from "@/map/source.server";
-import { bundleScreen, cellEntry, plainEntry } from "@/stage/bundle.server";
+import { bundleScreen, cellEntry, frameEntrySource, plainEntry } from "@/stage/bundle.server";
 import { stageReplies } from "@/stage/frame";
 import { sha256Of } from "@/stage/hash";
 
@@ -97,6 +97,26 @@ test("a screen with no cell gets the answer kinds of the contracts that it names
     input: { root, screen: { ...screen, contracts: undefined } },
   });
   expect(bare.choices).toEqual({});
+});
+
+test("a frame entry takes the frame of the runner from the folder of the runner, so an app can keep the runner in a package", () => {
+  const source = scope.run(frameEntrySource, {
+    input: {
+      root: "/app",
+      view: { name: "Shown", props: {} },
+      entry: {
+        view: "/app/src/shown.tsx",
+        cell: null,
+        actions: [],
+        scope: null,
+        examples: {},
+        choices: {},
+      },
+    },
+  });
+
+  expect(source).toContain(JSON.stringify(join(root, "src/stage/frame.tsx")));
+  expect(source).toContain(JSON.stringify("/app/src/style.css"));
 });
 
 test("a screen whose view does not build gives failed, with the log", async () => {
