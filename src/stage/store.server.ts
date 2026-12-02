@@ -68,7 +68,7 @@ export const stagePagesOf = operation({
   input: z.object({ canvas: z.string().nullable(), db }),
   run: (_, { input }) => {
     const ask = input.db.query(
-      "SELECT canvas, page, MIN(page_order) AS 'order', COUNT(*) AS frames FROM stage_members WHERE ?1 IS NULL OR canvas = ?1 GROUP BY canvas, page",
+      "SELECT canvas, page, MIN(page_order) AS 'order', SUM(instr(key, '@') = 0) AS frames FROM stage_members WHERE ?1 IS NULL OR canvas = ?1 GROUP BY canvas, page",
     );
     return pageRows.parse(ask.all(input.canvas));
   },

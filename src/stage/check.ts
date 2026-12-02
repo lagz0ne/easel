@@ -1,7 +1,7 @@
 import { operation } from "@tinkered/core";
 import { z } from "zod";
 
-import { stageKey } from "./contract";
+import { layoutKey } from "./contract";
 import { screenStates, stageLayout, stageSkip } from "./layout";
 import type { StageFinding, StageFrame } from "./layout";
 
@@ -32,7 +32,7 @@ export const keyFindings = operation({
   input: z.custom<StageFrame[]>(),
   run: (_, { input: frames }): StageFinding[] => {
     const shape = frames
-      .filter((frame) => !stageKey.safeParse(frame.key).success)
+      .filter((frame) => !layoutKey.safeParse(frame.key).success)
       .map((frame) => ({
         at: frame.key,
         rule: "stage/shape" as const,

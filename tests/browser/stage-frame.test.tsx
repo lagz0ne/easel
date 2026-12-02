@@ -57,6 +57,15 @@ function hostWith(json: string | null) {
 
 const examples = { "fixture.stageGo": { ok: true as const, value: { kind: "example" } } };
 
+function Links() {
+  return (
+    <nav>
+      <a href="/projects/p1/assets?tab=files">Assets</a>
+      <a href="https://example.test/help">Help</a>
+    </nav>
+  );
+}
+
 test("a stage frame with no answer in its document shows nothing and marks noAnswer", async () => {
   const host = hostWith(null);
   const input = { page: document, host, View: Screen, cell: step, actions: [go], examples };
@@ -125,4 +134,27 @@ test("a click on a call with no recorded reply waits for the decision of the sta
   await expect.element(page.getByRole("status")).toHaveTextContent("code");
   await expect.poll(() => heard).toContainEqual({ easel: stageMark, kind: "state", state: "code" });
   expect(heard).toContainEqual({ easel: stageMark, kind: "waits", calls: [] });
+});
+
+test("a link click in a stage frame posts go with its path to the stage and does not follow the link; a link to another site posts nothing", async () => {
+  const host = hostWith(JSON.stringify({ replies: {} }));
+  const heard: StagePost[] = [];
+  const hear = (event: MessageEvent) => {
+    const post = stagePost.safeParse(event.data);
+    if (post.success) heard.push(post.data);
+  };
+  addEventListener("message", hear);
+  onTestFinished(() => removeEventListener("message", hear));
+
+  const input = { page: document, host, View: Links, actions: [], examples: {}, to: window };
+  expect(await tool.run(stageMount, { input })).toEqual({ kind: "shown" });
+  const before = location.href;
+
+  await page.getByRole("link", { name: "Assets" }).click();
+  await expect
+    .poll(() => heard)
+    .toContainEqual({ easel: stageMark, kind: "go", href: "/projects/p1/assets?tab=files" });
+  await page.getByRole("link", { name: "Help" }).click();
+  expect(location.href).toBe(before);
+  expect(heard.filter((post) => post.kind === "go")).toHaveLength(1);
 });

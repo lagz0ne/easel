@@ -6,12 +6,13 @@ import { z } from "zod";
 
 import { showMargin } from "@/viewer/settings";
 
-import { stageModulePath } from "./contract";
-import type { BoardFrame, BoardPage } from "./contract";
+import { layoutKey, stageModulePath } from "./contract";
+import type { BoardFrame } from "./contract";
 import { stage } from "./index";
 import { layerCanvas, stagePageList } from "./pages";
 import { stageAnswer, stageDataId, stageMark, stagePost } from "./reply";
-import type { StageAnswer, StageWait } from "./reply";
+import type { StageAnswer, StagePost, StageWait } from "./reply";
+import { stageWalk } from "./walking";
 
 import "./layer.css";
 
@@ -61,9 +62,9 @@ export const stageSections = resource({
     rows: stage.board.stageFrames.where({ canvas: c.canvas, page: c.page }),
   }),
   factory: ({ rows }) => {
-    const sorted = [...rows.get()].sort(
-      (a, b) => a.sectionOrder - b.sectionOrder || a.order - b.order,
-    );
+    const sorted = [...rows.get()]
+      .filter((row) => layoutKey.safeParse(row.key).success)
+      .sort((a, b) => a.sectionOrder - b.sectionOrder || a.order - b.order);
     const sections = new Map<string, BoardFrame[]>();
     for (const row of sorted) {
       sections.set(row.section, [...(sections.get(row.section) ?? []), row]);
@@ -179,7 +180,9 @@ export const stageSight = resource({
   },
 });
 
-type FrameTalk = { waits: StageWait[]; states: string[]; run: number };
+export type FrameTalk = { waits: StageWait[]; states: string[]; run: number };
+
+type Listen = (post: StagePost) => void;
 
 export const stageTalk = data<Readonly<Record<string, FrameTalk>>>({
   label: "stage.talk",
@@ -212,6 +215,8 @@ export const stageHeard = operation({
           )
           ?.scrollIntoView({ block: "nearest", inline: "nearest" });
         return { kind: "state" } as const;
+      case "go":
+        return { kind: "go" } as const;
     }
   },
 });
@@ -221,25 +226,32 @@ export const stageEars = resource({
   target: "scope",
   depends: { stageHeard },
   factory: ({ stageHeard }, ctx) => {
-    const frames = new Map<string, { element: HTMLIFrameElement; row: BoardFrame }>();
+    type Held = { element: HTMLIFrameElement; row: BoardFrame; listen: Listen | null };
+    const frames = new Map<string, Held>();
 
     const ears = {
       hear: (event: MessageEvent) => {
         const post = stagePost.safeParse(event.data);
         const from = [...frames.values()].find((one) => one.element.contentWindow === event.source);
-        if (post.success && from) {
+        if (!post.success || !from) return;
+
+        if (from.listen) {
+          from.listen(post.data);
+        } else {
           void stageHeard.run({ input: { row: from.row, post: post.data } });
         }
       },
 
-      hold: (row: BoardFrame) => (element: HTMLIFrameElement | null) => {
-        if (!element) return undefined;
+      hold:
+        (row: BoardFrame, id = row.key, listen: Listen | null = null) =>
+        (element: HTMLIFrameElement | null) => {
+          if (!element) return undefined;
 
-        frames.set(row.key, { element, row });
-        return () => {
-          if (frames.get(row.key)?.element === element) frames.delete(row.key);
-        };
-      },
+          frames.set(id, { element, row, listen });
+          return () => {
+            if (frames.get(id)?.element === element) frames.delete(id);
+          };
+        },
 
       windowOf: (key: string) => frames.get(key)?.element.contentWindow ?? null,
     };
@@ -274,28 +286,37 @@ export const stageBack = operation({
   },
 });
 
-function StageDecision({ row, talk }: { row: BoardFrame; talk: FrameTalk }) {
+export function WaitPicks({ id, waits }: { id: string; waits: readonly StageWait[] }) {
   const pick = useRun(stagePick);
-  const back = useRun(stageBack);
-  if (talk.waits.length === 0 && talk.states.length === 0) return null;
 
   return (
-    <div className="e-stage-decide" aria-label={`Decision of ${row.key}`}>
-      {talk.states.length > 0 ? <p>{talk.states.map((state) => `→ ${state}`).join(" ")}</p> : null}
-      {talk.waits.map((wait) => (
+    <>
+      {waits.map((wait) => (
         <p key={wait.id}>
           <code>{wait.call}</code>
           {wait.kinds.map((kind) => (
             <button
               key={kind}
               type="button"
-              onClick={() => pick.run({ input: { key: row.key, id: wait.id, answer: kind } })}
+              onClick={() => pick.run({ input: { key: id, id: wait.id, answer: kind } })}
             >
               {kind}
             </button>
           ))}
         </p>
       ))}
+    </>
+  );
+}
+
+function StageDecision({ row, talk }: { row: BoardFrame; talk: FrameTalk }) {
+  const back = useRun(stageBack);
+  if (talk.waits.length === 0 && talk.states.length === 0) return null;
+
+  return (
+    <div className="e-stage-decide" aria-label={`Decision of ${row.key}`}>
+      {talk.states.length > 0 ? <p>{talk.states.map((state) => `→ ${state}`).join(" ")}</p> : null}
+      <WaitPicks id={row.key} waits={talk.waits} />
       <button type="button" onClick={() => back.run({ input: row.key })}>
         Back
       </button>
@@ -319,12 +340,25 @@ function NoGonePins() {
 
 const noPinViews: StagePinViews = { Over: NoFramePin, Under: NoFramePin, Gone: NoGonePins };
 
+export type StageWalkViews = {
+  Mark: ComponentType<{ row: BoardFrame }>;
+  Player: ComponentType<{ canvas: string; pins: StagePinViews }>;
+};
+
+function NoWalkPlayer() {
+  return <></>;
+}
+
+const noWalkViews: StageWalkViews = { Mark: NoFramePin, Player: NoWalkPlayer };
+
 const StageFrame = memo(function StageFrame({
   row,
   pins,
+  walk,
 }: {
   row: BoardFrame;
   pins: StagePinViews;
+  walk: StageWalkViews;
 }) {
   const watch = useResource(stageSight);
   const live = useData(stageKept, (keys) => keys.includes(row.key));
@@ -353,7 +387,7 @@ const StageFrame = memo(function StageFrame({
       style={size}
     >
       <figcaption>
-        {row.role} · {row.state}
+        {row.role} · {row.state} <walk.Mark row={row} />
       </figcaption>
       <div className="e-stage-box">
         {live && doc ? (
@@ -376,7 +410,9 @@ const StageFrame = memo(function StageFrame({
   );
 });
 
-function StagePage({ canvas, page, pins }: { canvas: string; page: string; pins: StagePinViews }) {
+type PageProps = { canvas: string; page: string; pins: StagePinViews; walk: StageWalkViews };
+
+function StagePage({ canvas, page, pins, walk }: PageProps) {
   const sections = useData(stageSections({ canvas, page }));
   return (
     <div className="e-stage-page">
@@ -385,7 +421,7 @@ function StagePage({ canvas, page, pins }: { canvas: string; page: string; pins:
           <h2>{section.name}</h2>
           <div className="e-stage-row">
             {section.frames.map((row) => (
-              <StageFrame key={row.key} row={row} pins={pins} />
+              <StageFrame key={row.key} row={row} pins={pins} walk={walk} />
             ))}
           </div>
         </section>
@@ -397,9 +433,26 @@ function StagePage({ canvas, page, pins }: { canvas: string; page: string; pins:
 export function StageLayer({
   canvas,
   pins = noPinViews,
+  walk = noWalkViews,
 }: {
   canvas: string;
   pins?: StagePinViews;
+  walk?: StageWalkViews;
+}) {
+  const walking = useData(stageWalk, (one) => one !== null);
+  if (walking) return <walk.Player canvas={canvas} pins={pins} />;
+
+  return <StageMap canvas={canvas} pins={pins} walk={walk} />;
+}
+
+function StageMap({
+  canvas,
+  pins,
+  walk,
+}: {
+  canvas: string;
+  pins: StagePinViews;
+  walk: StageWalkViews;
 }) {
   const pages = useData(stagePageList({ canvas }));
   const picked = useData(stageOpenPage);
@@ -424,7 +477,7 @@ export function StageLayer({
       {open === null ? (
         <p role="status">This canvas has no stage. Run easel stage put {canvas}.</p>
       ) : (
-        <StagePage canvas={canvas} page={open} pins={pins} />
+        <StagePage canvas={canvas} page={open} pins={pins} walk={walk} />
       )}
     </main>
   );

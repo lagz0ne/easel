@@ -7,15 +7,26 @@ import { z } from "zod";
 
 import { canvasKey } from "@/frames/contract";
 import { stage } from "@/stage";
-import { applyOutput, stageOut } from "@/stage/contract";
+import { applyOutput, stageOut, variantName } from "@/stage/contract";
 import { stageDelta, writeText } from "@/stage/members";
 
 import { exits } from "./exit";
 import { say } from "./output";
 
+export const stageVariants = z
+  .array(variantName)
+  .min(1)
+  .max(12)
+  .refine((names) => new Set(names).size === names.length, "a variant twice");
+
 export const stageCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("check"), canvas: canvasKey.optional() }),
-  z.object({ kind: z.literal("put"), canvas: canvasKey, allowDrop: z.boolean() }),
+  z.object({
+    kind: z.literal("put"),
+    canvas: canvasKey,
+    allowDrop: z.boolean(),
+    variants: stageVariants.optional(),
+  }),
 ]);
 
 export type StageCommand = z.infer<typeof stageCommand>;
@@ -50,13 +61,14 @@ export const runTinkerCheck = operation({
 
 export const runStageApp = operation({
   label: "cli.runStageApp",
-  input: z.object({ last: z.string().optional() }),
+  input: z.object({ last: z.string().optional(), variant: variantName.optional() }),
   depends: { stageRunner },
-  run: async ({ stageRunner }, { input: { last } }) => {
+  run: async ({ stageRunner }, { input: { last, variant } }) => {
     const out = await mkdtemp(join(tmpdir(), "easel-stage-"));
     const lastArgs = last === undefined ? [] : ["--last", last];
     const ran = Bun.spawn([...stageRunner.command, "--out", out, ...lastArgs], {
       cwd: stageRunner.cwd,
+      env: variant === undefined ? Bun.env : { ...Bun.env, EASEL_STAGE_VARIANT: variant },
       stdout: "pipe",
       stderr: "pipe",
     });
@@ -143,23 +155,55 @@ export const applyText = operation({
   },
 });
 
+const stageRunDir = z.object({ out: z.string(), variant: variantName.optional() });
+
+export const runMembers = operation({
+  label: "cli.stageRunMembers",
+  input: z.object({ made: stageOut, variant: variantName.optional(), first: z.boolean() }),
+  run: (_, { input: { made, variant, first } }) =>
+    made.members.map((member) => {
+      if (variant === undefined) return member;
+      return { ...member, key: first ? member.key : `${member.key}@${variant}`, variant };
+    }),
+});
+
+export const removeRunDirs = operation({
+  label: "cli.stageRemoveRunDirs",
+  input: z.array(stageRunDir),
+  run: (_, { input: runs }) =>
+    Promise.all(runs.map((one) => rm(one.out, { recursive: true, force: true }))),
+});
+
 export const stageWrite = operation({
   label: "cli.stageWrite",
-  input: z.object({ out: z.string(), canvas: canvasKey, allowDrop: z.boolean() }),
+  input: z.object({ runs: z.array(stageRunDir).min(1), canvas: canvasKey, allowDrop: z.boolean() }),
   depends: {
     heads: stage.api["stage.heads"],
     missing: stage.api["stage.missing"],
     stageDelta,
+    runMembers,
   },
-  run: async (deps, { input: { out, canvas, allowDrop } }) => {
-    const made = stageOut.parse(JSON.parse(await Bun.file(join(out, "stage.json")).text()));
+  run: async (deps, { input: { runs, canvas, allowDrop } }) => {
+    const made = await Promise.all(
+      runs.map(async (one) => ({
+        ...one,
+        made: stageOut.parse(JSON.parse(await Bun.file(join(one.out, "stage.json")).text())),
+      })),
+    );
+    const members = made.flatMap((one, index) =>
+      deps.runMembers.run({ input: { made: one.made, variant: one.variant, first: index === 0 } }),
+    );
+    const homes = new Map(made.flatMap((one) => one.made.modules.map((name) => [name, one.out])));
     const heads = await deps.heads.run({ input: { canvas } });
-    const { set, drop } = deps.stageDelta.run({ input: { members: made.members, heads } });
+    const { set, drop } = deps.stageDelta.run({ input: { members, heads } });
 
     const names = [...new Set(set.map((member) => member.module))];
     const { missing } = await deps.missing.run({ input: { names } });
     const modules = await Promise.all(
-      missing.map(async (name) => ({ name, code: await Bun.file(join(out, "m", name)).text() })),
+      missing.map(async (name) => ({
+        name,
+        code: await Bun.file(join(homes.get(name) ?? "", "m", name)).text(),
+      })),
     );
     return { canvas, base: heads.rev, set, drop, allowDrop, modules };
   },
@@ -167,20 +211,34 @@ export const stageWrite = operation({
 
 export const stagePutRun = operation({
   label: "cli.stagePut",
-  input: z.object({ canvas: canvasKey, allowDrop: z.boolean() }),
-  depends: { runStageApp, stageWrite, apply: stage.api["stage.apply"], applyText, say },
-  run: async (deps, { input: { canvas, allowDrop } }) => {
-    const ran = await deps.runStageApp.run({ input: {} });
-    if (ran.exit !== 0) {
-      await rm(ran.out, { recursive: true, force: true });
-      deps.say.run({
-        input: { json: { exit: ran.exit, text: ran.text }, text: ran.text, error: true },
-      });
-      return exits.no;
+  input: z.object({
+    canvas: canvasKey,
+    allowDrop: z.boolean(),
+    variants: stageVariants.optional(),
+  }),
+  depends: {
+    runStageApp,
+    stageWrite,
+    removeRunDirs,
+    apply: stage.api["stage.apply"],
+    applyText,
+    say,
+  },
+  run: async (deps, { input: { canvas, allowDrop, variants } }) => {
+    const runs: Array<z.infer<typeof stageRunDir>> = [];
+    for (const variant of variants ?? [undefined]) {
+      const ran = await deps.runStageApp.run({ input: { variant } });
+      runs.push({ out: ran.out, variant });
+      if (ran.exit !== 0) {
+        await deps.removeRunDirs.run({ input: runs });
+        const text = variant === undefined ? ran.text : `variant ${variant}: ${ran.text}`;
+        deps.say.run({ input: { json: { exit: ran.exit, text }, text, error: true } });
+        return exits.no;
+      }
     }
 
-    const write = await deps.stageWrite.run({ input: { out: ran.out, canvas, allowDrop } });
-    await rm(ran.out, { recursive: true, force: true });
+    const write = await deps.stageWrite.run({ input: { runs, canvas, allowDrop } });
+    await deps.removeRunDirs.run({ input: runs });
     const answer = await deps.apply.run({ input: write });
     const bytes = new TextEncoder().encode(JSON.stringify(write)).length;
 

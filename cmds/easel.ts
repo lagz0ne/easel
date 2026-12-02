@@ -123,8 +123,11 @@ const help = `easel: the canvas CLI. Every command takes --json (one JSON value 
   easel stage check [<canvas>]                     run tinker check, then the stage app of this repo (bun cmds/stage.ts):
                                                    its findings, or OK; with a canvas, also each stage key of its last
                                                    write that the layout has no more
-  easel stage put <canvas> [--allow-drop]          run the stage app, then send the changed stage frames and modules only;
-                                                   --allow-drop lets the write drop stage keys that the app has no more
+  easel stage put <canvas> [--allow-drop] [--variants <a,b>]
+                                                   run the stage app, then send the changed stage frames and modules only;
+                                                   --allow-drop lets the write drop stage keys that the app has no more;
+                                                   --variants runs the app one time for each name (env EASEL_STAGE_VARIANT):
+                                                   the first keeps the plain keys, each other adds @<name>
   easel next [--canvas <k>] [--n <n>] [--wait <s>] [--lease <s>]
                                                    claim the oldest waiting request; prints it and its claim
   easel extend <claim> [--lease <s>]               start the lease again (30 to 3600 s, 300 when none)
@@ -172,6 +175,7 @@ const options = {
   setup: { type: "string" },
   "no-wait": { type: "boolean" },
   "allow-drop": { type: "boolean" },
+  variants: { type: "string" },
   "no-browser": { type: "boolean" },
   "print-token": { type: "boolean" },
   resume: { type: "boolean" },
@@ -949,13 +953,22 @@ const stageInvocations = [
   z
     .object({
       positionals: z.tuple([z.literal("stage"), z.literal("put"), z.string()]),
-      values: z.strictObject({ ...common, "allow-drop": z.boolean().optional() }),
+      values: z.strictObject({
+        ...common,
+        "allow-drop": z.boolean().optional(),
+        variants: z.string().optional(),
+      }),
     })
     .transform(({ positionals: [, , canvas], values }): unknown => ({
       at: values.server,
       command: {
         kind: "stage",
-        act: { kind: "put", canvas, allowDrop: values["allow-drop"] ?? false },
+        act: {
+          kind: "put",
+          canvas,
+          allowDrop: values["allow-drop"] ?? false,
+          variants: values.variants?.split(","),
+        },
       },
     })),
 ] as const;

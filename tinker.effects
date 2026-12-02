@@ -487,6 +487,8 @@ cli.stageCheck value writes{}
 cli.stageLastKeys value writes{}
 cli.stagePut value writes{stage.frames,stage.pages}
 cli.stagePut value writes{}
+cli.stageRemoveRunDirs value writes{}
+cli.stageRunMembers value writes{}
 cli.stageWrite value writes{}
 cli.startLogin value writes{access.logins}
 cli.startLogin value writes{access.users}
@@ -1971,6 +1973,7 @@ stage.layoutOf layout writes{}
 stage.layoutOf refused writes{}
 stage.main value writes{access.setupCode,access.users,frames.canvases,frames.pages,kit.kit}
 stage.main value writes{}
+stage.memberExtras value writes{}
 stage.memberHashOf value writes{}
 stage.membersOf value writes{}
 stage.missing.do value writes{}

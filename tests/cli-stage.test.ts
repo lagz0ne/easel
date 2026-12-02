@@ -99,6 +99,7 @@ async function easel(runner = stageApp, tinker = tinkerOk) {
 
   return {
     run: (command: StageCommand) => scope.run(stageRun, { input: command }),
+    heads: () => scope.run(stage.api["stage.heads"], { input: { canvas: "ia" } }),
     out: () => out.splice(0).join(""),
     err: () => err.splice(0).join(""),
   };
@@ -113,6 +114,27 @@ test("easel stage put sends the members and the modules one time; a second put w
   expect(await a.run({ kind: "put", canvas: "ia", allowDrop: false })).toBe(0);
   expect(a.out()).toBe("stage ia rev 1: same\n");
 }, 120_000);
+
+test("easel stage put --variants runs the stage app one time for each variant: the first keeps the plain keys, each other adds @ and its name", async () => {
+  const a = await easel();
+
+  const put: StageCommand = {
+    kind: "put",
+    canvas: "ia",
+    allowDrop: false,
+    variants: ["base", "long-390x844"],
+  };
+  expect(await a.run(put)).toBe(0);
+  const set = Number(/ (\d+) set,/.exec(a.out())?.[1]);
+  const keys = Object.keys((await a.heads()).hashes).sort();
+  const plain = keys.filter((key) => !key.includes("@"));
+
+  expect(plain.length).toBeGreaterThan(0);
+  expect(keys.filter((key) => key.includes("@")).sort()).toEqual(
+    plain.map((key) => `${key}@long-390x844`).sort(),
+  );
+  expect(set).toBe(keys.length);
+}, 240_000);
 
 test("easel stage check prints the result of the stage app and exits 0 when it is OK", async () => {
   const a = await easel();
@@ -163,6 +185,9 @@ test("a stage app that fails stops check and put, with its text, and sends nothi
 
   expect(await a.run({ kind: "put", canvas: "ia", allowDrop: false })).toBe(1);
   expect(a.err()).toBe("world stage/world the world failed\n");
+
+  expect(await a.run({ kind: "put", canvas: "ia", allowDrop: false, variants: ["long"] })).toBe(1);
+  expect(a.err()).toBe("variant long: world stage/world the world failed\n");
 }, 120_000);
 
 test("a put to a canvas that does not exist exits 1 and names the canvas", async () => {
@@ -221,6 +246,7 @@ test("the easel command reads stage check and stage put <canvas> --allow-drop; -
     ["stage", "check", "ia"],
     ["stage", "put", "ia"],
     ["stage", "put", "ia", "--allow-drop"],
+    ["stage", "put", "ia", "--variants", "base,long"],
   ]) {
     expect(await command([...args, "--json"])).toEqual({ code: 64, out: noServer });
   }
@@ -231,5 +257,5 @@ test("the easel command reads stage check and stage put <canvas> --allow-drop; -
 
   const help = (await command(["--help"])).out;
   expect(help).toContain("  easel stage check [<canvas>]  ");
-  expect(help).toContain("  easel stage put <canvas> [--allow-drop]  ");
+  expect(help).toContain("  easel stage put <canvas> [--allow-drop] [--variants <a,b>]\n");
 });

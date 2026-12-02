@@ -29,13 +29,31 @@ export type StageChoices = z.infer<typeof stageChoices>;
 
 export const stageMark = "stage";
 
+export const stagePath = z
+  .string()
+  .max(2_000)
+  .regex(/^\/(?!\/)/, "not a path of the app: it starts with one /");
+
 export const stageWait = z.object({ id: z.number(), call: z.string(), kinds: z.array(z.string()) });
 
 export type StageWait = z.infer<typeof stageWait>;
 
+export const stageStatePost = z.object({
+  easel: z.literal(stageMark),
+  kind: z.literal("state"),
+  state: z.string(),
+});
+
+export const stageGoPost = z.object({
+  easel: z.literal(stageMark),
+  kind: z.literal("go"),
+  href: stagePath,
+});
+
 export const stagePost = z.discriminatedUnion("kind", [
   z.object({ easel: z.literal(stageMark), kind: z.literal("waits"), calls: z.array(stageWait) }),
-  z.object({ easel: z.literal(stageMark), kind: z.literal("state"), state: z.string() }),
+  stageStatePost,
+  stageGoPost,
 ]);
 
 export type StagePost = z.infer<typeof stagePost>;

@@ -18,6 +18,7 @@ import {
 } from "./bundle.server";
 import type { FrameEntry } from "./bundle.server";
 import { findingText, framesOfLayout, stageCheck } from "./check";
+import { screenPath } from "./contract";
 import type { StageMember } from "./contract";
 import { stageLayout, stageSkip } from "./layout";
 import type { StageFinding } from "./layout";
@@ -31,6 +32,7 @@ const unitShape = z.custom<Operation.Handle<unknown, unknown>>(
 const screenReads = {
   calls: z.array(screenCall).default([]),
   watches: z.array(screenWatch).default([]),
+  path: screenPath.optional(),
 };
 
 export const appScreen = z.union([cellScreen.extend(screenReads), plainScreen.extend(screenReads)]);
@@ -290,8 +292,11 @@ export const stageRun = operation({
     const recorded = await deps.answersOf.run({ input: { app, layout, planned } });
     if (recorded.kind === "findings") return recorded;
 
+    const paths = Object.fromEntries(
+      planned.flatMap((one) => (one.screen.path ? [[one.screen.name, one.screen.path]] : [])),
+    );
     const members = deps.membersOf.run({
-      input: { layout, modules: built.names, answers: recorded.answers },
+      input: { layout, modules: built.names, answers: recorded.answers, paths },
     });
     return { kind: "ready", members, modules: built.modules } as const;
   },

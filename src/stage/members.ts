@@ -13,31 +13,47 @@ export const recorded = z.object({
 
 export type Recorded = z.infer<typeof recorded>;
 
+export const memberExtras = operation({
+  label: "stage.memberExtras",
+  input: z.object({
+    value: z.unknown().optional(),
+    answer: recorded.optional(),
+    path: z.string().optional(),
+  }),
+  run: (_, { input: { value, answer, path } }) => {
+    const kept = value ?? answer?.value;
+    return {
+      ...(kept === undefined ? {} : { value: kept }),
+      ...(path === undefined ? {} : { path }),
+      replies: answer?.replies ?? {},
+    };
+  },
+});
+
 export const membersOf = operation({
   label: "stage.membersOf",
   input: z.object({
     layout: stageLayout,
     modules: z.record(z.string(), z.string()),
     answers: z.record(z.string(), recorded),
+    paths: z.record(z.string(), z.string()).optional(),
   }),
-  run: (_, { input: { layout, modules, answers } }): StageMember[] =>
+  depends: { memberExtras },
+  run: ({ memberExtras }, { input: { layout, modules, answers, paths } }): StageMember[] =>
     layout.pages.flatMap((page, pageOrder) =>
       page.sections.flatMap((section, sectionOrder) =>
-        section.frames.map((frame, order) => {
-          const answer = answers[frame.key];
-          const value = frame.value ?? answer?.value;
-          return {
-            ...frame,
-            ...(value === undefined ? {} : { value }),
-            page: page.name,
-            pageOrder,
-            section: section.name,
-            sectionOrder,
-            order,
-            module: modules[frame.screen] ?? "",
-            replies: answer?.replies ?? {},
-          };
-        }),
+        section.frames.map((frame, order) => ({
+          ...frame,
+          ...memberExtras.run({
+            input: { value: frame.value, answer: answers[frame.key], path: paths?.[frame.screen] },
+          }),
+          page: page.name,
+          pageOrder,
+          section: section.name,
+          sectionOrder,
+          order,
+          module: modules[frame.screen] ?? "",
+        })),
       ),
     ),
 });

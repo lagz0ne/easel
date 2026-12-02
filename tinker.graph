@@ -281,8 +281,10 @@ cli.stage exits{value} faults{} reads{} writes{} calls{cli.stageCheck,cli.stageP
 cli.stageApplyText exits{value} faults{} reads{} writes{} calls{stage.writeText} uses{}
 cli.stageCheck exits{value} faults{} reads{} writes{} calls{cli.runStageApp,cli.runTinkerCheck,cli.say,cli.stageLastKeys} uses{}
 cli.stageLastKeys exits{value} faults{?} reads{} writes{} calls{?} uses{}
-cli.stagePut exits{value} faults{?} reads{} writes{} calls{?,cli.runStageApp,cli.say,cli.stageApplyText,cli.stageWrite} uses{}
-cli.stageWrite exits{value} faults{?} reads{} writes{} calls{?,stage.delta} uses{}
+cli.stagePut exits{value} faults{?} reads{} writes{} calls{?,cli.runStageApp,cli.say,cli.stageApplyText,cli.stageRemoveRunDirs,cli.stageWrite} uses{}
+cli.stageRemoveRunDirs exits{value} faults{} reads{} writes{} calls{} uses{}
+cli.stageRunMembers exits{value} faults{} reads{} writes{} calls{} uses{}
+cli.stageWrite exits{value} faults{?} reads{} writes{} calls{?,cli.stageRunMembers,stage.delta} uses{}
 cli.startLogin exits{value} faults{decode,encode,failed,invalid,link,missing,refused} reads{} writes{} calls{access.login/login.start,cli.deadline,cli.faultExit,cli.keepGranted,cli.no,cli.pendingLogin,cli.startRefusal} uses{}
 cli.startRefusal exits{value} faults{} reads{} writes{} calls{} uses{}
 cli.starts exits{value} faults{} reads{} writes{} calls{cli.agree,cli.limits,cli.report} uses{}
@@ -1223,19 +1225,23 @@ stage.frameScope exits{value} faults{} reads{} writes{} calls{stage.frameReplies
 stage.frameWatched exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.framesOfLayout exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.heads.do exits{value} faults{} reads{} writes{} calls{stage.rev,stage.stored} uses{?}
-stage.heard exits{state,waits} faults{} reads{stage.talk.get} writes{stage.marked.set,stage.talk.set} calls{} uses{}
+stage.heard exits{go,state,waits} faults{} reads{stage.talk.get} writes{stage.marked.set,stage.talk.set} calls{} uses{}
+stage.heldWalk exits{value} faults{} reads{stage.pinDraft.get} writes{} calls{} uses{}
 stage.keyFindings exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.knownModules exits{value} faults{} reads{} writes{} calls{} uses{}
+stage.layoutFirst exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.layoutOf exits{layout,refused} faults{} reads{} writes{} calls{} uses{}
 stage.main exits{value} faults{} reads{} writes{} calls{stage.findingText,stage.readLastKeys,stage.run,stage.writeOut} uses{}
+stage.memberExtras exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.memberHashOf exits{value} faults{} reads{} writes{} calls{stage.canonicalJson,stage.sha256Of} uses{}
-stage.membersOf exits{value} faults{} reads{} writes{} calls{} uses{}
+stage.membersOf exits{value} faults{} reads{} writes{} calls{stage.memberExtras} uses{}
 stage.missing.do exits{value} faults{} reads{} writes{} calls{stage.knownModules} uses{?}
 stage.missingModules exits{value} faults{} reads{} writes{} calls{stage.knownModules} uses{}
 stage.moduleCode exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.moduleRoute exits{value} faults{} reads{} writes{} calls{} uses{?}
 stage.mount exits{noAnswer,shown} faults{} reads{} writes{} calls{stage.frameExtra,stage.frameScope} uses{stage.decider}
 stage.pagesOf exits{value} faults{} reads{} writes{} calls{} uses{}
+stage.pathFits exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.pick exits{gone,sent} faults{} reads{} writes{} calls{} uses{stage.ears}
 stage.placePin exits{held,placed} faults{} reads{stage.pinDraft.get} writes{stage.pinDraft.set} calls{} uses{}
 stage.plainEntry exits{value} faults{} reads{} writes{} calls{map.walkReplies} uses{}
@@ -1256,9 +1262,22 @@ stage.sendPin exits{added,notReady,notSent,unknown} faults{?} reads{stage.pinDra
 stage.sentPin exits{added,notSent} faults{} reads{} writes{stage.pinDraft.set,stage.pinFor.set} calls{} uses{}
 stage.sha256Of exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.startPin exits{held,started} faults{} reads{stage.pinDraft.get,stage.pinFor.get} writes{stage.pinFor.set} calls{} uses{}
+stage.startWalk exits{started} faults{} reads{stage.talk.get} writes{stage.pinFor.set,stage.talk.set,stage.walk.set} calls{stage.askAnswer,stage.withoutWalkTalk} uses{}
+stage.stateTarget exits{value} faults{} reads{} writes{} calls{stage.layoutFirst} uses{}
 stage.stored exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.typePin exits{value} faults{} reads{stage.pinDraft.get} writes{stage.pinDraft.set} calls{} uses{}
+stage.variantsOf exits{value} faults{} reads{} writes{} calls{} uses{}
+stage.walkBack exits{again,back,first,held,notWalking} faults{} reads{stage.talk.get,stage.walk.get} writes{stage.talk.set,stage.walk.set} calls{stage.heldWalk,stage.withoutWalkTalk} uses{}
+stage.walkClose exits{closed,held} faults{} reads{stage.pinDraft.get,stage.talk.get} writes{stage.pinFor.set,stage.talk.set,stage.walk.set} calls{stage.withoutWalkTalk} uses{}
+stage.walkCompare exits{held,notWalking,off,on} faults{} reads{stage.pinDraft.get,stage.walk.get} writes{stage.walk.set} calls{stage.askAnswer,stage.variantsOf} uses{}
+stage.walkEscape exits{closed,compareOff,notWalking,pinClosed} faults{} reads{stage.pinDraft.get,stage.pinFor.get,stage.walk.get} writes{stage.walk.set} calls{stage.cancelPin,stage.walkClose} uses{}
+stage.walkHeard exits{held,moved,noFrame,notWalking,offStage,same,waits} faults{} reads{stage.pinDraft.get,stage.talk.get,stage.walk.get} writes{stage.talk.set} calls{stage.walkStep} uses{}
+stage.walkNoFrame exits{noFrame,offStage} faults{} reads{} writes{stage.pinFor.set,stage.walk.set} calls{} uses{}
+stage.walkStep exits{moved,noFrame,offStage,same} faults{} reads{stage.talk.get} writes{stage.talk.set,stage.walk.set} calls{stage.askAnswer,stage.walkNoFrame,stage.walkTargetOf,stage.withoutWalkTalk} uses{}
+stage.walkTarget exits{value} faults{} reads{} writes{} calls{stage.layoutFirst,stage.pathFits} uses{}
+stage.walkTargetOf exits{value} faults{} reads{} writes{} calls{stage.stateTarget,stage.walkTarget} uses{}
 stage.watch exits{value} faults{} reads{} writes{} calls{} uses{}
+stage.withoutWalkTalk exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.worldOf exits{failed,world} faults{} reads{} writes{} calls{} uses{}
 stage.write exits{value} faults{} reads{} writes{} calls{} uses{}
 stage.writeOut exits{value} faults{} reads{} writes{} calls{} uses{}
@@ -1463,15 +1482,24 @@ view src/issues/board.tsx#Board reads{?} runs{?}
 view src/issues/board.tsx#Card reads{} runs{?}
 view src/issues/board.tsx#IssuesHome reads{issues.me.get} runs{?,issues.signIn}
 view src/issues/board.tsx#Thread reads{?} runs{?}
-view src/stage/layer.tsx#StageDecision reads{} runs{stage.back,stage.pick}
+view src/stage/layer.tsx#StageDecision reads{} runs{stage.back}
 view src/stage/layer.tsx#StageFrame reads{?,stage.kept.get,stage.marked.get,stage.talk.get} runs{}
-view src/stage/layer.tsx#StageLayer reads{?,stage.openPage.get} runs{}
+view src/stage/layer.tsx#StageLayer reads{stage.walk.get} runs{}
+view src/stage/layer.tsx#StageMap reads{?,stage.openPage.get} runs{}
 view src/stage/layer.tsx#StagePage reads{?} runs{}
+view src/stage/layer.tsx#WaitPicks reads{} runs{stage.pick}
 view src/stage/pins.tsx#PinBox reads{} runs{stage.cancelPin,stage.sendPin,stage.typePin}
 view src/stage/pins.tsx#StageGonePins reads{queue.requests.where,stage.frames.where} runs{}
 view src/stage/pins.tsx#StagePinBar reads{stage.pinDraft.get,stage.pinFor.get} runs{stage.startPin}
 view src/stage/pins.tsx#StagePins reads{queue.requests.where,stage.pinDraft.get,stage.pinFor.get} runs{stage.placePin}
 view src/stage/switch.tsx#LayerSwitch reads{?} runs{}
+view src/stage/walk.tsx#CompareCell reads{?} runs{}
+view src/stage/walk.tsx#StageWalkPlayer reads{stage.frames.where,stage.walk.get} runs{stage.walkEscape}
+view src/stage/walk.tsx#WalkActs reads{stage.pinDraft.get} runs{stage.walkBack,stage.walkClose,stage.walkCompare}
+view src/stage/walk.tsx#WalkAsks reads{stage.pinDraft.get,stage.talk.get} runs{}
+view src/stage/walk.tsx#WalkCompare reads{?} runs{}
+view src/stage/walk.tsx#WalkMark reads{} runs{stage.startWalk}
+view src/stage/walk.tsx#WalkScreen reads{?,stage.walkFit.get} runs{stage.walkHeard}
 view src/todo/todo-list.tsx#TodoList reads{todo.list.where} runs{?}
 view src/todo/todo-list.tsx#TodoRow reads{} runs{?}
 view src/viewer/canvas.tsx#ActionField reads{} runs{viewer.runControl}
@@ -1572,12 +1600,12 @@ hook accessDoor#close reads{} writes{} runs{} wraps{} uses{accessDoor.state}
 hook accessDoor#start reads{} writes{} runs{} wraps{} uses{accessDoor.closeEnded,accessDoor.state}
 hook accessServer#start reads{} writes{} runs{access.checkFile,access.checkMode,access.load} wraps{} uses{}
 hook dispatchServer#start reads{} writes{} runs{queue.makeDispatchTables,queue.makeStartTables} wraps{} uses{queue.dispatcher}
+hook drawAheadServer#start reads{} writes{} runs{} wraps{} uses{pictures.drawAhead.loop}
 hook firstPage.server#run reads{firstPage.serverSide.get} writes{} runs{} wraps{firstPage.answer} uses{}
 hook firstPage.server#start reads{} writes{firstPage.serverSide.set} runs{} wraps{} uses{?}
 hook frame.controlValues#start reads{?} writes{?} runs{} wraps{} uses{}
 hook framesServer#start reads{} writes{} runs{frames.load} wraps{} uses{}
 hook homeServer#start reads{} writes{} runs{} wraps{} uses{home.codesFeed,home.feed}
-hook drawAheadServer#start reads{} writes{} runs{} wraps{} uses{pictures.drawAhead.loop}
 hook opsServer#close reads{} writes{} runs{ops.flushStore} wraps{} uses{ops.registry}
 hook opsServer#start reads{} writes{} runs{} wraps{} uses{ops.flusher,ops.observer,ops.registry,ops.store}
 hook partsServer#start reads{} writes{} runs{parts.catchUp} wraps{} uses{}

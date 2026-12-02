@@ -15,6 +15,7 @@ import {
   stageDataId,
   stageMark,
   stageOrder,
+  stagePath,
   stageReply,
   stageShownMark,
 } from "./reply";
@@ -72,6 +73,18 @@ export const stageDecider = resource({
         waits.delete(id);
         decider.tellWaits();
         wait.give(given.reply);
+      },
+
+      follow: (event: MouseEvent) => {
+        const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+        if (!link) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        const href = stagePath.safeParse(link.getAttribute("href"));
+        if (href.success) {
+          now.to?.postMessage({ easel: stageMark, kind: "go", href: href.data }, "*");
+        }
       },
 
       tellState: (value: unknown) => {
@@ -235,6 +248,7 @@ export const stageMount = operation({
     const live = await createScope(options).ready;
     decider.start(to, choices ?? {});
     page.defaultView?.addEventListener("message", decider.hear);
+    page.addEventListener("click", decider.follow, true);
     if (units.cell) {
       const held = live.controller(units.cell);
       held.watch(() => decider.tellState(held.get()));

@@ -1,10 +1,28 @@
 import { data, remoteData, rpc } from "@tinkered/core";
 import { z } from "zod";
 
-export const stageKey = z
+export const layoutKey = z
   .string()
   .max(80)
   .regex(/^[a-z0-9]+([.-][a-z0-9]+)*$/, "not a stage key: a-z, 0-9, and . or - between them");
+
+export const variantName = z
+  .string()
+  .max(40)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "not a variant: a-z, 0-9, and - between them");
+
+export const stageKey = z
+  .string()
+  .max(80)
+  .regex(
+    /^[a-z0-9]+([.-][a-z0-9]+)*(@[a-z0-9]+(-[a-z0-9]+)*)?$/,
+    "not a stage key: a-z, 0-9, and . or - between them, then @ and a variant",
+  );
+
+export const screenPath = z
+  .string()
+  .max(200)
+  .regex(/^\/(?!\/)/, "not a route pattern: it starts with one /");
 
 export const moduleName = z.string().regex(/^[0-9a-f]{64}$/, "not a stage module name");
 
@@ -32,6 +50,8 @@ export const stageMember = z.object({
   order,
   module: moduleName,
   replies: z.record(z.string(), z.array(z.unknown())),
+  path: screenPath.optional(),
+  variant: variantName.optional(),
 });
 
 export type StageMember = z.infer<typeof stageMember>;
