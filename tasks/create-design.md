@@ -100,7 +100,8 @@ drift in both directions at each live commit, and each new design of create pass
   decided each. The person wrote one sentence, and at most 1 in 5 items is "person".
 - GD8: `bun run ia --check` in `create-design` exits 0 and prints the levels. A route planted in a copy
   with no level gives 1 finding.
-- GD9: `bun run smoke:walk` goes from entry to projects to assets by clicks on stage frames only.
+- GD9: `bun run smoke:walk` goes from home (projects) to a project to assets by clicks on stage frames only.
+  The sign-in is a form, not a link, so the walk starts at home.
 - GD10: `bun run review --check` in `create-design` exits 0: each frame of the matrix was checked, 0
   errors, and the planted control fires. A planted overflow in a copy gives 1 finding.
 - GD7: `bun run understand --doop` prints each of the 364 frames with its fate, and exits 1 on a frame
@@ -186,20 +187,23 @@ stop): `src/map/`, `src/stage/`. For L5b (the person, 2026-12-02): `src/stage/`,
         errors, the control fired, 30 issues (11 fix, 19 look), 15 min on offload. `bun run smoke:review`.
   - [x] L5c3 · The issue groups as requests on easel-create, one canvas for each data set and viewport.
         Done 2026-12-02: 30 raises on 4 canvases `create review <data> <vp>`; `publish --verify` OK.
-  - [ ] L5c4 · A compare view on the stage: one state side by side in each data set and viewport. A stage
+  - [x] L5c4 · A compare view on the stage (done with L5b: Compare in the walk player): one state side by side in each data set and viewport. A stage
         UI change: 2 or 3 designs and a SPEC delta for the person, with L5b.
 - [x] L5a · IA from the code. Check: GD8.
       Done 2026-12-02, create-design 9ac6400: `bun run ia` (14 routes, 35 differences with `docs/ia.md`:
       doc-only 19, code-only 13, no-entry 1, rail 2); the canvas `create ia` on easel-create by level.
-- [ ] L5b · The walk on the stage. Check: GD9. The person picked B on 2026-12-02 ("Go with B · Walk
+- [x] L5b · The walk on the stage. Check: GD9. The person picked B on 2026-12-02 ("Go with B · Walk
       player"); `SPEC-stage-walk.md` is accepted. Ships:
-  - [ ] L5b1 · The chart `stage-walk` (and `stage-walk-pin-off-stage`, which breaks) and the SPEC decisions.
-  - [ ] L5b2 · easel: the frame posts `go`; a screen has a `path`; `stage put --variants`. Tests in
+  - [x] L5b1 · The chart `stage-walk` (and `stage-walk-pin-off-stage`, which breaks) and the SPEC decisions.
+        Done 2026-12-02, easel e40babd.
+  - [x] L5b2 · easel: the frame posts `go`; a screen has a `path`; `stage put --variants`. Tests in
         `tests/stage-*.test.ts` and `tests/browser/stage-frame.test.tsx`.
-  - [ ] L5b3 · easel: the walk player with a trail, Back, Compare and Request. `tests/browser/stage-walk.test.tsx`
-        reaches each rule of the chart.
-  - [ ] L5b4 · create-design: paths on the base screens, the variant names, `bun run smoke:walk` on a
+  - [x] L5b3 · easel: the walk player with a trail, Back, Compare and Request. `tests/browser/stage-walk.test.tsx`
+        reaches each rule of the chart. L5b2 and L5b3: easel de15e6c, build 592, live on both servers.
+  - [x] L5b4 · create-design: paths on the base screens, the variant names, `bun run smoke:walk` on a
         test easel. Then easel-create gets the variants.
+        Done 2026-12-02, create-design d56c481: 13 of 13 design tests on offload; `bun run walk` OK (home,
+        project, assets, Compare 6 variants, Back). The canvas `create walk` on easel-create: 204 frames.
 - [ ] L5 · The gate and the guide (after L5a to L5c). The checks are extensions: coverage in both
       directions, the look of create, the words of create and the parts (`ds`), on stage frames.
       The guide of create is made from the accepted model and these rules (X13), and it routes an ask

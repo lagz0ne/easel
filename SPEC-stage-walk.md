@@ -66,5 +66,6 @@ The compare toggle answers the second need in the same place. The person picked 
 
 - A click on the link "Tài nguyên" in the frame `lead.studio.shown` shows `lead.assets.shown` in the player.
 - A pick of `failed` in a waiting frame shows the frame of that state.
-- `bun run smoke:walk` in create-design goes from entry to projects to assets by clicks only.
+- `bun run smoke:walk` in create-design goes from home to a project to assets by clicks only. The sign-in
+  is a form, not a link, so the walk starts at home.
 - The compare of `lead.assets.shown` shows 6 frames: 3 data sets x 2 viewports, one variant each.

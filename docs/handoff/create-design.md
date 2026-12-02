@@ -59,16 +59,21 @@ https://easel-create.vibea.dev`), reads the 7 canvases, and decides the requests
   the issues on easel-create (30 raises on 4 canvases `create review <data> <vp>`). The person decides
   each one. Research: `~/work/tmp/2026-12-02-create-design-review-research/report.md`.
 - IA (L5a): `bun run ia` (create-design 9ac6400) needs a review run with nav facts (`--data base` is
-  enough). The canvas `create ia` on easel-create has 35 raises. L5b waits on the design pick in
-  `SPEC-stage-walk.md`.
+  enough). The canvas `create ia` on easel-create has 35 raises. The person picked B for L5b.
+- Walk (L5b, done 2026-12-02): easel e40babd (chart), de15e6c (player, build 592); create-design d56c481.
+  `bun run walk` (on offload `--host vibea`) puts projects, studio and assets in 6 variants on a test easel
+  and walks home, a project, assets, Compare and Back. `bun run smoke:walk` reads the last verdict. The
+  canvas `create walk` on easel-create has the same stage (204 frames): open Stage, then Walk on a frame.
+  Each case is its own screen with the state `shown`, so a pick in a create frame tells "off the stage":
+  the walk of create follows links only.
 - D4 (member `easel-observer` on create) at L4. `SPEC-extension.md` read at the STOP, before L5.
 
 ## Traps
 
 - Never change `~/dev/create`. `bun run copy` makes the copy under `~/work/tmp/2026-12-02-create-design-copy/`
   with `bun install --ignore-scripts`.
-- The `easel` in `~/.local/bin` is from 2026-11-26 and has no `stage`. The build 582 binary (with
-  `raise`) is in `~/work/tmp/2026-12-02-create-design-copy/bin/easel`.
+- The `easel` in `~/.local/bin` is from 2026-11-26 and has no `stage`. The build 592 binary (with
+  `raise`, `stage put --variants`) is in `~/work/tmp/2026-12-02-create-design-copy/bin/easel`.
 - A stage frame replays recorded replies by call name, in order. A call with no reply waits for ever, so the
   frame shows its loading state. The router entry is the search of the case path.
 - better-auth makes a new device code each run: the world pins it in the table `device_code`.
