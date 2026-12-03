@@ -55,7 +55,9 @@ real views of create, drift in both directions at each live commit, and a gate f
   and emulate only whats needed". `app/design/fake/`: RunPage of create, a client scope with only runsApi and
   runsBoard, and a fake server of the same contract capsules with implement from a named state. Tinker refuses a
   missing implement key; `notInState` answers the others with a clear failure. `bun run smoke:fake` (6 of 6).
-  Next: the states as easel frames, one stage screen per state.
+  Done after (create-design bfbf934): `CREATE_DESIGN_PARTS=studio` gives one stage screen for each state at 1440
+  and 390; `bun run smoke:parts` (9 of 9 on a test easel). On easel-create: canvas `create-studio-parts`. The frame
+  view runs `keepStorage` first, because the sandbox blocks localStorage.
 - P2b frame world (done 2026-12-03, create-design 9e4852d): the person wants the code of create synced into easel,
   with the scope and the arrangement under our control, as m: create/design-from-app does in
   `apps/app/tests/specimens`. `app/design/frame-world.tsx` runs all of create in one browser page: the real
