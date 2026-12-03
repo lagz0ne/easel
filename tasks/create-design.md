@@ -13,7 +13,7 @@ v4 (2026-12-02) adds six lessons of a publish harness that the person gave. Each
 in `SPEC-extension.md` (X13 to X21): a guide made from the model, typed intent, refused marks, a data
 mark on comments, acceptance by the person only, and one-sentence asks as the test.
 
-## v5 proposal (waits for the person)
+## v5 (accepted 2026-12-03, the person: "we can start rather simple, IA, …")
 
 The person on 2026-12-03: "for the easel to work for create at the current state. The mission should be
 changed slightly to delivered and awaiting to the next change requirement". The pivot, in the words of
@@ -67,15 +67,25 @@ or a mistake. Then the mission is delivered, and it waits for the next change re
 - C · An extension `drift` on the easel SDK (D2, from `tasks/no-texts.md`). Cost: large. The SDK is not
   built, and no lead holds no-texts. Back when the SDK exists.
 
-### Legs (v5)
+### Legs (v5), in the order of the person
 
-1. P1 · Move the pin to the head of create; understand, IA, walk and review at the new pin (C1).
-2. P2 · Drift: `bun run drift` and `easel stage diff` (C2). A stage CLI change, no UI change.
-3. P3 · Converge: the Doop conflicts as requests with the two options (C3).
-4. P4 · World: roles in the variant name (C4).
-5. P5 · Time: a time in the variant name, then a time control in the walk player (a stage UI change: 2 or
-   3 designs first) (C5).
-6. P6 · Delivered: handoff and report (C6).
+The person on 2026-12-03: "we can start rather simple, IA, and then help me to undersand the user expected
+behavior. On the otherside, we'll want to know the design system bottom up."
+
+1. P1 · IA at the current code. Move the pin to the head of create, then `bun run ia` at that pin. The
+   canvas `create ia` shows each route by level, with its rail, breadcrumb, entry points and roles (C1).
+   Done 2026-12-03, create-design 9630e4c: pin eada1bcb. `understand --check` OK (16 routes, 8 pieces, 150
+   cases); review base 256 frames, 0 errors; `bun run ia`: 16 routes, 36 differences with `docs/ia.md`;
+   `bun run ia -- --last` OK; canvas `create ia` rev 2 (22 frames, 2 new raises). The 7 area canvases are
+   at rev 2 too. Design tests 16 of 16 on offload.
+2. P2 · Expected behavior. For each screen and role: what the user can do, and what the user sees next,
+   from the operations, their exits and the links of the code. Each screen gets a short page of
+   "when you do X, you see Y", and each flow a walk on the stage.
+3. P3 · Design system, bottom up. From the code: the tokens (`src/style.css`, `packages/design`), then the
+   parts of `src/ui`, then the parts that compose them, then the screens, each with where it is used. The
+   Doop design system (95 frames) and `docs/design-system/` are the material to converge (C3).
+4. Later, in this order: drift (C2, pick B), converge with Doop (C3), world with roles (C4), time (C5),
+   delivered (C6).
 
 ## Mission
 

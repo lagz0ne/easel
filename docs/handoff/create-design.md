@@ -50,6 +50,9 @@ real views of create, drift in both directions at each live commit, and a gate f
 
 ## Waiting on the human
 
+- P1 (done 2026-12-03, create-design 9630e4c): the pin is create eada1bcb. After an edit of `app/`, run
+  `bun run copy` again: the review reads the copy, not the repo. `bun run ia -- --last` checks the IA proof
+  against the pin. P2 (expected behavior) waits for the pick of its format.
 - v5 (2026-12-03): the person asked for a pivot: the current code is the truth, drift is expected, Doop is
   material to converge (intended or a mistake), a world with roles and time, then delivered. The v5 top is
   in `tasks/create-design.md` ("v5 proposal"). Pick for drift: B (`easel stage diff` and the facts of the
