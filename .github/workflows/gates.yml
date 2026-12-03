@@ -40,7 +40,9 @@ jobs:
       - name: Keep the node of the image for tinker check (tinkered ADR 0190)
         run: |
           node --version
-          echo "TINKER_NODE=$(command -v node)" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/tinker-node"
+          ln -s "$(command -v node)" "$RUNNER_TEMP/tinker-node/node"
+          echo "TINKER_PATH=$RUNNER_TEMP/tinker-node" >> "$GITHUB_ENV"
       - name: Block node
         run: |
           mkdir -p "$RUNNER_TEMP/no-node"
@@ -62,8 +64,8 @@ jobs:
           tar -xzf "$dir/nats.tar.gz" -C "$dir" --strip-components=1
           "$dir/nats-server" --version
           echo "NATS_SERVER=$dir/nats-server" >> "$GITHUB_ENV"
-      - name: tinker check on node; the app and its tests stay on Bun
-        run: bun cmds/embed-client.ts && "$TINKER_NODE" node_modules/@tinkered/cli/dist/cli.mjs check
+      - name: tinker check on node (its tsc starts node); the tests run on bun --bun
+        run: PATH="$TINKER_PATH:$PATH" bun run check:plain
 
   style:
     runs-on: ubuntu-latest
