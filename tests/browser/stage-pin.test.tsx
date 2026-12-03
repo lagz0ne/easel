@@ -1,5 +1,7 @@
+import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { exits } from "@tinkered/cli/test";
 import { capsule, createScope, operation, rpc } from "@tinkered/core";
+import type { Scope } from "@tinkered/core";
 import { memory } from "@tinkered/core/testing";
 import { ScopeProvider } from "@tinkered/react";
 import { createRoot } from "react-dom/client";
@@ -7,28 +9,28 @@ import { expect, onTestFinished, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 import { z } from "zod";
 
+import { access } from "@/access";
+import { userApi } from "@/access/contract";
 import { frames } from "@/frames";
+import { frames as frameCells, pages } from "@/frames/contract";
+import { passApi, shareApi } from "@/frames/share";
+import { home as homeApp } from "@/home";
 import { queue } from "@/queue";
-import { requests } from "@/queue/cells";
+import { requests, serverClock } from "@/queue/cells";
 import type { Request } from "@/queue/cells";
 import { addInput } from "@/queue/contract";
+import { routeTree } from "@/routes";
 import { stage } from "@/stage";
 import { stageContracts, stageFrames, stagePages } from "@/stage/contract";
 import type { BoardFrame } from "@/stage/contract";
-import { StageLayer } from "@/stage/layer";
-import {
-  cancelStagePin,
-  placeStagePin,
-  StageGonePins,
-  StagePinBar,
-  StagePins,
-  stagePinDraft,
-  startStagePin,
-} from "@/stage/pins";
+import { cancelStagePin, placeStagePin, stagePinDraft, startStagePin } from "@/stage/pins";
+import { tabMeta } from "@/viewer/gate";
+
+import { frameOnPage } from "./frame-page";
 
 const canvas = "ia";
 
-const pinViews = { Over: StagePins, Under: StagePinBar, Gone: StageGonePins };
+const stagePage = "stage:First visit";
 
 const rowOf = (key: string, role: string, hash = 1): BoardFrame => ({
   canvas,
@@ -138,76 +140,179 @@ const notFound = operation({
   run: () => ({ kind: "gone" as const }),
 });
 
-async function shown() {
+const person = "lagz0ne";
+const startUrl = location.href;
+
+const me = operation({
+  label: "test.stagePinMe",
+  input: userApi["users.me"].input,
+  run: () => ({ kind: "me" as const, name: person, owner: true }),
+});
+
+const loginEnd = operation({
+  label: "test.stagePinLoginEnd",
+  input: userApi["login.end"].input,
+  run: () => ({ kind: "ended" as const }),
+});
+
+const open = operation({
+  label: "test.stagePinShareOpen",
+  input: shareApi["share.open"].input,
+  run: () => ({ kind: "open" as const, canvas, pass: "5".repeat(32) }),
+});
+
+const nameIt = operation({
+  label: "test.stagePinShareName",
+  input: passApi["share.name"].input,
+  run: (_, { input }) => ({ kind: "named" as const, name: input.name }),
+});
+
+const heads = operation({
+  label: "test.stagePinHeads",
+  input: stageContracts["stage.heads"].input,
+  run: () => ({ rev: 0, hashes: {} }),
+});
+
+const missing = operation({
+  label: "test.stagePinMissing",
+  input: stageContracts["stage.missing"].input,
+  run: () => ({ missing: [] }),
+});
+
+const apply = operation({
+  label: "test.stagePinApply",
+  input: stageContracts["stage.apply"].input,
+  run: () => ({ kind: "same" as const, rev: 0 }),
+});
+
+const seedCanvas = operation({
+  label: "test.stagePinSeedCanvas",
+  depends: { cells: frameCells.controller, list: pages.controller, clocks: serverClock.controller },
+  run: ({ cells, list, clocks }) => {
+    cells.set({
+      canvas,
+      id: "home1",
+      page: "page-1",
+      name: "Home",
+      x: 0,
+      y: 0,
+      w: 400,
+      h: 300,
+      version: 1,
+      status: "exploring",
+    });
+    list.set({ canvas, key: "page-1", name: "Page 1", order: 0, frames: 1 });
+    clocks.set({ canvas, now: 1_800_000_000_000 });
+  },
+});
+
+function address(key: string | null) {
+  const url = new URL(startUrl);
+  if (key !== null) url.searchParams.set("page", key);
+  history.replaceState(history.state, "", url);
+}
+
+async function tab(server: Scope.Handle) {
+  await page.viewport(1200, 800);
+
+  const scope = await createScope({
+    capsules: [
+      exits({ store: localStorage }),
+      memory.client({ peer: server, meta: tabMeta }),
+      access.user({ remote: memory.client }),
+      frames.board({ read: memory.client }),
+      frames.viewer({ remote: memory.client }),
+      frames.pass({ remote: memory.client }),
+      queue.viewer({ remote: memory.client }),
+      homeApp.board({ read: memory.client }),
+      stage.board({ read: memory.client }),
+      stage.api({ remote: memory.client }),
+    ],
+  }).ready;
+
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [`/c/${canvas}`] }),
+    context: { scope },
+  });
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+
+  onTestFinished(async () => {
+    root.unmount();
+    host.remove();
+    await scope.close();
+  });
+  root.render(
+    <ScopeProvider scope={scope}>
+      <RouterProvider router={router} />
+    </ScopeProvider>,
+  );
+
+  await expect.poll(() => shells(host).length).toBeGreaterThan(0);
+  return { scope, host };
+}
+
+const shells = (host: Element) => [
+  ...host.querySelectorAll<HTMLElement>('[aria-label="Frames"] [role="group"]'),
+];
+
+const shellOf = (host: Element, id: string) => shells(host).find((s) => s.dataset.id === id);
+
+const addressPage = () => new URLSearchParams(location.search).get("page");
+
+async function shown(at: string | null = stagePage) {
   world.adds.length = 0;
   world.plan.length = 0;
   world.keys.clear();
-  await page.viewport(1200, 800);
+  address(at);
 
   const server = await createScope({
     capsules: [
       exits({ store: localStorage }),
+      access.user({ implement: { "users.me": me, "login.end": loginEnd } }),
       frames.board({ serve: true }),
+      frames.viewer({ implement: { "share.open": open } }),
+      frames.pass({ implement: { "share.name": nameIt, "share.frame": frameOnPage } }),
+      homeApp.board({ serve: true }),
       stage.board({ serve: true }),
       stage.api({
         implement: {
           "stage.answer": notFound,
-          "stage.heads": operation({
-            label: "test.stagePinHeads",
-            input: stageContracts["stage.heads"].input,
-            run: () => ({ rev: 0, hashes: {} }),
-          }),
-          "stage.missing": operation({
-            label: "test.stagePinMissing",
-            input: stageContracts["stage.missing"].input,
-            run: () => ({ missing: [] }),
-          }),
-          "stage.apply": operation({
-            label: "test.stagePinApply",
-            input: stageContracts["stage.apply"].input,
-            run: () => ({ kind: "same" as const, rev: 0 }),
-          }),
+          "stage.heads": heads,
+          "stage.missing": missing,
+          "stage.apply": apply,
         },
       }),
       addOnly.viewer({ implement: { "request.add": add } }),
-      memory.server({ services: [frames.board, stage.board, stage.api, addOnly.viewer] }),
+      memory.server({
+        services: [
+          access.user,
+          frames.board,
+          frames.viewer,
+          frames.pass,
+          homeApp.board,
+          stage.board,
+          stage.api,
+          addOnly.viewer,
+        ],
+      }),
     ],
   }).ready;
+  server.run(seedCanvas);
   server.run(write, {
     input: { set: [rowOf("owner.home", "owner"), rowOf("lead.home", "lead")], drop: [] },
   });
-
-  const client = await createScope({
-    capsules: [
-      exits({ store: localStorage }),
-      memory.client({ peer: server }),
-      frames.board({ read: memory.client }),
-      stage.board({ read: memory.client }),
-      stage.api({ remote: memory.client }),
-      queue.viewer({ remote: memory.client }),
-    ],
-  }).ready;
-
-  const host = document.body.appendChild(document.createElement("div"));
-  const root = createRoot(host);
-  root.render(
-    <ScopeProvider scope={client}>
-      <StageLayer canvas={canvas} pins={pinViews} />
-    </ScopeProvider>,
-  );
   onTestFinished(async () => {
-    root.unmount();
-    host.remove();
-    await client.close();
+    history.replaceState(history.state, "", startUrl);
     await server.close();
   });
-  await expect.element(requestOn("owner")).toBeVisible();
-  return { server, client };
+
+  const t = await tab(server);
+  return { server, client: t.scope, host: t.host };
 }
 
-const requestOn = (role: string) =>
-  page.getByRole("button", { name: `Request on ${role} · shown` });
-
+const requestButton = () => page.getByRole("button", { name: "Request", exact: true });
 const pinArea = (key: string) => page.getByLabelText(`Place a pin on ${key}`);
 const text = () => page.getByRole("textbox", { name: "Request text" });
 const send = () => page.getByRole("button", { name: "Send" });
@@ -215,31 +320,37 @@ const cancel = () => page.getByRole("button", { name: "Cancel" });
 const pinNumber = (n: number) => page.getByText(`#${n}`, { exact: true });
 
 async function pinOnOwner() {
-  await requestOn("owner").click();
-  await expect.element(requestOn("owner")).toHaveAttribute("aria-pressed", "true");
+  await requestButton().click();
+  await expect.element(requestButton()).toHaveAttribute("aria-pressed", "true");
+  await expect.element(pinArea("owner.home")).toBeVisible();
   await pinArea("owner.home").click({ position: { x: 40, y: 40 } });
   await expect.element(text()).toBeVisible();
 }
 
-test("Request, a click on a stage frame, a text and Send add a request on the stage key at the place of the click, and pin #1 shows there (SR1, stage-pin)", async () => {
+test("on a stage page of the canvas, Request in the dock, a click on a stage frame, a text and Send add a request on the stage key at the place of the click, and pin #1 shows there (SR1, decision 33, stage-pin)", async () => {
   await shown();
   await pinOnOwner();
+  const area = pinArea("owner.home").element().getBoundingClientRect();
   await text().fill("Move the title up.");
   await send().click();
 
   await expect.element(pinNumber(1)).toBeVisible();
   expect(text().elements()).toHaveLength(0);
   expect(world.adds).toHaveLength(1);
-  expect(world.adds[0]).toMatchObject({
+  const sent = world.adds[0];
+  if (!sent) throw new Error("no add");
+
+  expect(sent).toMatchObject({
     canvas,
     frameId: null,
     version: null,
     stage: "owner.home",
-    x: 100,
-    y: 100,
     text: "Move the title up.",
   });
-  expect(requestOn("owner").element()).toHaveAttribute("aria-pressed", "false");
+  expect(Math.abs(sent.x - (40 / area.width) * 1000)).toBeLessThan(3);
+  expect(Math.abs(sent.y - (40 / area.height) * 800)).toBeLessThan(3);
+  await expect.element(requestButton()).toHaveAttribute("aria-pressed", "false");
+  expect(pinArea("owner.home").elements()).toHaveLength(0);
 });
 
 test("a stage write that changes the member keeps the pin at its place, and a write that drops the key shows the request as frame gone (SR2, APinKeepsItsPlace, APinOnAGoneKeyShowsGone)", async () => {
@@ -295,9 +406,9 @@ test("while the save is not known, a new pin, a new Request and Cancel change no
   const held = client.resolve(stagePinDraft);
 
   const place = { canvas, stageKey: "lead.home", x: 1, y: 1 };
-  expect(await client.run(placeStagePin, { input: place })).toEqual({ kind: "held" });
-  expect(await client.run(startStagePin, { input: "lead.home" })).toEqual({ kind: "held" });
-  expect(await client.run(cancelStagePin)).toEqual({ kind: "held" });
+  expect(client.run(placeStagePin, { input: place })).toEqual({ kind: "held" });
+  expect(client.run(startStagePin, { input: "lead.home" })).toEqual({ kind: "held" });
+  expect(client.run(cancelStagePin)).toEqual({ kind: "held" });
   expect(client.resolve(stagePinDraft)).toEqual(held);
 
   world.plan.push("gone");
@@ -305,5 +416,20 @@ test("while the save is not known, a new pin, a new Request and Cancel change no
   await expect.element(cancel()).toBeVisible();
   await cancel().click();
   expect(text().elements()).toHaveLength(0);
-  expect(requestOn("owner").element()).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a request on a stage frame is not a pin of a canvas page; the Requests panel names its stage frame, and a pick turns to its stage page and marks the frame (decision 33)", async () => {
+  const { server, host } = await shown("page-1");
+  server.run(seedRequest, { input: requestOf(1, "lead.home", 250, 400) });
+  await expect.poll(() => shellOf(host, "home1")).toBeTruthy();
+
+  await page.getByRole("button", { name: "Requests", exact: true }).click();
+  const row = page.getByRole("button", { name: /#1/ });
+  await expect.element(row.getByText("On the stage frame lead.home")).toBeVisible();
+  expect(page.getByRole("button", { name: "Request #1" }).elements()).toHaveLength(0);
+
+  await row.click();
+  await expect.poll(addressPage).toBe(stagePage);
+  await expect.poll(() => shellOf(host, "lead.home")?.hasAttribute("data-found")).toBe(true);
+  await expect.element(pinNumber(1)).toBeVisible();
 });

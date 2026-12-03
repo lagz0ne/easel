@@ -159,7 +159,8 @@ export const aimFromLink = resource({
     const here = (list.get() ?? []).some((f) => f.id === r.frameId);
     queueMicrotask(() => {
       aimed.set(key);
-      void showRequest.run({ input: { canvas, shown: page, here, r, gone: null } });
+      const input = { canvas, shown: page, here, r, gone: null, stageFrame: null };
+      void showRequest.run({ input });
     });
     return true;
   },

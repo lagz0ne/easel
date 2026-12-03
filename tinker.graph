@@ -1225,7 +1225,7 @@ stage.frameScope exits{value} faults{} reads{} writes{} calls{stage.frameReplies
 stage.frameWatched exits{value} faults{} reads{} writes{} calls{} uses{} tree{fn(??)} own{0} depth{1} reach{0} weight{0}
 stage.framesOfLayout exits{value} faults{} reads{} writes{} calls{} uses{} tree{.flatMap(.flatMap)} own{0} depth{2} reach{0} weight{0}
 stage.heads.do exits{value} faults{} reads{} writes{} calls{stage.rev,stage.stored} uses{?} tree{.transaction(stage.rev stage.stored .map)} own{0} depth{2} reach{2} weight{2}
-stage.heard exits{go,state,waits} faults{} reads{stage.talk.get} writes{stage.marked.set,stage.talk.set} calls{} uses{} tree{?? switch(case case(.find(&&)) case)} own{2} depth{2} reach{0} weight{2}
+stage.heard exits{go,state,waits} faults{?} reads{stage.talk.get} writes{stage.marked.set,stage.talk.set} calls{?} uses{viewer.stage} tree{?? switch(case case(.find(&&) if) case)} own{4} depth{2} reach{0} weight{4}
 stage.heldWalk exits{value} faults{} reads{stage.pinDraft.get} writes{} calls{} uses{} tree{&& ||} own{2} depth{0} reach{0} weight{2}
 stage.keyFindings exits{value} faults{} reads{} writes{} calls{} uses{} tree{.filter .map for(??) .filter .map} own{1} depth{1} reach{0} weight{1}
 stage.knownModules exits{value} faults{} reads{} writes{} calls{} uses{} tree{.filter} own{0} depth{1} reach{0} weight{0}
@@ -1256,10 +1256,9 @@ stage.refusalOf exits{badModule,changed,keyGone,noCanvas,noModule,value} faults{
 stage.restore exits{value} faults{} reads{} writes{stage.frames.set,stage.pages.set} calls{stage.pagesOf} uses{?} tree{for stage.pagesOf for} own{2} depth{1} reach{1} weight{2}
 stage.rev exits{value} faults{} reads{} writes{} calls{} uses{} tree{??} own{0} depth{0} reach{0} weight{0}
 stage.run exits{findings,ready} faults{} reads{} writes{} calls{stage.answersOf,stage.bundleScreens,stage.membersOf,stage.plan} uses{} tree{stage.plan if stage.bundleScreens if stage.answersOf if .flatMap(?:) stage.membersOf} own{5} depth{5} reach{43} weight{264}
-stage.saw exits{value} faults{} reads{stage.kept.get,stage.near.get} writes{stage.kept.set,stage.near.set} calls{stage.askAnswer} uses{} tree{for(if else) .filter .map .filter .filter .map(stage.askAnswer)} own{4} depth{3} reach{1} weight{14}
 stage.screenExamples exits{value} faults{} reads{} writes{} calls{map.walkReplies} uses{} tree{map.walkReplies .flatMap(?:)} own{2} depth{2} reach{1} weight{2}
 stage.sendPin exits{added,notReady,notSent,unknown} faults{?} reads{stage.pinDraft.get} writes{stage.pinDraft.set} calls{?,stage.sentPin} uses{} tree{|| if ? .catch if stage.sentPin} own{3} depth{1} reach{1} weight{5}
-stage.sentPin exits{added,notSent} faults{} reads{} writes{stage.pinDraft.set,stage.pinFor.set} calls{} uses{} tree{if ?:} own{2} depth{1} reach{0} weight{2}
+stage.sentPin exits{added,notSent} faults{} reads{} writes{stage.pinDraft.set,stage.pinFor.set,viewer.requestMode.set} calls{} uses{} tree{if ?:} own{2} depth{1} reach{0} weight{2}
 stage.sha256Of exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 stage.startPin exits{held,started} faults{} reads{stage.pinDraft.get,stage.pinFor.get} writes{stage.pinFor.set} calls{} uses{} tree{if ?:} own{2} depth{1} reach{0} weight{2}
 stage.startWalk exits{started} faults{} reads{stage.talk.get} writes{stage.pinFor.set,stage.talk.set,stage.walk.set} calls{stage.askAnswer,stage.withoutWalkTalk} uses{} tree{stage.withoutWalkTalk stage.askAnswer} own{0} depth{2} reach{2} weight{5}
@@ -1393,6 +1392,7 @@ viewer.popPlace exits{value} faults{} reads{} writes{} calls{} uses{} tree{fn(&&
 viewer.pressFind exits{value} faults{} reads{viewer.findOpen.get} writes{viewer.controlsFor.set,viewer.openMenu.set} calls{viewer.closeCard,viewer.toggleFind} uses{viewer.screenSize} tree{if(viewer.toggleFind) if(viewer.closeCard) viewer.toggleFind} own{2} depth{1} reach{3} weight{4}
 viewer.proofOf exits{value} faults{} reads{} writes{} calls{viewer.askProof,viewer.resultProof} uses{} tree{??(viewer.resultProof viewer.askProof)} own{0} depth{1} reach{2} weight{8}
 viewer.questionStep exits{value} faults{} reads{} writes{} calls{} uses{} tree{&& ?: ?:} own{3} depth{1} reach{0} weight{3}
+viewer.rankNames exits{value} faults{} reads{} writes{} calls{} uses{} tree{if .map .filter .filter .map} own{1} depth{1} reach{0} weight{1}
 viewer.readBase64 exits{value} faults{} reads{} writes{} calls{} uses{} tree{for} own{1} depth{1} reach{0} weight{1}
 viewer.readyToAct exits{value} faults{} reads{} writes{viewer.acting.set} calls{viewer.actingOn,viewer.nameHere,viewer.nameToGive} uses{} tree{viewer.actingOn && && if(?:) viewer.nameToGive &&(viewer.nameHere) if} own{7} depth{2} reach{4} weight{10}
 viewer.readyToSend exits{value} faults{} reads{viewer.draft.get} writes{viewer.draft.set} calls{viewer.stepBeforeSend} uses{} tree{|| if viewer.stepBeforeSend ?:} own{3} depth{2} reach{3} weight{8}
@@ -1413,7 +1413,7 @@ viewer.showFault exits{value} faults{} reads{} writes{viewer.draft.set} calls{} 
 viewer.showFrameOf exits{found,gone} faults{?,decode,encode,failed,invalid,link,missing,refused} reads{} writes{} calls{?,frames.pass/share.frame,viewer.turnTo} uses{viewer.stage} tree{frames.pass/share.frame switch(case(?: viewer.turnTo) case)} own{3} depth{2} reach{2} weight{4}
 viewer.showGateAnswer exits{value} faults{} reads{} writes{viewer.gates.set,viewer.passes.set} calls{viewer.saysChanged} uses{} tree{switch(case case case(viewer.saysChanged) case)} own{1} depth{1} reach{1} weight{3}
 viewer.showRefusal exits{value} faults{} reads{viewer.gates.of,viewer.shownLink.get} writes{viewer.gates.delete,viewer.gates.set,viewer.passes.delete} calls{viewer.openLink} uses{} tree{if if(&&) if if if viewer.openLink} own{6} depth{3} reach{7} weight{29}
-viewer.showRequest exits{value} faults{?} reads{} writes{} calls{?,viewer.showFrameOf,viewer.turnTo} uses{viewer.stage} tree{if(?? viewer.turnTo) if if(viewer.showFrameOf) viewer.turnTo} own{3} depth{3} reach{3} weight{10}
+viewer.showRequest exits{value} faults{?} reads{} writes{} calls{?,viewer.showFrameOf,viewer.turnTo} uses{viewer.stage} tree{if(viewer.turnTo) if(?? viewer.turnTo) if if(viewer.showFrameOf) viewer.turnTo} own{4} depth{3} reach{3} weight{11}
 viewer.shownState exits{value} faults{} reads{} writes{} calls{queue.stateOf} uses{} tree{queue.stateOf && if && ?:} own{4} depth{2} reach{1} weight{12}
 viewer.sofarStep exits{value} faults{} reads{} writes{} calls{viewer.headStep,viewer.questionStep,viewer.triesStep} uses{} tree{viewer.headStep viewer.triesStep viewer.questionStep} own{0} depth{1} reach{3} weight{12}
 viewer.stacksOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{.flatMap(?: && ?:)} own{5} depth{2} reach{0} weight{5}
@@ -1427,7 +1427,7 @@ viewer.stepWords exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(?
 viewer.switchValue exits{value} faults{} reads{} writes{} calls{} uses{} tree{&& if && if} own{4} depth{1} reach{0} weight{4}
 viewer.tabMeta exits{value} faults{} reads{viewer.passes.of,viewer.shownLink.get} writes{} calls{issues.whoMeta} uses{} tree{issues.whoMeta ?:} own{1} depth{1} reach{1} weight{2}
 viewer.tagNames exits{value} faults{} reads{} writes{} calls{} uses{} tree{?? .flatMap(??)} own{0} depth{1} reach{0} weight{0}
-viewer.takeFind exits{value} faults{?} reads{} writes{} calls{?,viewer.closeFind,viewer.showFrameOf} uses{viewer.stage} tree{viewer.closeFind &&(.some) if viewer.showFrameOf} own{2} depth{2} reach{4} weight{6}
+viewer.takeFind exits{value} faults{?} reads{} writes{} calls{?,viewer.closeFind,viewer.showFrameOf,viewer.turnTo} uses{viewer.stage} tree{viewer.closeFind && ||(.some) if if(viewer.turnTo) viewer.showFrameOf} own{4} depth{2} reach{4} weight{8}
 viewer.teamTranslated exits{value} faults{} reads{} writes{} calls{} uses{} tree{?? .some} own{0} depth{1} reach{0} weight{0}
 viewer.textboxOpen exits{value} faults{} reads{viewer.draft.get} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 viewer.threads exits{value} faults{} reads{} writes{} calls{} uses{} tree{.toSorted(||) for(??)} own{2} depth{1} reach{0} weight{2}
@@ -1484,20 +1484,22 @@ view src/issues/board.tsx#Card reads{} runs{?}
 view src/issues/board.tsx#IssuesHome reads{issues.me.get} runs{?,issues.signIn}
 view src/issues/board.tsx#Thread reads{?} runs{?}
 view src/routes.tsx#SignedInCanvas reads{?} runs{}
+view src/stage/canvas-frames.tsx#StageAsks reads{stage.talk.get,stage.walk.get,viewer.requestMode.get} runs{}
 view src/stage/canvas-frames.tsx#StageFrames reads{?} runs{}
 view src/stage/canvas-frames.tsx#StageLiveDoc reads{?} runs{}
-view src/stage/canvas-frames.tsx#StageShell reads{viewer.liveSet.get,viewer.painted.get} runs{}
+view src/stage/canvas-frames.tsx#StageOver reads{stage.walk.get} runs{}
+view src/stage/canvas-frames.tsx#StagePageFrames reads{?} runs{}
+view src/stage/canvas-frames.tsx#StageShell reads{stage.marked.get,stage.talk.get,viewer.liveSet.get,viewer.painted.get} runs{}
 view src/stage/layer.tsx#StageDecision reads{} runs{stage.back}
-view src/stage/layer.tsx#StageFrame reads{?,stage.kept.get,stage.marked.get,stage.talk.get} runs{}
-view src/stage/layer.tsx#StageLayer reads{stage.walk.get} runs{}
-view src/stage/layer.tsx#StageMap reads{?,stage.openPage.get} runs{}
-view src/stage/layer.tsx#StagePage reads{?} runs{}
 view src/stage/layer.tsx#WaitPicks reads{} runs{stage.pick}
+view src/stage/pins.tsx#GonePins reads{stage.frames.where} runs{}
 view src/stage/pins.tsx#PinBox reads{} runs{stage.cancelPin,stage.sendPin,stage.typePin}
-view src/stage/pins.tsx#StageGonePins reads{queue.requests.where,stage.frames.where} runs{}
-view src/stage/pins.tsx#StagePinBar reads{stage.pinDraft.get,stage.pinFor.get} runs{stage.startPin}
+view src/stage/pins.tsx#StageGonePins reads{queue.requests.where} runs{}
+view src/stage/pins.tsx#StagePinBar reads{stage.pinFor.get} runs{stage.startPin}
+view src/stage/pins.tsx#StagePinDraft reads{stage.pinDraft.get} runs{}
 view src/stage/pins.tsx#StagePins reads{queue.requests.where,stage.pinDraft.get,stage.pinFor.get} runs{stage.placePin}
-view src/stage/switch.tsx#LayerSwitch reads{?} runs{}
+view src/stage/staged.tsx#OldStageLink reads{?} runs{}
+view src/stage/staged.tsx#StagedRows reads{?} runs{}
 view src/stage/walk.tsx#CompareCell reads{?} runs{}
 view src/stage/walk.tsx#StageWalkPlayer reads{stage.frames.where,stage.walk.get} runs{stage.walkEscape}
 view src/stage/walk.tsx#WalkActs reads{stage.pinDraft.get} runs{stage.walkBack,stage.walkClose,stage.walkCompare}
@@ -1521,7 +1523,7 @@ view src/viewer/canvas.tsx#NewVersion reads{?,viewer.acting.get,viewer.draft.get
 view src/viewer/canvas.tsx#OpenedOne reads{?} runs{}
 view src/viewer/canvas.tsx#PaneFrame reads{?} runs{}
 view src/viewer/canvas.tsx#PlacedRows reads{viewer.shownControls.get} runs{}
-view src/viewer/canvas.tsx#RequestList reads{?} runs{viewer.openRequest,viewer.showRequest}
+view src/viewer/canvas.tsx#RequestPanel reads{?} runs{viewer.openRequest,viewer.showRequest}
 view src/viewer/canvas.tsx#SectionNames reads{?,frames.sections.where} runs{}
 view src/viewer/canvas.tsx#SelectField reads{} runs{viewer.runControl}
 view src/viewer/canvas.tsx#Shell reads{kit.kit.of,viewer.holding.get,viewer.liveSet.get,viewer.painted.get} runs{}
@@ -1714,5 +1716,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{247} lines{58531}
+outside tests files{246} lines{58578}
 outside vendor files{26} lines{3747}

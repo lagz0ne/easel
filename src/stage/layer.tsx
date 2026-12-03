@@ -1,32 +1,21 @@
 import { data, operation, resource, tag } from "@tinkered/core";
-import { useController, useData, useResource, useRun } from "@tinkered/react";
-import { memo } from "react";
-import type { ComponentType, CSSProperties } from "react";
+import { useRun } from "@tinkered/react";
 import { z } from "zod";
 
-import { showMargin } from "@/viewer/settings";
+import { stage as viewerStage } from "@/viewer/stage";
 
 import { layoutKey, stageModulePath } from "./contract";
 import type { BoardFrame } from "./contract";
 import { stage } from "./index";
-import { layerCanvas, stagePageList } from "./pages";
+import { layerCanvas } from "./pages";
 import { stageAnswer, stageDataId, stageMark, stagePost } from "./reply";
 import type { StageAnswer, StagePost, StageWait } from "./reply";
-import { stageWalk } from "./walking";
 
 import "./layer.css";
-
-export const stageLiveCap = 24;
 
 export const stageSandbox = "allow-scripts allow-forms";
 
 export const stageFormPolicy = "form-action 'none'";
-
-export const stageOpenPage = data<string | null>({ label: "stage.openPage", initial: null });
-
-export const stageNear = data<readonly string[]>({ label: "stage.near", initial: [] });
-
-export const stageKept = data<readonly string[]>({ label: "stage.kept", initial: [] });
 
 export const stageAnswers = data<Readonly<Record<string, StageAnswer>>>({
   label: "stage.answers",
@@ -117,69 +106,6 @@ export const askAnswer = operation({
   },
 });
 
-export const stageSaw = operation({
-  label: "stage.saw",
-  input: z.array(z.object({ row: z.custom<BoardFrame>(), near: z.boolean() })),
-  depends: { seen: stageNear.controller, kept: stageKept.controller, askAnswer },
-  run: ({ seen, kept, askAnswer }, { input }) => {
-    const now = new Set(seen.get());
-    for (const { row, near } of input) {
-      if (near) {
-        now.add(row.key);
-      } else {
-        now.delete(row.key);
-      }
-    }
-    seen.set([...now]);
-
-    const asks = input.filter((one) => one.near);
-    const fresh = asks.map(({ row }) => row.key);
-    const stillNear = [...now].filter((key) => !fresh.includes(key));
-    const older = kept.get().filter((key) => !now.has(key));
-    kept.set([...fresh, ...stillNear, ...older].slice(0, Math.max(stageLiveCap, now.size)));
-    return Promise.all(asks.map(({ row }) => askAnswer.run({ input: row })));
-  },
-});
-
-export const stageSight = resource({
-  label: "stage.watcher",
-  target: "scope",
-  depends: { seen: stageNear.controller, stageSaw, showMargin },
-  factory: ({ seen, stageSaw, showMargin }, ctx) => {
-    const rows = new WeakMap<Element, BoardFrame>();
-    const watchers = new Map<string, (element: HTMLElement | null) => (() => void) | undefined>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const input = entries.flatMap((entry) => {
-          const row = rows.get(entry.target);
-          return row ? [{ row, near: entry.isIntersecting }] : [];
-        });
-        void stageSaw.run({ input });
-      },
-      { root: document, rootMargin: `${showMargin * 100}% 0px` },
-    );
-    ctx.defer(() => observer.disconnect());
-
-    return (row: BoardFrame) => {
-      const at = `${row.key}\u0000${row.hash}`;
-      if (!watchers.has(at)) {
-        watchers.set(at, (element: HTMLElement | null) => {
-          if (!element) return undefined;
-
-          rows.set(element, row);
-          observer.observe(element);
-          return () => {
-            observer.unobserve(element);
-            watchers.delete(at);
-            seen.set(seen.get().filter((key) => key !== row.key));
-          };
-        });
-      }
-      return watchers.get(at);
-    };
-  },
-});
-
 export type FrameTalk = { waits: StageWait[]; states: string[]; run: number };
 
 type Listen = (post: StagePost) => void;
@@ -196,8 +122,8 @@ export const stageMarked = data<Marked | null>({ label: "stage.marked", initial:
 export const stageHeard = operation({
   label: "stage.heard",
   input: z.object({ row: z.custom<BoardFrame>(), post: stagePost }),
-  depends: { talk: stageTalk.controller, marked: stageMarked.controller },
-  run: ({ talk, marked }, { input: { row, post } }) => {
+  depends: { talk: stageTalk.controller, marked: stageMarked.controller, at: viewerStage },
+  run: ({ talk, marked, at }, { input: { row, post } }) => {
     const was = talk.get()[row.key] ?? { waits: [], states: [], run: 0 };
     switch (post.kind) {
       case "waits":
@@ -206,14 +132,13 @@ export const stageHeard = operation({
       case "state":
         talk.set({ ...talk.get(), [row.key]: { ...was, states: [...was.states, post.state] } });
         marked.set({ screen: row.screen, role: row.role, state: post.state });
-        [...document.querySelectorAll<HTMLElement>(".e-stage-frame")]
-          .find(
-            (one) =>
-              one.dataset.screen === row.screen &&
-              one.dataset.role === row.role &&
-              one.dataset.state === post.state,
-          )
-          ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        const target = [...document.querySelectorAll<HTMLElement>(".e-shell[data-locked]")].find(
+          (one) =>
+            one.dataset.screen === row.screen &&
+            one.dataset.role === row.role &&
+            one.dataset.state === post.state,
+        )?.dataset.id;
+        if (target !== undefined) at.showFrame(target);
         return { kind: "state" } as const;
       case "go":
         return { kind: "go" } as const;
@@ -309,7 +234,7 @@ export function WaitPicks({ id, waits }: { id: string; waits: readonly StageWait
   );
 }
 
-function StageDecision({ row, talk }: { row: BoardFrame; talk: FrameTalk }) {
+export function StageDecision({ row, talk }: { row: BoardFrame; talk: FrameTalk }) {
   const back = useRun(stageBack);
   if (talk.waits.length === 0 && talk.states.length === 0) return null;
 
@@ -321,164 +246,5 @@ function StageDecision({ row, talk }: { row: BoardFrame; talk: FrameTalk }) {
         Back
       </button>
     </div>
-  );
-}
-
-export type StagePinViews = {
-  Over: ComponentType<{ row: BoardFrame }>;
-  Under: ComponentType<{ row: BoardFrame }>;
-  Gone: ComponentType<{ canvas: string }>;
-};
-
-function NoFramePin() {
-  return <></>;
-}
-
-function NoGonePins() {
-  return <></>;
-}
-
-const noPinViews: StagePinViews = { Over: NoFramePin, Under: NoFramePin, Gone: NoGonePins };
-
-export type StageWalkViews = {
-  Mark: ComponentType<{ row: BoardFrame }>;
-  Player: ComponentType<{ canvas: string; pins: StagePinViews }>;
-};
-
-function NoWalkPlayer() {
-  return <></>;
-}
-
-const noWalkViews: StageWalkViews = { Mark: NoFramePin, Player: NoWalkPlayer };
-
-const StageFrame = memo(function StageFrame({
-  row,
-  pins,
-  walk,
-}: {
-  row: BoardFrame;
-  pins: StagePinViews;
-  walk: StageWalkViews;
-}) {
-  const watch = useResource(stageSight);
-  const live = useData(stageKept, (keys) => keys.includes(row.key));
-  const ears = useResource(stageEars);
-  const talk = useData(stageTalk, (all) => all[row.key]);
-  const marked = useData(
-    stageMarked,
-    (one) => one?.screen === row.screen && one.role === row.role && one.state === row.state,
-  );
-  const doc = useData(stageFrameDoc({ module: row.module, hash: row.hash }));
-  const size: CSSProperties & Record<"--w" | "--h", number> = {
-    "--w": row.width,
-    "--h": row.height,
-  };
-  const name = `${row.screen} ${row.state} as ${row.role}`;
-
-  return (
-    <figure
-      className="e-stage-frame"
-      ref={watch(row)}
-      data-key={row.key}
-      data-screen={row.screen}
-      data-role={row.role}
-      data-state={row.state}
-      data-marked={marked ? "" : undefined}
-      style={size}
-    >
-      <figcaption>
-        {row.role} · {row.state} <walk.Mark row={row} />
-      </figcaption>
-      <div className="e-stage-box">
-        {live && doc ? (
-          <iframe
-            key={`${row.key}:${row.hash}:${talk?.run ?? 0}`}
-            ref={ears.hold(row)}
-            title={name}
-            sandbox={stageSandbox}
-            data-key={row.key}
-            srcDoc={doc}
-          />
-        ) : (
-          <p className="e-stage-card">{name}</p>
-        )}
-        <pins.Over row={row} />
-      </div>
-      <pins.Under row={row} />
-      {talk ? <StageDecision row={row} talk={talk} /> : null}
-    </figure>
-  );
-});
-
-type PageProps = { canvas: string; page: string; pins: StagePinViews; walk: StageWalkViews };
-
-function StagePage({ canvas, page, pins, walk }: PageProps) {
-  const sections = useData(stageSections({ canvas, page }));
-  return (
-    <div className="e-stage-page">
-      {sections.map((section) => (
-        <section key={section.name} className="e-stage-section" aria-label={section.name}>
-          <h2>{section.name}</h2>
-          <div className="e-stage-row">
-            {section.frames.map((row) => (
-              <StageFrame key={row.key} row={row} pins={pins} walk={walk} />
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
-}
-
-export function StageLayer({
-  canvas,
-  pins = noPinViews,
-  walk = noWalkViews,
-}: {
-  canvas: string;
-  pins?: StagePinViews;
-  walk?: StageWalkViews;
-}) {
-  const walking = useData(stageWalk, (one) => one !== null);
-  if (walking) return <walk.Player canvas={canvas} pins={pins} />;
-
-  return <StageMap canvas={canvas} pins={pins} walk={walk} />;
-}
-
-function StageMap({
-  canvas,
-  pins,
-  walk,
-}: {
-  canvas: string;
-  pins: StagePinViews;
-  walk: StageWalkViews;
-}) {
-  const pages = useData(stagePageList({ canvas }));
-  const picked = useData(stageOpenPage);
-  const pick = useController(stageOpenPage);
-  const open = pages.find((one) => one.page === picked)?.page ?? pages[0]?.page ?? null;
-
-  return (
-    <main className="e-stage">
-      <nav className="e-stage-pages" aria-label="Stage pages">
-        {pages.map((one) => (
-          <button
-            key={one.page}
-            type="button"
-            aria-current={one.page === open ? "page" : undefined}
-            onClick={() => pick.set(one.page)}
-          >
-            {one.page} <span>{one.frames}</span>
-          </button>
-        ))}
-      </nav>
-      <pins.Gone canvas={canvas} />
-      {open === null ? (
-        <p role="status">This canvas has no stage. Run easel stage put {canvas}.</p>
-      ) : (
-        <StagePage canvas={canvas} page={open} pins={pins} walk={walk} />
-      )}
-    </main>
   );
 }

@@ -7,6 +7,7 @@ import {
 import type { Scope } from "@tinkered/core";
 import { useData } from "@tinkered/react";
 import { lazy, Suspense } from "react";
+import type { ReactNode } from "react";
 import { z } from "zod";
 
 import { baseVersion } from "~/components/health";
@@ -15,10 +16,9 @@ import { HomePage, OpenPage } from "@/home/home";
 import { readHome, readSignInLink } from "@/home/signin";
 import { Board, IssuesHome, Thread } from "@/issues/board";
 import { stagePagesShown } from "@/stage/pages";
-import { LayerSwitch } from "@/stage/switch";
-import type { StageLayerName } from "@/stage/switch";
 import { TodoList } from "@/todo/todo-list";
 import { Canvas } from "@/viewer/canvas";
+import type { Staged } from "@/viewer/find";
 import { openPage } from "@/viewer/gate";
 import { stagePagePrefix } from "@/viewer/pages";
 import { Opening, Viewer } from "@/viewer/viewer";
@@ -47,41 +47,63 @@ const open = createRoute({
   component: () => <OpenPage link={open.useLoaderData()} />,
 });
 
-const LazyStageView = lazy(() => import("@/stage/stage-view"));
-
 const LazyStageFrames = lazy(() => import("@/stage/canvas-frames"));
+
+const LazyStageOver = lazy(() =>
+  import("@/stage/canvas-frames").then((parts) => ({ default: parts.StageOver })),
+);
+
+const LazyStaged = lazy(() =>
+  import("@/stage/staged").then((parts) => ({ default: parts.StagedRows })),
+);
+
+const LazyOldLink = lazy(() =>
+  import("@/stage/staged").then((parts) => ({ default: parts.OldStageLink })),
+);
+
+type StagedProps = { canvas: string; children: (staged: Staged) => ReactNode };
+
+function StagedRows({ canvas, children }: StagedProps) {
+  return (
+    <Suspense fallback={null}>
+      <LazyStaged canvas={canvas}>{children}</LazyStaged>
+    </Suspense>
+  );
+}
 
 type SignedInProps = {
   canvas: string;
   me: { name: string; owner: boolean };
   aim: string;
-  layer: StageLayerName;
+  oldLayer: boolean;
 };
 
-function SignedInCanvas({ canvas, me, aim, layer }: SignedInProps) {
+function SignedInCanvas({ canvas, me, aim, oldLayer }: SignedInProps) {
   const staged = useData(stagePagesShown({ canvas }));
   const keys = JSON.stringify({
     loaded: staged.loaded,
     keys: staged.pages.map((p) => stagePagePrefix + p.page),
   });
+  const first = staged.pages[0]?.page;
+  if (oldLayer && !staged.loaded) return <Opening />;
 
+  const parts = {
+    keys,
+    pages: staged.pages,
+    Frames: LazyStageFrames,
+    Over: LazyStageOver,
+    Staged: StagedRows,
+  };
+  const view = <Canvas canvas={canvas} opening={<Opening />} me={me} aim={aim} stage={parts} />;
+  if (!oldLayer) return view;
+
+  const firstKey = first === undefined ? "" : stagePagePrefix + first;
   return (
-    <>
-      {layer === "stage" ? (
-        <Suspense fallback={null}>
-          <LazyStageView canvas={canvas} />
-        </Suspense>
-      ) : (
-        <Canvas
-          canvas={canvas}
-          opening={<Opening />}
-          me={me}
-          aim={aim}
-          stage={{ keys, pages: staged.pages, Frames: LazyStageFrames }}
-        />
-      )}
-      <LayerSwitch canvas={canvas} layer={layer} />
-    </>
+    <Suspense fallback={<Opening />}>
+      <LazyOldLink canvas={canvas} first={firstKey}>
+        {view}
+      </LazyOldLink>
+    </Suspense>
   );
 }
 
@@ -95,12 +117,12 @@ const canvas = createRoute({
   component: () => {
     const { who, site } = canvas.useLoaderData();
     const key = canvas.useParams().canvas;
-    const layer = canvas.useSearch({ select: (at) => (at.layer === "stage" ? "stage" : "canvas") });
+    const oldLayer = canvas.useSearch({ select: (at) => at.layer === "stage" });
     const aim = useLocation({ select: (at) => at.hash });
     if (who.kind !== "in") return <HomePage who={who} site={site} />;
 
     const me = { name: who.name, owner: who.owner };
-    return <SignedInCanvas canvas={key} me={me} aim={aim} layer={layer} />;
+    return <SignedInCanvas canvas={key} me={me} aim={aim} oldLayer={oldLayer} />;
   },
 });
 

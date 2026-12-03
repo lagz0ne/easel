@@ -7,9 +7,9 @@ import { layoutKey } from "./contract";
 import type { BoardFrame } from "./contract";
 import { stage } from "./index";
 import { askAnswer, stageEars, stageFrameDoc, stageSandbox, stageTalk, WaitPicks } from "./layer";
-import type { FrameTalk, StagePinViews } from "./layer";
+import type { FrameTalk } from "./layer";
 import { layerCanvas } from "./pages";
-import { cancelStagePin, stagePinDraft, stagePinFor } from "./pins";
+import { cancelStagePin, StagePinBar, StagePins, stagePinDraft, stagePinFor } from "./pins";
 import { stageGoPost, stagePost, stageStatePost } from "./reply";
 import type { StagePost } from "./reply";
 import { compareHeight, stageWalk, walkTalkId, walkTrailCap } from "./walking";
@@ -347,6 +347,7 @@ export function WalkMark({ row }: { row: BoardFrame }) {
     <button
       type="button"
       className="e-stage-walk-mark"
+      data-own-pointer=""
       aria-label={`Walk from ${row.key}`}
       onClick={() => start.run({ input: row })}
     >
@@ -375,12 +376,7 @@ function WalkToldLine({ told }: { told: WalkTold }) {
   }
 }
 
-type BarProps = {
-  walk: StageWalk;
-  rows: readonly BoardFrame[];
-  shown: BoardFrame | null;
-  pins: StagePinViews;
-};
+type BarProps = { walk: StageWalk; rows: readonly BoardFrame[]; shown: BoardFrame | null };
 
 function WalkActs({ walk, rows }: { walk: StageWalk; rows: readonly BoardFrame[] }) {
   const back = useRun(walkBack);
@@ -409,15 +405,7 @@ function WalkActs({ walk, rows }: { walk: StageWalk; rows: readonly BoardFrame[]
   );
 }
 
-function WalkAsks({
-  walk,
-  shown,
-  pins,
-}: {
-  walk: StageWalk;
-  shown: BoardFrame;
-  pins: StagePinViews;
-}) {
+function WalkAsks({ walk, shown }: { walk: StageWalk; shown: BoardFrame }) {
   const talk = useData(stageTalk, (all) => all[walkTalkId]);
   const held = useData(stagePinDraft, (pin) => pin !== null);
   if (walk.compare || walk.told.kind === "offStage") return null;
@@ -430,13 +418,13 @@ function WalkAsks({
         </div>
       ) : null}
       <div className="e-stage-walk-ask">
-        <pins.Under row={shown} />
+        <StagePinBar row={shown} />
       </div>
     </>
   );
 }
 
-function WalkBar({ walk, rows, shown, pins }: BarProps) {
+function WalkBar({ walk, rows, shown }: BarProps) {
   const steps = walk.trail.map((key) => {
     const row = rows.find((one) => one.key === key);
     return { key, text: row ? `${row.screen} · ${row.state}` : key };
@@ -456,19 +444,14 @@ function WalkBar({ walk, rows, shown, pins }: BarProps) {
       </ol>
       <WalkActs walk={walk} rows={rows} />
       <WalkToldLine told={walk.told} />
-      {shown ? <WalkAsks walk={walk} shown={shown} pins={pins} /> : null}
+      {shown ? <WalkAsks walk={walk} shown={shown} /> : null}
     </header>
   );
 }
 
-type ScreenProps = {
-  walk: StageWalk;
-  rows: readonly BoardFrame[];
-  shown: BoardFrame;
-  pins: StagePinViews;
-};
+type ScreenProps = { walk: StageWalk; rows: readonly BoardFrame[]; shown: BoardFrame };
 
-function WalkScreen({ walk, rows, shown, pins }: ScreenProps) {
+function WalkScreen({ walk, rows, shown }: ScreenProps) {
   const ears = useResource(stageEars);
   const port = useResource(walkPort);
   const heard = useRun(walkHeard);
@@ -500,7 +483,7 @@ function WalkScreen({ walk, rows, shown, pins }: ScreenProps) {
           ) : (
             <p className="e-stage-card">{name}</p>
           )}
-          <pins.Over row={shown} />
+          <StagePins row={shown} />
         </div>
       </figure>
     </div>
@@ -542,7 +525,7 @@ function WalkCompare({ canvas, shown }: { canvas: string; shown: BoardFrame }) {
   );
 }
 
-export function StageWalkPlayer({ canvas, pins }: { canvas: string; pins: StagePinViews }) {
+export function StageWalkPlayer({ canvas }: { canvas: string }) {
   const walk = useData(stageWalk);
   const rows = useData(stage.board.stageFrames.where({ canvas }));
   const escape = useRun(walkEscape);
@@ -560,7 +543,7 @@ export function StageWalkPlayer({ canvas, pins }: { canvas: string; pins: StageP
         }
       }}
     >
-      <WalkBar walk={walk} rows={rows} shown={shown} pins={pins} />
+      <WalkBar walk={walk} rows={rows} shown={shown} />
       {shown === null ? (
         <p className="e-stage-walk-note" role="status">
           No frame {key} on this stage. Close the walk.
@@ -568,7 +551,7 @@ export function StageWalkPlayer({ canvas, pins }: { canvas: string; pins: StageP
       ) : walk.compare ? (
         <WalkCompare canvas={canvas} shown={shown} />
       ) : (
-        <WalkScreen walk={walk} rows={rows} shown={shown} pins={pins} />
+        <WalkScreen walk={walk} rows={rows} shown={shown} />
       )}
     </section>
   );

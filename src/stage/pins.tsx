@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { frames } from "@/frames";
 import { queue } from "@/queue";
+import { requestMode } from "@/viewer/draft";
 
 import type { BoardFrame } from "./contract";
 import { stage } from "./index";
@@ -85,12 +86,17 @@ const sentPin = operation({
     pin: stagePin,
     answer: z.object({ kind: z.string(), n: z.number().optional() }),
   }),
-  depends: { draft: stagePinDraft.controller, pinFor: stagePinFor.controller },
-  run: ({ draft, pinFor }, { input: { pin, answer } }) => {
+  depends: {
+    draft: stagePinDraft.controller,
+    pinFor: stagePinFor.controller,
+    mode: requestMode.controller,
+  },
+  run: ({ draft, pinFor, mode }, { input: { pin, answer } }) => {
     const why = pinWhy.exclude(["none", "failed"]).safeParse(answer.kind);
     if (answer.kind === "added") {
       draft.set(null);
       pinFor.set(null);
+      mode.set(false);
       return { kind: "added" } as const;
     }
     draft.set({ ...pin, step: "notSent", why: why.success ? why.data : "failed" });
@@ -170,9 +176,15 @@ function PinBox({ row, pin }: { row: BoardFrame; pin: StagePin }) {
   );
 }
 
+export function StagePinDraft({ row }: { row: BoardFrame }) {
+  const draft = useData(stagePinDraft, (pin) => (pin?.stageKey === row.key ? pin : null));
+  if (!draft) return null;
+
+  return <PinBox row={row} pin={draft} />;
+}
+
 export function StagePinBar({ row }: { row: BoardFrame }) {
   const picking = useData(stagePinFor, (key) => key === row.key);
-  const draft = useData(stagePinDraft, (pin) => (pin?.stageKey === row.key ? pin : null));
   const start = useRun(startStagePin);
 
   return (
@@ -185,13 +197,14 @@ export function StagePinBar({ row }: { row: BoardFrame }) {
       >
         Request on {row.role} · {row.state}
       </button>
-      {draft ? <PinBox row={row} pin={draft} /> : null}
+      <StagePinDraft row={row} />
     </>
   );
 }
 
-export function StagePins({ row }: { row: BoardFrame }) {
-  const picking = useData(stagePinFor, (key) => key === row.key);
+export function StagePins({ row, picking: forced }: { row: BoardFrame; picking?: boolean }) {
+  const picked = useData(stagePinFor, (key) => key === row.key);
+  const picking = forced ?? picked;
   const draft = useData(stagePinDraft, (pin) => (pin?.stageKey === row.key ? pin : null));
   const asks = useData(frames.board.requests.where({ canvas: row.canvas }));
   const place = useRun(placeStagePin);
@@ -208,6 +221,7 @@ export function StagePins({ row }: { row: BoardFrame }) {
     <div
       className="e-stage-pins"
       data-picking={picking ? "" : undefined}
+      data-own-pointer={picking ? "" : undefined}
       aria-label={picking ? `Place a pin on ${row.key}` : undefined}
       onClick={picking ? placeAt : undefined}
     >
@@ -237,12 +251,19 @@ export function StagePins({ row }: { row: BoardFrame }) {
 }
 
 export function StageGonePins({ canvas }: { canvas: string }) {
-  const members = useData(stage.board.stageFrames.where({ canvas }));
   const asks = useData(frames.board.requests.where({ canvas }));
+  const onStage = asks.filter((r) => r.stageKey !== null && shownRequest.safeParse(r).success);
+  if (onStage.length === 0) return null;
+
+  return <GonePins canvas={canvas} asks={onStage} />;
+}
+
+type ShownAsk = { n: number; stageKey: string | null };
+
+function GonePins({ canvas, asks }: { canvas: string; asks: readonly ShownAsk[] }) {
+  const members = useData(stage.board.stageFrames.where({ canvas }));
   const keys = new Set(members.map((one) => one.key));
-  const gone = asks.filter(
-    (r) => r.stageKey !== null && !keys.has(r.stageKey) && shownRequest.safeParse(r).success,
-  );
+  const gone = asks.filter((r) => r.stageKey !== null && !keys.has(r.stageKey));
   if (gone.length === 0) return null;
 
   return (

@@ -6,7 +6,7 @@ Spec: `SPEC-stage.md`. Leads so far: 565c9bb0. Do not resume it.
 ## Goal
 
 Userland Tinker code in the product repo gives the IA (pages, sections, frames), the world and the
-roles. easel checks that code and shows it on a stage layer of a canvas.
+roles. easel checks that code and shows it on the stage pages of a canvas (T5, one canvas).
 
 ## Done
 
@@ -16,10 +16,10 @@ roles. easel checks that code and shows it on a stage layer of a canvas.
 - T2 fixes for red main #32: browser test of the frame (8536303), effects lines (9b9f1ca).
 - T2c: the runner `src/stage/run.ts`, the record `src/stage/record.server.ts`, the CLI
   `easel stage check | put <canvas> [--allow-drop]` (4aa3db8, live build 527).
-- T3: the stage layer `/c/<canvas>?layer=stage` (`src/stage/layer.tsx`, `src/stage/switch.tsx`). A page
-  reads only its own rows; a frame asks for its answer only in view; 12 frames in view draw live
-  at scale 0.4, the others show a card. Browser test `tests/browser/stage-layer.test.tsx` (68ad98f,
-  live build 530).
+- T3: the stage layer `/c/<canvas>?layer=stage` (68ad98f, live build 530). T5c removed it: the
+  stage pages of the canvas viewer (`src/stage/canvas-frames.tsx`) replace it. `?layer=stage` opens
+  the first stage page. Its rules (W7, W9, decision 28, SR1, SR2, the walk) are proven in
+  `tests/browser/stage-canvas.test.tsx`, `stage-pin.test.tsx` and `stage-walk.test.tsx`.
 - T4: the stage app of easel, `src/ia/` and `cmds/stage.ts`; the canvas `easel-ia` (4755234). Forms in
   frames (d354ebb), frames fit a narrow window (a02aa0f), the 24 frames last in view keep their
   document (6b97b6b). W6 proven live on build 555.

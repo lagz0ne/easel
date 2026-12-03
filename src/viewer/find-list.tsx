@@ -7,7 +7,8 @@ import type { FrameInfo } from "@/frames/contract";
 
 import { pressFind } from "./draft";
 import { closeFind, findMatches, findOpen, findPick, findText, movePick, typeFind } from "./find";
-import { pageList, showFrameOf } from "./pages";
+import type { Staged, StagedView } from "./find";
+import { pageList, showFrameOf, stagePagePrefix, turnTo } from "./pages";
 import { stage } from "./stage";
 
 const takeFind = operation({
@@ -18,11 +19,21 @@ const takeFind = operation({
     shown: z.string(),
     known: z.custom<readonly FrameInfo[]>(),
   }),
-  depends: { at: stage, closeFind, showFrameOf },
-  run: async ({ at, closeFind, showFrameOf }, { input: { canvas, frame, shown, known } }) => {
+  depends: { at: stage, closeFind, showFrameOf, turnTo },
+  run: async (
+    { at, closeFind, showFrameOf, turnTo },
+    { input: { canvas, frame, shown, known } },
+  ) => {
     const { id } = frame;
     closeFind.run();
-    if (frame.page === shown && known.some((one) => one.id === id)) return at.showFrame(id);
+    const staged = frame.page.startsWith(stagePagePrefix);
+    if (frame.page === shown && (staged || known.some((one) => one.id === id))) {
+      return at.showFrame(id);
+    }
+    if (staged) {
+      at.seek({ to: "frame", page: frame.page, id });
+      return turnTo.run({ input: { canvas, page: frame.page } });
+    }
 
     await showFrameOf.run({ input: { canvas, id, spot: null } });
   },
@@ -68,23 +79,30 @@ function PageName({ name }: { name: string | null | undefined }) {
   return <span className="e-find-page">{name}</span>;
 }
 
-export function FindList(props: FindProps) {
+export function FindList({ Staged, ...props }: FindProps & { Staged: StagedView }) {
   const open = useData(findOpen);
   if (!open) return null;
 
-  return <FindBox {...props} />;
+  return (
+    <Staged canvas={props.canvas}>{(staged) => <FindBox {...props} staged={staged} />}</Staged>
+  );
 }
 
-function FindBox({ canvas, page, list }: FindProps) {
+function FindBox({ canvas, page, list, staged }: FindProps & { staged: Staged }) {
   const text = useData(findText);
   const pick = useData(findPick);
-  const { total, names } = useData(findMatches({ canvas }));
+  const found = useData(findMatches({ canvas }));
+  const total = found.total + staged.total;
+  const names = [...found.names, ...staged.names];
   const pages = useData(pageList({ canvas }));
   const type = useRun(typeFind);
   const move = useRun(movePick);
   const close = useRun(closeFind);
   const take = useRun(takeFind);
   const pageNames = new Map(pages.length > 1 ? pages.map((p) => [p.key, p.name]) : []);
+  for (const one of staged.names) {
+    pageNames.set(one.page, one.page.slice(stagePagePrefix.length));
+  }
   const to = { canvas, shown: page, known: list };
 
   const picked = names[Math.min(pick, names.length - 1)];
@@ -128,7 +146,7 @@ function FindBox({ canvas, page, list }: FindProps) {
         <ul className="e-find-names" id="e-find-names" role="listbox" aria-label="Frames">
           {names.map((f) => (
             <li
-              key={f.id}
+              key={`${f.page}:${f.id}`}
               id={`e-find-${f.id}`}
               role="option"
               aria-selected={f.id === picked?.id}

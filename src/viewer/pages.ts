@@ -170,10 +170,16 @@ export const showRequest = operation({
       y: z.number(),
     }),
     gone: z.object({ page: z.string(), x: z.number(), y: z.number() }).nullable(),
+    stageFrame: z.object({ key: z.string(), page: z.string() }).nullable(),
   }),
   depends: { at: stage, turnTo, showFrameOf },
-  run: async ({ at, turnTo, showFrameOf }, { input: { canvas, shown, here, r, gone } }) => {
+  run: async ({ at, turnTo, showFrameOf }, { input }) => {
+    const { canvas, shown, here, r, gone, stageFrame } = input;
     const { frameId: id, x, y } = r;
+    if (stageFrame !== null) {
+      at.seek({ to: "spot", page: stageFrame.page, id: stageFrame.key, x, y });
+      return turnTo.run({ input: { canvas, page: stageFrame.page } });
+    }
     if (id === null) {
       const page = r.page ?? shown;
       at.seek({ to: "point", page, x, y });

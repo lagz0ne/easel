@@ -1,0 +1,55 @@
+@import "../design/tokens.css";
+
+.e-viewport[data-stage] .e-doc {
+  pointer-events: auto;
+}
+
+.e-shell[data-locked][data-marked] {
+  outline: 2px solid var(--e-primary);
+  outline-offset: 2px;
+}
+
+.e-shell[data-locked] .e-stage-walk-mark {
+  pointer-events: auto;
+}
+
+.e-shell[data-locked] .e-stage-pins {
+  z-index: 1;
+}
+
+.e-stage-under {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: max-content;
+  max-width: 360px;
+  padding-top: var(--e-1);
+  color: var(--e-text);
+  font-family: var(--e-font);
+  transform: scale(var(--e-unzoom, 1));
+  transform-origin: 0 0;
+}
+
+.e-stage-under:empty {
+  display: none;
+}
+
+.e-stage-under .e-stage-pin-box {
+  width: 320px;
+}
+
+.e-canvas .e-stage-gone {
+  position: absolute;
+  top: calc(var(--e-3) * 2 + var(--e-dock-h) + var(--e-2));
+  left: var(--e-3);
+  z-index: 3;
+  margin: 0;
+  padding: var(--e-2) var(--e-3);
+  border: 1px solid var(--e-line);
+  border-radius: var(--e-radius-s);
+  background-color: var(--e-surface);
+}
+
+.e-canvas .e-stage-walk {
+  z-index: 20;
+}

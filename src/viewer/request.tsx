@@ -322,6 +322,7 @@ function Pins({ canvas, page, list }: PinsProps) {
     <>
       {views
         .filter((v) => !doneStates.includes(v.shown) || v.r.n === openN)
+        .filter((v) => v.r.stageKey === null)
         .filter((v) => v.r.frameId !== null || (v.r.page ?? first) === page)
         .map(({ r, shown }) => (
           <AtRequest key={r.n} r={r} list={list}>

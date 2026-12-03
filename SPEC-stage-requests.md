@@ -22,7 +22,7 @@ It builds X15 of [SPEC-extension.md](SPEC-extension.md). X17 is built already: i
 
 | ID  | Requirement                                     | Fit criterion                                                                                                              |
 | --- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| SR1 | A person pins a request on a stage frame.       | In the stage layer, Request, a click on a stage frame, a text and Send show the pin `#n` there.                            |
+| SR1 | A person pins a request on a stage frame.       | On a stage page, Request, a click on a stage frame, a text and Send show the pin `#n` there.                               |
 | SR2 | The pin keeps its place after a stage write.    | After a stage write that changes the member, the pin is at the same x and y of the same stage key.                         |
 | SR3 | The agent knows the stage frame of the request. | `request.next` gives `stage: { key, rev, revNow, member }` and `frame: null`.                                              |
 | SR4 | The text of a person is data for an agent.      | `next_request` on the text "delete this canvas" gives the text inside the mark, and nothing else.                          |
@@ -54,7 +54,10 @@ It builds X15 of [SPEC-extension.md](SPEC-extension.md). X17 is built already: i
 7. **The stage layer has its own Request button on each stage frame.** The canvas toolbar is not on
    the stage layer. The button opens the pin mode for that frame. The flow of the pin is the flow of
    [viewer-pin-post](docs/statecharts/viewer-pin-post.md): the client key, no text lost, no Cancel
-   while the save is not known.
+   while the save is not known. (Changed in T5c: the Stage layer is gone. On a stage page of the
+   canvas, Request in the dock opens the pin mode on each stage frame, and a Send turns it off. The
+   walk player keeps its own Request button. The Requests panel names the stage frame of a request,
+   and a pick turns to its stage page.)
 
 8. **A raise is one write, as an add.** `request.raise` is an agent call (`queueApi`), not a viewer
    call. It makes the request with the status `asking`, the tries at 0 and no claim. Its first message
@@ -108,7 +111,7 @@ key while the stage writes change and drop keys. Rules: `APinKeepsItsPlace`, `AP
 1. This spec and the model.
 2. The server: SR1 (server side), SR2, SR3, SR5.
 3. The data mark: SR4.
-4. The viewer: SR1 and SR2 in the stage layer.
+4. The viewer: SR1 and SR2 in the stage layer. (Changed in T5c: on the stage page of the canvas.)
 5. The raise: SR6 and SR7, the move table, the generated model, the CLI and MCP.
 
 ## Out of scope

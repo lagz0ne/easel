@@ -1,7 +1,7 @@
 import { data, operation, resource, tag } from "@tinkered/core";
 import { useData, useResource, useRun } from "@tinkered/react";
 import { Fragment, memo, Suspense, useId } from "react";
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { z } from "zod";
 
 import { frames } from "@/frames";
@@ -38,6 +38,8 @@ import {
 } from "./draft";
 import type { StackPlace } from "./draft";
 import { dropImages, imageDrop, pasteImages } from "./drop";
+import { noStaged } from "./find";
+import type { Staged, StagedView } from "./find";
 import { FindButton, FindList } from "./find-list";
 import { columnOpen, fold } from "./fold";
 import type { Side } from "./fold";
@@ -828,7 +830,7 @@ function Dock({ canvas, page, stagePages }: DockProps) {
   );
 }
 
-type CardProps = { canvas: string; page: string; list: readonly FrameInfo[] };
+type CardProps = { canvas: string; page: string; list: readonly FrameInfo[]; Staged: StagedView };
 
 function CardAt(props: CardProps) {
   const { canvas } = props;
@@ -856,7 +858,17 @@ function OpenedOne({ canvas, n, frame, all }: OneProps) {
   return v ? <Opened v={v} /> : all;
 }
 
-function RequestList({ canvas, page, list }: CardProps) {
+function RequestList({ Staged, ...props }: CardProps) {
+  return (
+    <Staged canvas={props.canvas}>
+      {(staged) => <RequestPanel {...props} stagePages={staged.pages} />}
+    </Staged>
+  );
+}
+
+type PanelProps = Omit<CardProps, "Staged"> & { stagePages: Staged["pages"] };
+
+function RequestPanel({ canvas, page, list, stagePages }: PanelProps) {
   const places = useData(requestPlaces({ canvas }));
   const opening = useRun(openRequest);
   const show = useRun(showRequest);
@@ -865,8 +877,12 @@ function RequestList({ canvas, page, list }: CardProps) {
     const place = places.get(r.n);
     const here = list.some((f) => f.id === r.frameId);
     const gone = frameGone && place && was !== null ? { page: was, ...place } : null;
+
+    const key = r.stageKey ?? "";
+    const stageFrame = stagePages[key] ? { key, page: stagePages[key] } : null;
+
     opening.run({ input: { canvas, n: r.n } });
-    show.run({ input: { canvas, shown: page, here, r, gone } });
+    show.run({ input: { canvas, shown: page, here, r, gone, stageFrame } });
   };
 
   return <Panel canvas={canvas} onOpen={onOpen} />;
@@ -984,10 +1000,14 @@ type SignedIn = { name: string; owner: boolean };
 
 export type StageFramesView = ComponentType<{ canvas: string; page: string }>;
 
+export type StageOverView = ComponentType<{ canvas: string }>;
+
 export type StageParts = {
   keys: string;
   pages: readonly BoardPage[];
   Frames: StageFramesView;
+  Over: StageOverView;
+  Staged: StagedView;
 };
 
 type CanvasProps = {
@@ -1005,9 +1025,14 @@ type PageProps = {
   signedIn: { name: string; owner: string };
   aim: string;
   stagePages: readonly BoardPage[];
+  Staged: StagedView;
 };
 
 const noStagePages: readonly BoardPage[] = [];
+
+function NoStaged({ children }: { canvas: string; children: (staged: Staged) => ReactNode }) {
+  return <>{children(noStaged)}</>;
+}
 
 const noFrames: readonly FrameInfo[] = [];
 
@@ -1021,19 +1046,27 @@ export function Canvas({ canvas, opening, me, aim = "", stage: parts }: CanvasPr
   return <ShownPage {...props} parts={parts} />;
 }
 
-function ShownPage({ parts, ...props }: Omit<PageProps, "stagePages"> & { parts?: StageParts }) {
+type ShownProps = Omit<PageProps, "stagePages" | "Staged"> & { parts?: StageParts };
+
+function ShownPage({ parts, ...props }: ShownProps) {
   const stagePages = parts?.pages ?? noStagePages;
+  const Staged = parts?.Staged ?? NoStaged;
   if (!props.page.startsWith(stagePagePrefix)) {
-    return <CanvasPage {...props} stagePages={stagePages} />;
+    return <CanvasPage {...props} stagePages={stagePages} Staged={Staged} />;
   }
   if (!parts) return props.opening;
 
-  return <StageCanvasPage {...props} stagePages={stagePages} Frames={parts.Frames} />;
+  const views = { Frames: parts.Frames, Over: parts.Over };
+  return <StageCanvasPage {...props} stagePages={stagePages} Staged={Staged} {...views} />;
 }
 
-type StagePageProps = Omit<PageProps, "opening" | "aim"> & { Frames: StageFramesView };
+type StagePageProps = Omit<PageProps, "opening" | "aim"> & {
+  Frames: StageFramesView;
+  Over: StageOverView;
+};
 
-function StageCanvasPage({ canvas, page, signedIn, stagePages, Frames }: StagePageProps) {
+function StageCanvasPage(props: StagePageProps) {
+  const { canvas, page, signedIn, stagePages, Staged, Frames, Over } = props;
   const at = useResource(stage);
   useResource(escapeKey);
   useResource(slashKey);
@@ -1066,13 +1099,16 @@ function StageCanvasPage({ canvas, page, signedIn, stagePages, Frames }: StagePa
         <NewVersion canvas={canvas} />
       </div>
       <Dock canvas={canvas} page={page} stagePages={stagePages} />
-      <FindList canvas={canvas} page={page} list={noFrames} />
-      <CardAt canvas={canvas} page={page} list={noFrames} />
+      <FindList canvas={canvas} page={page} list={noFrames} Staged={Staged} />
+      <CardAt canvas={canvas} page={page} list={noFrames} Staged={Staged} />
+      <Suspense fallback={null}>
+        <Over canvas={canvas} />
+      </Suspense>
     </main>
   );
 }
 
-function CanvasPage({ canvas, page, opening, signedIn, aim, stagePages }: PageProps) {
+function CanvasPage({ canvas, page, opening, signedIn, aim, stagePages, Staged }: PageProps) {
   const part = frames.board.frames.where({ canvas, page });
   const list = useData(part);
   const state = useData(frames.board.status(part));
@@ -1186,8 +1222,8 @@ function CanvasPage({ canvas, page, opening, signedIn, aim, stagePages }: PagePr
       </div>
       <SwitchStick canvas={canvas} />
       <Dock canvas={canvas} page={page} stagePages={stagePages} />
-      <FindList canvas={canvas} page={page} list={list} />
-      <CardAt canvas={canvas} page={page} list={list} />
+      <FindList canvas={canvas} page={page} list={list} Staged={Staged} />
+      <CardAt canvas={canvas} page={page} list={list} Staged={Staged} />
       <ControlsPanel canvas={canvas} page={page} list={list} />
       <WalkLayer canvas={canvas} />
     </main>

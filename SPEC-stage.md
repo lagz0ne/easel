@@ -221,9 +221,14 @@ public, max-age=31536000, immutable`. The frame is a sandboxed iframe with no sa
 19. **The canvas page has two layers: Canvas and Stage.** A switch at the top of the page changes
     the layer. The Stage switch shows only when the canvas has a stage. The address keeps the layer
     (`?layer=stage`), so a link opens it. (Changed on 2026-12-03: one canvas, decisions 29 to 33.)
+    (Changed in T5c: the Stage layer and its switch are gone. A stage page is a page of the canvas.
+    `?layer=stage` opens the first stage page of the canvas, `?page=stage:<page>`. On a canvas with no
+    stage, it opens the canvas page.)
 20. **The stage layer has its own pages.** The page list shows the pages of the stage app, in its
     order. A section is a row with its name above it. The frames of a section go from left to
-    right, in their order. No person and no agent moves a stage frame.
+    right, in their order. No person and no agent moves a stage frame. (Changed in T5c: the page
+    list of the canvas shows the stage pages after the canvas pages, with the mark "stage". The
+    viewer places the frames, decision 30.)
 21. **A stage frame is a live document.** It is a sandboxed iframe (`allow-scripts allow-forms`),
     with a `srcdoc` that holds the answer JSON and a module script of its stage module. The
     `srcdoc` has the policy `form-action 'none'`. (Changed in T4: with `allow-scripts` only, the
@@ -235,7 +240,11 @@ public, max-age=31536000, immutable`. The frame is a sandboxed iframe with no sa
     a frame that left the view lost its document.) The stage layer is a page that scrolls. A row
     wraps its frames. A frame shows at the scale `--stage-scale`: 0.4, and 0.3 at a width of 480 px
     or less. It has no zoom and
-    no pan. The open page is a choice of the tab, not a part of the address. (T3)
+    no pan. The open page is a choice of the tab, not a part of the address. (T3) (Changed in T5c:
+    the frame is a live document on the canvas viewer, decision 32. The live rule of the viewer
+    (`liveCap`, `showMargin`) replaces `stage.kept` and `--stage-scale`. Zoom, pan and fit work, and
+    the address keeps the page. A live stage frame takes clicks, so the decision of decision 28
+    works.)
 22. **A changed member draws only its own frame again.** The page keys each iframe by the stage
     key and the member hash. A member that did not change keeps its iframe (W7).
 
@@ -315,7 +324,11 @@ zooms and comments, but does not move them), and the pages of Figma (one list of
 33. **The requests and the click decision work on a stage page.** The pin of a request on a stage
     frame (`SPEC-stage-requests.md`) and the decision of a click (decision 28) work on the stage page
     of the canvas, as on the Stage layer. Then `?layer=stage` opens the first stage page of the
-    canvas.
+    canvas. (T5b: Request in the dock opens the pin mode on each stage frame of the page. A live stage
+    frame takes clicks, and the decision shows under it. Find lists the stage frames with the name
+    of their stage page. While Find or the list of requests is open, the viewer reads the light rows
+    of all stage frames of the canvas, as the story index of Storybook. A pick turns to the stage page
+    and marks the frame. A stage page draws its frames after it reads its own rows, so a mark stays.)
 
 ## Current behavior
 

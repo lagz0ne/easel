@@ -88,6 +88,7 @@ export function Age({ from }: { from: number }) {
 export function Place({ v }: { v: RequestView }) {
   const pages = useData(pageList({ canvas: v.r.canvas }));
   const page = pages.length > 1 ? pages.find((p) => p.key === v.page)?.name : undefined;
+  if (v.r.stageKey !== null) return <>{`On the stage frame ${v.r.stageKey}`}</>;
   if (v.r.frameId === null) return <>{page ? `On page ${page}` : "On the whole canvas"}</>;
   if (v.frameName === null) return null;
 

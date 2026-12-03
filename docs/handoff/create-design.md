@@ -119,7 +119,8 @@ https://easel-create.vibea.dev`), reads the 7 canvases, and decides the requests
   `{read: "where", part}`. Its rows come from the call `<key>.ask`. `app.server.ts` records both.
 - A frame waits 0.3 s, then runs the late setters. The proof polls the snapshot until the frame has content.
 - `agent-browser snapshot` does not show the stage pins: wait with `wait --text "#1"`.
-- The dirty `src/words/*` and `tinker.*` files belong to texts-speed. Do not touch them.
+- texts-speed is retired (9343cd4, 2026-12-03): `src/words/*` and `tinker.*` are clean at HEAD. Run `tinker check --write`
+  in an offload copy before a ship that changes code, and ship the `tinker.graph` lines with it.
 - `vp test` on offload can exit 1 with all tests passed (`success: true` in the JSON report). Read the
   JSON report, not the exit code.
 - Run create's scans: `offload --pull apps/app/scans.json -- bash -c "cd apps/app && sh design/link.sh &&

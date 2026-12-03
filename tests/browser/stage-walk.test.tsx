@@ -1,3 +1,4 @@
+import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { exits } from "@tinkered/cli/test";
 import { createScope, operation } from "@tinkered/core";
 import type { Scope } from "@tinkered/core";
@@ -7,16 +8,22 @@ import { createRoot } from "react-dom/client";
 import { expect, onTestFinished, test } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 
+import { access } from "@/access";
+import { userApi } from "@/access/contract";
+import { frames } from "@/frames";
+import { frames as frameCells, pages } from "@/frames/contract";
+import { passApi, shareApi } from "@/frames/share";
+import { home as homeApp } from "@/home";
+import { queue } from "@/queue";
+import { serverClock } from "@/queue/cells";
+import { routeTree } from "@/routes";
 import { stage } from "@/stage";
 import { stageContracts, stageFrames, stagePages } from "@/stage/contract";
 import type { BoardFrame } from "@/stage/contract";
-import { StageLayer } from "@/stage/layer";
-import type { StagePinViews } from "@/stage/layer";
 import { placeStagePin, stagePinDraft, stagePinFor, startStagePin } from "@/stage/pins";
 import { stageMark } from "@/stage/reply";
 import {
-  StageWalkPlayer,
-  WalkMark,
+  startStageWalk,
   walkBack,
   walkClose,
   walkCompare,
@@ -25,6 +32,9 @@ import {
   walkTarget,
 } from "@/stage/walk";
 import { stageWalk } from "@/stage/walking";
+import { tabMeta } from "@/viewer/gate";
+
+import { frameOnPage } from "./frame-page";
 
 const canvas = "create";
 
@@ -132,6 +142,123 @@ const seeded = [
   assetsPhone,
 ];
 
+const person = "lagz0ne";
+const startUrl = location.href;
+
+const me = operation({
+  label: "test.stageWalkMe",
+  input: userApi["users.me"].input,
+  run: () => ({ kind: "me" as const, name: person, owner: true }),
+});
+
+const loginEnd = operation({
+  label: "test.stageWalkLoginEnd",
+  input: userApi["login.end"].input,
+  run: () => ({ kind: "ended" as const }),
+});
+
+const open = operation({
+  label: "test.stageWalkShareOpen",
+  input: shareApi["share.open"].input,
+  run: () => ({ kind: "open" as const, canvas, pass: "5".repeat(32) }),
+});
+
+const nameIt = operation({
+  label: "test.stageWalkShareName",
+  input: passApi["share.name"].input,
+  run: (_, { input }) => ({ kind: "named" as const, name: input.name }),
+});
+
+const heads = operation({
+  label: "test.stageWalkHeads",
+  input: stageContracts["stage.heads"].input,
+  run: () => ({ rev: 0, hashes: {} }),
+});
+
+const missing = operation({
+  label: "test.stageWalkMissing",
+  input: stageContracts["stage.missing"].input,
+  run: () => ({ missing: [] }),
+});
+
+const apply = operation({
+  label: "test.stageWalkApply",
+  input: stageContracts["stage.apply"].input,
+  run: () => ({ kind: "same" as const, rev: 0 }),
+});
+
+const seedCanvas = operation({
+  label: "test.stageWalkSeedCanvas",
+  depends: { cells: frameCells.controller, list: pages.controller, clocks: serverClock.controller },
+  run: ({ cells, list, clocks }) => {
+    cells.set({
+      canvas,
+      id: "home1",
+      page: "page-1",
+      name: "Home",
+      x: 0,
+      y: 0,
+      w: 400,
+      h: 300,
+      version: 1,
+      status: "exploring",
+    });
+    list.set({ canvas, key: "page-1", name: "Page 1", order: 0, frames: 1 });
+    clocks.set({ canvas, now: 1_800_000_000_000 });
+  },
+});
+
+function address(key: string | null) {
+  const url = new URL(startUrl);
+  if (key !== null) url.searchParams.set("page", key);
+  history.replaceState(history.state, "", url);
+}
+
+async function tab(server: Scope.Handle) {
+  await page.viewport(1200, 800);
+
+  const scope = await createScope({
+    capsules: [
+      exits({ store: localStorage }),
+      memory.client({ peer: server, meta: tabMeta }),
+      access.user({ remote: memory.client }),
+      frames.board({ read: memory.client }),
+      frames.viewer({ remote: memory.client }),
+      frames.pass({ remote: memory.client }),
+      queue.viewer({ remote: memory.client }),
+      homeApp.board({ read: memory.client }),
+      stage.board({ read: memory.client }),
+      stage.api({ remote: memory.client }),
+    ],
+  }).ready;
+
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [`/c/${canvas}`] }),
+    context: { scope },
+  });
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+
+  onTestFinished(async () => {
+    root.unmount();
+    host.remove();
+    await scope.close();
+  });
+  root.render(
+    <ScopeProvider scope={scope}>
+      <RouterProvider router={router} />
+    </ScopeProvider>,
+  );
+
+  await expect.poll(() => shells(host).length).toBeGreaterThan(0);
+  return { scope, host };
+}
+
+const shells = (host: Element) => [
+  ...host.querySelectorAll<HTMLElement>('[aria-label="Frames"] [role="group"]'),
+];
+
 async function serve(rows: BoardFrame[]) {
   const byKey = new Map(rows.map((row) => [row.key, row]));
   const answer = operation({
@@ -152,25 +279,16 @@ async function serve(rows: BoardFrame[]) {
       pages.set({ canvas, page: "Project", order: 0, frames: rows.length });
     },
   });
-  const heads = operation({
-    label: "test.walkHeads",
-    input: stageContracts["stage.heads"].input,
-    run: () => ({ rev: 0, hashes: {} }),
-  });
-  const missing = operation({
-    label: "test.walkMissing",
-    input: stageContracts["stage.missing"].input,
-    run: () => ({ missing: [] }),
-  });
-  const apply = operation({
-    label: "test.walkApply",
-    input: stageContracts["stage.apply"].input,
-    run: () => ({ kind: "same" as const, rev: 0 }),
-  });
 
+  address("stage:Project");
   const server = await createScope({
     capsules: [
       exits({ store: localStorage }),
+      access.user({ implement: { "users.me": me, "login.end": loginEnd } }),
+      frames.board({ serve: true }),
+      frames.viewer({ implement: { "share.open": open } }),
+      frames.pass({ implement: { "share.name": nameIt, "share.frame": frameOnPage } }),
+      homeApp.board({ serve: true }),
       stage.board({ serve: true }),
       stage.api({
         implement: {
@@ -180,52 +298,32 @@ async function serve(rows: BoardFrame[]) {
           "stage.apply": apply,
         },
       }),
-      memory.server({ services: [stage.board, stage.api] }),
+      memory.server({
+        services: [
+          access.user,
+          frames.board,
+          frames.viewer,
+          frames.pass,
+          homeApp.board,
+          stage.board,
+          stage.api,
+        ],
+      }),
     ],
   }).ready;
-  const client = await createScope({
-    capsules: [
-      exits({ store: localStorage }),
-      memory.client({ peer: server }),
-      stage.board({ read: { call: memory.client.call, watch: memory.client.watch } }),
-      stage.api({ remote: memory.client }),
-    ],
-  }).ready;
-
+  server.run(seedCanvas);
   server.run(write);
   onTestFinished(async () => {
-    await client.close();
+    history.replaceState(history.state, "", startUrl);
     await server.close();
   });
-  return client;
+
+  return tab(server);
 }
 
-function NoPins() {
-  return <></>;
-}
+const mapFrames = (host: Element) => shells(host).length;
 
-function RequestButton({ row }: { row: BoardFrame }) {
-  return <button type="button">Request on {row.key}</button>;
-}
-
-const pins: StagePinViews = { Over: NoPins, Under: RequestButton, Gone: NoPins };
-
-const walkViews = { Mark: WalkMark, Player: StageWalkPlayer };
-
-function shown(client: Scope.Handle) {
-  const host = document.body.appendChild(document.createElement("div"));
-  const root = createRoot(host);
-  root.render(
-    <ScopeProvider scope={client}>
-      <StageLayer canvas={canvas} pins={pins} walk={walkViews} />
-    </ScopeProvider>,
-  );
-  onTestFinished(() => {
-    root.unmount();
-    host.remove();
-  });
-  return host;
-}
+const walkShown = () => document.querySelector(".e-stage-walk") !== null;
 
 const shownKey = () =>
   document.querySelector<HTMLElement>(".e-stage-walk-frame")?.dataset.key ?? null;
@@ -245,15 +343,14 @@ async function tell(data: unknown) {
   dispatchEvent(new MessageEvent("message", { data, source: frame.contentWindow }));
 }
 
-test("Walk opens the player on a frame in place of the map; a link click shows the frame of its path for the same role, a link with no frame keeps the step, and Back shows the step before", async () => {
-  const client = await serve(seeded);
-  const host = shown(client);
+test("Walk on a frame of a stage page opens the player over the page; a link click shows the frame of its path for the same role, a link with no frame keeps the step, and Back shows the step before (decision 33)", async () => {
+  const { scope: client, host } = await serve(seeded.filter((row) => row !== wide));
 
-  await expect.poll(() => host.querySelectorAll(".e-stage-frame").length).toBe(7);
+  await expect.poll(() => mapFrames(host)).toBe(6);
   await expect
-    .poll(() => host.querySelector('iframe[data-key="lead.projects.shown"]'))
+    .poll(() => host.querySelector('iframe[data-id="lead.projects.shown"]'))
     .not.toBeNull();
-  const onMap = host.querySelector('iframe[data-key="lead.projects.shown"]');
+  const onMap = host.querySelector('iframe[data-id="lead.projects.shown"]');
   if (!(onMap instanceof HTMLIFrameElement)) throw new Error("no frame on the map");
   dispatchEvent(
     new MessageEvent("message", {
@@ -261,11 +358,11 @@ test("Walk opens the player on a frame in place of the map; a link click shows t
       source: onMap.contentWindow,
     }),
   );
-  expect(host.querySelector(".e-stage-walk")).toBeNull();
+  expect(walkShown()).toBe(false);
 
   await page.getByRole("button", { name: "Walk from lead.projects.shown" }).click();
   await expect.poll(shownKey).toBe("lead.projects.shown");
-  expect(host.querySelectorAll(".e-stage-frame").length).toBe(0);
+  await expect.element(page.getByRole("region", { name: "Walk" })).toBeVisible();
   expect(document.querySelector(".e-stage-walk-box")?.getBoundingClientRect().width).toBeCloseTo(
     360,
     0,
@@ -278,7 +375,7 @@ test("Walk opens the player on a frame in place of the map; a link click shows t
 
   await tell({ easel: stageMark, kind: "go", href: "/help" });
   await expect
-    .element(page.getByRole("status"))
+    .element(page.getByRole("region", { name: "Walk" }).getByRole("status"))
     .toHaveTextContent("No frame has /help. The step stays.");
   expect(shownKey()).toBe("lead.assets.shown");
 
@@ -289,14 +386,14 @@ test("Walk opens the player on a frame in place of the map; a link click shows t
   expect(client.run(walkBack)).toEqual({ kind: "first" });
 
   await page.getByRole("button", { name: "Close" }).click();
-  await expect.poll(() => host.querySelectorAll(".e-stage-frame").length).toBe(7);
+  await expect.poll(walkShown).toBe(false);
+  expect(mapFrames(host)).toBe(6);
 });
 
 test("the player scales a frame larger than the window down to fit, and never scales a frame up", async () => {
-  const client = await serve(seeded);
-  shown(client);
+  const { scope: client } = await serve(seeded);
 
-  await page.getByRole("button", { name: "Walk from lead.wide.shown" }).click();
+  await client.run(startStageWalk, { input: wide });
   await expect.poll(shownKey).toBe("lead.wide.shown");
   const box = document.querySelector(".e-stage-walk-box")?.getBoundingClientRect();
   expect(box?.width).toBeLessThanOrEqual(innerWidth);
@@ -305,9 +402,8 @@ test("the player scales a frame larger than the window down to fit, and never sc
 });
 
 test("a pick shows the frame of the new state; a state with no frame keeps the step, turns Request off and clears the pin mode, and Back shows the frame again", async () => {
-  const client = await serve(seeded);
-  shown(client);
-  await page.getByRole("button", { name: "Walk from lead.projects.shown" }).click();
+  const { scope: client } = await serve(seeded);
+  await client.run(startStageWalk, { input: projects });
   await expect.poll(shownKey).toBe("lead.projects.shown");
 
   await tell({
@@ -329,26 +425,25 @@ test("a pick shows the frame of the new state; a state with no frame keeps the s
   client.run(startStagePin, { input: "lead.projects.shown" });
   await tell({ easel: stageMark, kind: "state", state: "empty" });
   await expect
-    .element(page.getByRole("status"))
+    .element(page.getByRole("region", { name: "Walk" }).getByRole("status"))
     .toHaveTextContent(
       "The screen shows the state empty, and no frame has it. Request is off. Back shows the frame again.",
     );
   expect(client.controller(stagePinFor).get()).toBeNull();
-  expect(document.body.textContent).not.toContain("Request on lead.projects.shown");
+  expect(document.querySelector(".e-stage-walk")?.textContent).not.toContain(
+    "Request on lead · shown",
+  );
   expect(shownKey()).toBe("lead.projects.shown");
 
   await page.getByRole("button", { name: "Back" }).click();
   await expect.poll(async () => (await walkFrame()) !== before).toBe(true);
-  expect(document.querySelector('[role="status"]')).toBeNull();
-  await expect
-    .element(page.getByRole("button", { name: "Request on lead.projects.shown" }))
-    .toBeVisible();
+  expect(document.querySelector('.e-stage-walk [role="status"]')).toBeNull();
+  await expect.element(page.getByRole("button", { name: "Request on lead · shown" })).toBeVisible();
 });
 
 test("Compare shows the frame of the step in each variant at one height; no step changes while it shows; Escape ends Compare, then the walk", async () => {
-  const client = await serve(seeded);
-  const host = shown(client);
-  await page.getByRole("button", { name: "Walk from lead.assets.shown" }).click();
+  const { scope: client, host } = await serve(seeded);
+  await client.run(startStageWalk, { input: assets });
   await expect.poll(shownKey).toBe("lead.assets.shown");
 
   await page.getByRole("button", { name: "Compare" }).click();
@@ -382,13 +477,13 @@ test("Compare shows the frame of the step in each variant at one height; no step
   await expect.poll(shownKey).toBe("lead.assets.shown");
   page.getByRole("button", { name: "Close" }).element().focus();
   await userEvent.keyboard("{Escape}");
-  await expect.poll(() => host.querySelectorAll(".e-stage-frame").length).toBe(7);
+  await expect.poll(walkShown).toBe(false);
+  expect(mapFrames(host)).toBe(7);
 });
 
 test("while a request pin is open, no link, pick, Back, Compare or Close changes the walk; Escape closes the pin first", async () => {
-  const client = await serve(seeded);
-  shown(client);
-  await page.getByRole("button", { name: "Walk from lead.projects.shown" }).click();
+  const { scope: client } = await serve(seeded);
+  await client.run(startStageWalk, { input: projects });
   await expect.poll(shownKey).toBe("lead.projects.shown");
 
   client.run(placeStagePin, { input: { canvas, stageKey: "lead.projects.shown", x: 10, y: 10 } });
@@ -430,7 +525,7 @@ test("while a request pin is open, no link, pick, Back, Compare or Close changes
 });
 
 test("a link goes to the route pattern with the fewest free parts, and to no frame when no pattern fits", async () => {
-  const client = await serve(seeded);
+  const { scope: client } = await serve(seeded);
 
   expect(
     client.run(walkTarget, { input: { rows: seeded, from: projects, href: "/projects/new" } })?.key,
