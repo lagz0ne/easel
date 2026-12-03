@@ -1,6 +1,6 @@
 # Mission: texts speed
 
-Lead: easel-fd (paseo fa0e0570, `m: texts speed`). Accepted: 2026-11-26, "Accept the top of tasks/texts-speed.md with TanStack Virtual". Done: open.
+Lead: easel-fd (paseo fa0e0570, `m: texts speed`). Accepted: 2026-11-26, "Accept the top of tasks/texts-speed.md with TanStack Virtual". Done: not done. Retired 2026-12-03 by the person ("settlte th eno texts, whatever left, clean those up"). The texts feature goes out of easel (`tasks/no-texts.md`, D2 of `tasks/create-design.md`). Its uncommitted work was removed from the checkout; a copy is in `~/work/tmp/2026-12-03-tinkered-037/texts-speed-leftovers.patch`.
 
 ## Mission
 
