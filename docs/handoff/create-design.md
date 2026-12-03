@@ -54,8 +54,10 @@ real views of create, drift in both directions at each live commit, and a gate f
   with the scope and the arrangement under our control, as m: create/design-from-app does in
   `apps/app/tests/specimens`. `app/design/frame-world.tsx` runs all of create in one browser page: the real
   operations on PGlite, seeded by the real operations, with the real client. `?as=`, `?at=`, `?data=` and
-  `window.world.advance` control it. `bun run smoke:frame` (6 of 6, start 5.3 s). P2 waits for the plan: easel
-  stage bundle with stubs and assets, a frame is a world from its value, states as seeds, the arrangement.
+  `window.world.advance` control it. `bun run smoke:frame` (6 of 6, start 5.3 s). PARKED by the person: the server
+  of create in a frame, and stubs and shims in the easel bundle, make easel complex and limit the platform. P2 waits
+  for the pick: A frames as the specimens (client capsules and a fake server from the contracts), B arrangement only,
+  C a URL to the Bun world host.
 - P2a live world (done 2026-12-03, create-design 1ea3b78): `bun run live` starts the server capsules and the
   client of create on the test world of the stage (pglite, fake github, seeded people), with a test clock. The
   page gets the world time and a world bar (+1 h ... +30 days). `bun run smoke:live` (12 s) proves roles, a real
