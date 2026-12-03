@@ -50,6 +50,12 @@ real views of create, drift in both directions at each live commit, and a gate f
 
 ## Waiting on the human
 
+- P2a live world (done 2026-12-03, create-design 1ea3b78): `bun run live` starts the server capsules and the
+  client of create on the test world of the stage (pglite, fake github, seeded people), with a test clock. The
+  page gets the world time and a world bar (+1 h ... +30 days). `bun run smoke:live` (12 s) proves roles, a real
+  operation and the clock; `-- --last` reads the verdict. The client is in
+  `~/work/tmp/2026-12-02-create-design-copy/live-client` (`bun run live -- --build` makes it on offload). P2 waits
+  for the pick of how the person opens the world: A hub URL behind a login (pick), B easel frames, C screenshots.
 - P1 (done 2026-12-03, create-design 9630e4c): the pin is create eada1bcb. After an edit of `app/`, run
   `bun run copy` again: the review reads the copy, not the repo. `bun run ia -- --last` checks the IA proof
   against the pin. P2 (expected behavior) waits for the pick of its format.
@@ -99,6 +105,8 @@ bun scripts/embed-client.ts && bun --bun vp test --run --reporter=json --outputF
   from the copy root. `offload` copies no `node_modules`: each command runs `design/link.sh` first.
 - `offload` keeps only part of the output of a failed run. Read a JSON report (`--pull`), not the log.
 - A stale offload base made create's `bugs-mine` browser test fail. `offload --clean` fixed it once.
+- The server capsules of create do not bundle for a browser (bun, child_process, node:sqlite). The world runs
+  in a Bun host. The client reads the time with Date.now, so the host shifts Date in the page.
 - A mission check stops at about 90 s. `smoke:gd3` reads the verdict of the last `check:create`.
 
 ## Start here
