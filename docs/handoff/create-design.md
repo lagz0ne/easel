@@ -50,6 +50,12 @@ real views of create, drift in both directions at each live commit, and a gate f
 
 ## Waiting on the human
 
+- P2c screen part on fakes (done 2026-12-03, create-design 8495c7a): the person: "fake is not what a bad thing, that's
+  the flexbility to express, and those capsules are a guardrail to right fixture (partly)", "just import screen part
+  and emulate only whats needed". `app/design/fake/`: RunPage of create, a client scope with only runsApi and
+  runsBoard, and a fake server of the same contract capsules with implement from a named state. Tinker refuses a
+  missing implement key; `notInState` answers the others with a clear failure. `bun run smoke:fake` (6 of 6).
+  Next: the states as easel frames, one stage screen per state.
 - P2b frame world (done 2026-12-03, create-design 9e4852d): the person wants the code of create synced into easel,
   with the scope and the arrangement under our control, as m: create/design-from-app does in
   `apps/app/tests/specimens`. `app/design/frame-world.tsx` runs all of create in one browser page: the real
