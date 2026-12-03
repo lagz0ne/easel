@@ -37,6 +37,10 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: The image has the browser this Playwright wants
         run: test -x "$(bun -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')"
+      - name: Keep the node of the image for tinker check (tinkered ADR 0190)
+        run: |
+          node --version
+          echo "TINKER_NODE=$(command -v node)" >> "$GITHUB_ENV"
       - name: Block node
         run: |
           mkdir -p "$RUNNER_TEMP/no-node"
@@ -58,7 +62,8 @@ jobs:
           tar -xzf "$dir/nats.tar.gz" -C "$dir" --strip-components=1
           "$dir/nats-server" --version
           echo "NATS_SERVER=$dir/nats-server" >> "$GITHUB_ENV"
-      - run: bun run check:plain
+      - name: tinker check on node; the app and its tests stay on Bun
+        run: bun cmds/embed-client.ts && "$TINKER_NODE" node_modules/@tinkered/cli/dist/cli.mjs check
 
   style:
     runs-on: ubuntu-latest

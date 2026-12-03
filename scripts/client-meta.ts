@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from "node:fs/promises";
+
 import type { Plugin } from "vite-plus";
 
 export function clientMeta(root: string): Plugin {
@@ -18,7 +20,8 @@ export function clientMeta(root: string): Plugin {
           return [local(id), { imports: imports.map((path) => ({ path: local(path) })) }];
         }),
       );
-      await Bun.write(`${base}/dist/client-meta.json`, JSON.stringify({ inputs }, null, 2));
+      await mkdir(`${base}/dist`, { recursive: true });
+      await writeFile(`${base}/dist/client-meta.json`, JSON.stringify({ inputs }, null, 2));
     },
   };
 }

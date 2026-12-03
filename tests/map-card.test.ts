@@ -138,6 +138,22 @@ test("a graph in format 3 gives each op line with its 6 fields, and its header, 
   });
 });
 
+const graphTextOfFormat4 = [
+  "# tinker.graph 4",
+  "access.addressKey exits{value} faults{} reads{} writes{} calls{access.prefix64} uses{} tree{?? if ??(access.prefix64)} own{1} depth{1} reach{1} weight{3}",
+  "capsule access exports{login=access.login} governs{} config{} hooks{}",
+  "outside scripts files{2} lines{59}",
+].join("\n");
+
+test("a graph in format 4 gives each op line with its 6 fields and its tree facts after them, and its capsule and outside lines give no op", async () => {
+  const app = await scope();
+  const graph = app.run(mapGraph, { input: graphTextOfFormat4 });
+
+  expect(graph).toEqual({
+    "access.addressKey": { reads: [], writes: [], calls: ["access.prefix64"] },
+  });
+});
+
 test("the card of a state shows its sample, each action with its graph, and each answer in the order of the contract with the state that it leads to", async () => {
   const app = await scope();
   const graph = app.run(mapGraph, { input: graphText });

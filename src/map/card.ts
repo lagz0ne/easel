@@ -19,7 +19,7 @@ export const mapGraph = operation({
   input: z.string(),
   run: (_, { input }): MapGraph => {
     const line =
-      /^(\S+) exits\{[^}]*\} faults\{[^}]*\} reads\{([^}]*)\} writes\{([^}]*)\} calls\{([^}]*)\} uses\{[^}]*\}$/;
+      /^(\S+) exits\{[^}]*\} faults\{[^}]*\} reads\{([^}]*)\} writes\{([^}]*)\} calls\{([^}]*)\} uses\{[^}]*\}(?: |$)/;
     return Object.fromEntries(
       input.split("\n").flatMap((text) => {
         const found = line.exec(text.trim());

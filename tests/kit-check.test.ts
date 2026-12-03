@@ -172,6 +172,7 @@ test("a check of 25 classes that are not in the kit runs few operations: each ru
   const runs = { n: 0 };
   const counted = capsule({
     label: "test.countRuns",
+    governance: true,
     hooks: {
       run(event) {
         runs.n++;

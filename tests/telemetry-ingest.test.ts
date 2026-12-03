@@ -47,7 +47,7 @@ afterAll(async () => {
 });
 
 for (const [name, make] of Object.entries(sinks)) {
-  test(`${name}: a tab batch posted to /api/telemetry makes no server span or log line`, async () => {
+  test(`${name}: a tab batch posted to /api/telemetry makes no server span or log line: the one span is the start of the routes capsule`, async () => {
     const [sink, tabs] = make();
     const stop = new AbortController();
     const app = await createScope({
@@ -79,7 +79,7 @@ for (const [name, make] of Object.entries(sinks)) {
           group.scopeSpans.flatMap((scope) => scope.spans.map((span) => span.name)),
       ),
     );
-    expect(spans).toEqual([]);
+    expect(spans).toEqual(["routes.start"]);
     const groups: {
       resource: { attributes: { key: string; value: { stringValue: string } }[] };
       scopeLogs: { logRecords: { body: { stringValue: string } }[] }[];

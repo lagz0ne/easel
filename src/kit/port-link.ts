@@ -1,4 +1,4 @@
-import { capsule, data, operation, resource, tag, transport } from "@tinkered/core";
+import { capsule, data, isEventFor, operation, resource, tag, transport } from "@tinkered/core";
 import { z } from "zod";
 
 const asked = { id: z.number(), address: z.string(), meta: z.record(z.string(), z.string()) };
@@ -198,12 +198,15 @@ export const portClient = capsule({
       return next();
     },
     run(event) {
-      const [call, watch] = [event, event];
       const kept = event.load(clientSide, transport.kept).get();
       const hook = { run: event.run, log: event.log, signal: event.call?.signal };
 
-      if (call.is(clientCall)) return kept?.protocol.callOver(kept.side, hook, call.input);
-      if (watch.is(clientWatch)) return kept?.protocol.watchOver(kept.side, hook, watch.input);
+      if (isEventFor(event, clientCall)) {
+        return kept?.protocol.callOver(kept.side, hook, event.input);
+      }
+      if (isEventFor(event, clientWatch)) {
+        return kept?.protocol.watchOver(kept.side, hook, event.input);
+      }
       return event.next();
     },
   },
@@ -293,7 +296,6 @@ export const portServer = capsule({
       return next();
     },
     run(event) {
-      const [port, one, many] = [event, event, event];
       const kept = event.load(serverSide, transport.kept).get();
       const hook = { run: event.run, log: event.log, signal: event.call?.signal };
 
@@ -323,7 +325,7 @@ export const portServer = capsule({
         const streams = new Map<number, AbortController>();
         const session = (address: string, signal: AbortSignal) => {
           const request = transport.request(new Request(`http://port.invalid/${address}`));
-          return port.session({ tags: [request, transport.requestStop(signal)] }, sessionMeta);
+          return event.session({ tags: [request, transport.requestStop(signal)] }, sessionMeta);
         };
         const onCall = (m: Extract<z.infer<typeof wire>, { t: "call" }>) => {
           const { t: _, id, ...input } = m;
@@ -372,9 +374,9 @@ export const portServer = capsule({
         });
       };
 
-      if (port.is(accept)) return listen(port.input);
-      if (one.is(serve)) return answer(one.input);
-      if (many.is(serveStream)) return stream(many.input);
+      if (isEventFor(event, accept)) return listen(event.input);
+      if (isEventFor(event, serve)) return answer(event.input);
+      if (isEventFor(event, serveStream)) return stream(event.input);
       return event.next();
     },
   },

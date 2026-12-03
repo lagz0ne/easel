@@ -135,7 +135,7 @@ test("O2 fixed: a push is a send span in the writer's trace, linked from each re
   expect(since(duke.seen.logs, 0).some((l) => l.message === "remoteData.receive")).toBe(true);
 });
 
-test("O3 gone: a basket watch is one trace per client life; a normal close ends it ok", async () => {
+test("O3 gone: a basket watch is one span per client life, under the load of its cell in the trace of the capsule start; a normal close ends it ok", async () => {
   const { join } = await boot();
   const { client, seen } = await join("duke");
 
@@ -143,7 +143,10 @@ test("O3 gone: a basket watch is one trace per client life; a normal close ends 
   await client.close();
   const watches = seen.spans.filter((s) => s.name === "ws.watch");
   expect(watches.length).toBe(3);
-  expect(new Set(watches.map((s) => s.traceId)).size).toBe(3);
+  const parents = new Map(seen.spans.map((s) => [s.spanId, s.name]));
+  const cellOf = (s: Observe.Span) => parents.get(s.parentSpanId ?? "");
+  expect(watches.map(cellOf).sort()).toEqual(["activity", "people", "todos"]);
+  expect(new Set(watches.map((s) => s.traceId)).size).toBe(1);
   expect(watches.every((s) => s.status === "ok" && s.error === undefined)).toBe(true);
 });
 

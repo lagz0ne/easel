@@ -1,4 +1,4 @@
-import { capsule, data, operation, tag, transport } from "@tinkered/core";
+import { capsule, data, isEventFor, operation, tag, transport } from "@tinkered/core";
 import { z } from "zod";
 
 import { firstPage } from "@/frames/contract";
@@ -47,7 +47,7 @@ export const firstServer = capsule({
     },
     run(event) {
       const kept = event.load(serverSide, transport.kept).get();
-      if (!kept || !event.is(answerAsked)) return event.next();
+      if (!kept || !isEventFor(event, answerAsked)) return event.next();
 
       const hook = { run: event.run, log: event.log, signal: event.call?.signal };
       return kept.protocol
