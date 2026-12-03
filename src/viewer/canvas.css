@@ -1844,6 +1844,15 @@ span.e-opt[data-picked="false"] {
   white-space: nowrap;
 }
 
+.e-pages-mark {
+  margin-left: auto;
+  padding: 0 var(--e-1);
+  border: 1px solid var(--e-line);
+  border-radius: var(--e-radius-full);
+  color: var(--e-muted);
+  font-size: var(--e-size-0);
+}
+
 .e-find-names [role="option"]:has(.e-find-page) {
   display: flex;
   gap: var(--e-2);

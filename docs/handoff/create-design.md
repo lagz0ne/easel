@@ -50,6 +50,10 @@ real views of create, drift in both directions at each live commit, and a gate f
 
 ## Waiting on the human
 
+- stage-canvas (now, 2026-12-03): the person picked A, one canvas: "stage-canvas: go A, one canvas". The spec is
+  SPEC-stage.md decisions 29 to 33 (easel 68f380a). T5a (stage pages on the canvas viewer) is in work: stream
+  `stage-canvas.t5a`, test `tests/browser/stage-canvas.test.tsx`. Then T5b (requests and click decision), T5c (the
+  Stage layer goes), and the live check on easel-create by the person.
 - P2c screen part on fakes (done 2026-12-03, create-design 8495c7a): the person: "fake is not what a bad thing, that's
   the flexbility to express, and those capsules are a guardrail to right fixture (partly)", "just import screen part
   and emulate only whats needed". `app/design/fake/`: RunPage of create, a client scope with only runsApi and
@@ -57,7 +61,9 @@ real views of create, drift in both directions at each live commit, and a gate f
   missing implement key; `notInState` answers the others with a clear failure. `bun run smoke:fake` (6 of 6).
   Done after (create-design bfbf934): `CREATE_DESIGN_PARTS=studio` gives one stage screen for each state at 1440
   and 390; `bun run smoke:parts` (9 of 9 on a test easel). On easel-create: canvas `create-studio-parts`. The frame
-  view runs `keepStorage` first, because the sandbox blocks localStorage.
+  view runs `keepStorage` first, because the sandbox blocks localStorage. The person picked A (2026-12-03): 10 Studio
+  states now (create-design d10c400; a state can click one control after load, `act`); smoke:parts 21 of 21; easel-create
+  rev 2. Next: B, Thư viện then home, the same way.
 - P2b frame world (done 2026-12-03, create-design 9e4852d): the person wants the code of create synced into easel,
   with the scope and the arrangement under our control, as m: create/design-from-app does in
   `apps/app/tests/specimens`. `app/design/frame-world.tsx` runs all of create in one browser page: the real

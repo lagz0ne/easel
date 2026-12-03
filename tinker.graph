@@ -1350,6 +1350,7 @@ viewer.holdWords exits{value} faults{} reads{} writes{} calls{viewer.agreementWo
 viewer.htmlLocale exits{value} faults{} reads{} writes{} calls{} uses{} tree{&& if && if} own{4} depth{1} reach{0} weight{4}
 viewer.joinOffers exits{value} faults{} reads{} writes{} calls{} uses{} tree{for(?? ??)} own{1} depth{1} reach{0} weight{1}
 viewer.keepName exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
+viewer.keepsStagePage exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| if ||} own{3} depth{1} reach{0} weight{3}
 viewer.keptName exits{value} faults{} reads{} writes{} calls{} uses{} tree{??} own{0} depth{0} reach{0} weight{0}
 viewer.lastActOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??) if if} own{3} depth{1} reach{0} weight{3}
 viewer.leaveWalk exits{left,stays} faults{} reads{viewer.draft.get} writes{viewer.requestMode.set,viewer.walking.set} calls{} uses{} tree{if} own{1} depth{1} reach{0} weight{1}
@@ -1372,7 +1373,7 @@ viewer.openPage exits{value} faults{} reads{} writes{} calls{viewer.openLink} us
 viewer.openRequest exits{value} faults{} reads{viewer.openedRequest.get} writes{viewer.controlsFor.set,viewer.openedRequest.set} calls{viewer.closeRequest} uses{} tree{&& if viewer.closeRequest} own{2} depth{1} reach{1} weight{2}
 viewer.outdatedLine exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| if ?? if ?? ?? ?:} own{4} depth{1} reach{0} weight{4}
 viewer.outdatedOf exits{value} faults{} reads{} writes{} calls{viewer.frameCause} uses{} tree{if viewer.frameCause || if ?? ??} own{3} depth{1} reach{1} weight{7}
-viewer.pageToShow exits{value} faults{} reads{} writes{} calls{} uses{} tree{if && if ??} own{3} depth{1} reach{0} weight{3}
+viewer.pageToShow exits{value} faults{} reads{} writes{} calls{viewer.keepsStagePage} uses{} tree{viewer.keepsStagePage if if && if ??} own{4} depth{1} reach{1} weight{7}
 viewer.pasteShot exits{value} faults{} reads{viewer.draft.get} writes{viewer.draft.set} calls{viewer.readBase64} uses{} tree{if if if viewer.readBase64 || if} own{5} depth{1} reach{1} weight{6}
 viewer.pickBackend exits{restarted,same,stays} faults{} reads{?,viewer.walking.get} writes{viewer.walking.set} calls{viewer.pickBoard,viewer.walkFree} uses{viewer.backendNow} tree{||(viewer.walkFree) if if viewer.pickBoard} own{3} depth{1} reach{3} weight{5}
 viewer.pickBoard exits{value} faults{} reads{?} writes{viewer.switchPicks.set} calls{viewer.textboxOpen} uses{viewer.picksNow} tree{viewer.textboxOpen if} own{1} depth{1} reach{1} weight{1}
@@ -1482,6 +1483,10 @@ view src/issues/board.tsx#Board reads{?} runs{?}
 view src/issues/board.tsx#Card reads{} runs{?}
 view src/issues/board.tsx#IssuesHome reads{issues.me.get} runs{?,issues.signIn}
 view src/issues/board.tsx#Thread reads{?} runs{?}
+view src/routes.tsx#SignedInCanvas reads{?} runs{}
+view src/stage/canvas-frames.tsx#StageFrames reads{?} runs{}
+view src/stage/canvas-frames.tsx#StageLiveDoc reads{?} runs{}
+view src/stage/canvas-frames.tsx#StageShell reads{viewer.liveSet.get,viewer.painted.get} runs{}
 view src/stage/layer.tsx#StageDecision reads{} runs{stage.back}
 view src/stage/layer.tsx#StageFrame reads{?,stage.kept.get,stage.marked.get,stage.talk.get} runs{}
 view src/stage/layer.tsx#StageLayer reads{stage.walk.get} runs{}
@@ -1521,6 +1526,7 @@ view src/viewer/canvas.tsx#SectionNames reads{?,frames.sections.where} runs{}
 view src/viewer/canvas.tsx#SelectField reads{} runs{viewer.runControl}
 view src/viewer/canvas.tsx#Shell reads{kit.kit.of,viewer.holding.get,viewer.liveSet.get,viewer.painted.get} runs{}
 view src/viewer/canvas.tsx#SideColumn reads{?} runs{}
+view src/viewer/canvas.tsx#StageCanvasPage reads{?,viewer.requestMode.get} runs{}
 view src/viewer/canvas.tsx#SwitchField reads{} runs{viewer.runControl}
 view src/viewer/canvas.tsx#TypedField reads{} runs{viewer.runControl}
 view src/viewer/canvas.tsx#ZoomPick reads{viewer.openMenu.get,viewer.zoomShown.get} runs{viewer.setMenu,viewer.zoomStep}
@@ -1708,5 +1714,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{246} lines{58178}
+outside tests files{247} lines{58531}
 outside vendor files{26} lines{3747}

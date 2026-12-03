@@ -5,6 +5,7 @@ import {
   useLocation,
 } from "@tanstack/react-router";
 import type { Scope } from "@tinkered/core";
+import { useData } from "@tinkered/react";
 import { lazy, Suspense } from "react";
 import { z } from "zod";
 
@@ -13,10 +14,13 @@ import { baseVersion } from "~/components/health";
 import { HomePage, OpenPage } from "@/home/home";
 import { readHome, readSignInLink } from "@/home/signin";
 import { Board, IssuesHome, Thread } from "@/issues/board";
+import { stagePagesShown } from "@/stage/pages";
 import { LayerSwitch } from "@/stage/switch";
+import type { StageLayerName } from "@/stage/switch";
 import { TodoList } from "@/todo/todo-list";
 import { Canvas } from "@/viewer/canvas";
 import { openPage } from "@/viewer/gate";
+import { stagePagePrefix } from "@/viewer/pages";
 import { Opening, Viewer } from "@/viewer/viewer";
 import { readTextsPage } from "@/words/page-data";
 import { TextsPage } from "@/words/texts";
@@ -45,6 +49,42 @@ const open = createRoute({
 
 const LazyStageView = lazy(() => import("@/stage/stage-view"));
 
+const LazyStageFrames = lazy(() => import("@/stage/canvas-frames"));
+
+type SignedInProps = {
+  canvas: string;
+  me: { name: string; owner: boolean };
+  aim: string;
+  layer: StageLayerName;
+};
+
+function SignedInCanvas({ canvas, me, aim, layer }: SignedInProps) {
+  const staged = useData(stagePagesShown({ canvas }));
+  const keys = JSON.stringify({
+    loaded: staged.loaded,
+    keys: staged.pages.map((p) => stagePagePrefix + p.page),
+  });
+
+  return (
+    <>
+      {layer === "stage" ? (
+        <Suspense fallback={null}>
+          <LazyStageView canvas={canvas} />
+        </Suspense>
+      ) : (
+        <Canvas
+          canvas={canvas}
+          opening={<Opening />}
+          me={me}
+          aim={aim}
+          stage={{ keys, pages: staged.pages, Frames: LazyStageFrames }}
+        />
+      )}
+      <LayerSwitch canvas={canvas} layer={layer} />
+    </>
+  );
+}
+
 const canvas = createRoute({
   getParentRoute: () => root,
   path: "/c/$canvas",
@@ -59,23 +99,8 @@ const canvas = createRoute({
     const aim = useLocation({ select: (at) => at.hash });
     if (who.kind !== "in") return <HomePage who={who} site={site} />;
 
-    return (
-      <>
-        {layer === "stage" ? (
-          <Suspense fallback={null}>
-            <LazyStageView canvas={key} />
-          </Suspense>
-        ) : (
-          <Canvas
-            canvas={key}
-            opening={<Opening />}
-            me={{ name: who.name, owner: who.owner }}
-            aim={aim}
-          />
-        )}
-        <LayerSwitch canvas={key} layer={layer} />
-      </>
-    );
+    const me = { name: who.name, owner: who.owner };
+    return <SignedInCanvas canvas={key} me={me} aim={aim} layer={layer} />;
   },
 });
 

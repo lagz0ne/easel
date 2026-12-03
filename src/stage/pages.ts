@@ -11,3 +11,16 @@ export const stagePageList = resource({
   depends: (c) => ({ pages: stage.board.stagePages.where({ canvas: c.canvas }) }),
   factory: ({ pages }): BoardPage[] => [...pages.get()].sort((a, b) => a.order - b.order),
 });
+
+export const stagePagesShown = resource({
+  label: "stage.pagesShown",
+  config: { canvas: layerCanvas.required },
+  depends: (c) => ({
+    pages: stagePageList({ canvas: c.canvas }),
+    state: stage.board.status(stage.board.stagePages.where({ canvas: c.canvas })),
+  }),
+  factory: ({ pages, state }) => ({
+    loaded: (state.get()?.status ?? "pending") !== "pending",
+    pages: pages.get(),
+  }),
+});

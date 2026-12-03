@@ -1,6 +1,7 @@
 import { data, operation, resource, tag } from "@tinkered/core";
 import { useData, useResource, useRun } from "@tinkered/react";
-import { Fragment, memo, useId } from "react";
+import { Fragment, memo, Suspense, useId } from "react";
+import type { ComponentType } from "react";
 import { z } from "zod";
 
 import { frames } from "@/frames";
@@ -14,6 +15,7 @@ import { paneScript } from "@/kit/controls";
 import type { ControlShown, PanePlace } from "@/kit/controls";
 import { fixtureSwitch } from "@/kit/fixtures";
 import { teamTexts } from "@/kit/texts";
+import type { BoardPage } from "@/stage/contract";
 import { frameWords, wordsFor } from "@/words/frame-words";
 
 import "./canvas.css";
@@ -52,7 +54,14 @@ import { frameFromLink } from "./frame-link";
 import { personOfPage } from "./hold";
 import { MenuShell, menuCode } from "./menu-code";
 import { openMenu, setMenu } from "./overlays";
-import { pageInAddress, pageList, shellBoxes, showRequest } from "./pages";
+import {
+  noStageKeys,
+  pageInAddress,
+  pageList,
+  shellBoxes,
+  showRequest,
+  stagePagePrefix,
+} from "./pages";
 import { PagesButton } from "./pages-list";
 import { Panel, RequestsButton } from "./panel";
 import { FramePicture } from "./picture";
@@ -804,13 +813,15 @@ const icons = {
   close: "M18 6 6 18M6 6l12 12",
 } as const;
 
-function Dock({ canvas, page }: { canvas: string; page: string }) {
+type DockProps = { canvas: string; page: string; stagePages: readonly BoardPage[] };
+
+function Dock({ canvas, page, stagePages }: DockProps) {
   return (
     <div className="e-dock" role="toolbar" aria-label="Canvas">
       <RequestButton />
       <RequestsButton canvas={canvas} />
       <FindButton />
-      <PagesButton canvas={canvas} page={page} />
+      <PagesButton canvas={canvas} page={page} stagePages={stagePages} />
       <span className="e-dock-sep" aria-hidden="true" />
       <ZoomPick />
     </div>
@@ -971,7 +982,21 @@ const shownFrames = resource({
 
 type SignedIn = { name: string; owner: boolean };
 
-type CanvasProps = { canvas: string; opening: React.ReactNode; me?: SignedIn; aim?: string };
+export type StageFramesView = ComponentType<{ canvas: string; page: string }>;
+
+export type StageParts = {
+  keys: string;
+  pages: readonly BoardPage[];
+  Frames: StageFramesView;
+};
+
+type CanvasProps = {
+  canvas: string;
+  opening: React.ReactNode;
+  me?: SignedIn;
+  aim?: string;
+  stage?: StageParts;
+};
 
 type PageProps = {
   canvas: string;
@@ -979,18 +1004,75 @@ type PageProps = {
   opening: React.ReactNode;
   signedIn: { name: string; owner: string };
   aim: string;
+  stagePages: readonly BoardPage[];
 };
 
-export function Canvas({ canvas, opening, me, aim = "" }: CanvasProps) {
-  const page = useData(pageInAddress({ canvas }));
+const noStagePages: readonly BoardPage[] = [];
+
+const noFrames: readonly FrameInfo[] = [];
+
+export function Canvas({ canvas, opening, me, aim = "", stage: parts }: CanvasProps) {
+  const page = useData(pageInAddress({ canvas, stage: parts?.keys ?? noStageKeys }));
   useData(picksInAddress({}));
   if (page === null) return opening;
 
   const signedIn = { name: me?.name ?? "", owner: `${me?.owner === true}` };
-  return <CanvasPage canvas={canvas} page={page} opening={opening} signedIn={signedIn} aim={aim} />;
+  const props = { canvas, page, opening, signedIn, aim };
+  return <ShownPage {...props} parts={parts} />;
 }
 
-function CanvasPage({ canvas, page, opening, signedIn, aim }: PageProps) {
+function ShownPage({ parts, ...props }: Omit<PageProps, "stagePages"> & { parts?: StageParts }) {
+  const stagePages = parts?.pages ?? noStagePages;
+  if (!props.page.startsWith(stagePagePrefix)) {
+    return <CanvasPage {...props} stagePages={stagePages} />;
+  }
+  if (!parts) return props.opening;
+
+  return <StageCanvasPage {...props} stagePages={stagePages} Frames={parts.Frames} />;
+}
+
+type StagePageProps = Omit<PageProps, "opening" | "aim"> & { Frames: StageFramesView };
+
+function StageCanvasPage({ canvas, page, signedIn, stagePages, Frames }: StagePageProps) {
+  const at = useResource(stage);
+  useResource(escapeKey);
+  useResource(slashKey);
+  useResource(zoomKeys);
+  useResource(menuCode);
+  const mode = useData(requestMode, (on) => (on ? "request" : "view"));
+  useData(clockTicker({ canvas }));
+  useData(personOfPage(signedIn));
+
+  return (
+    <main className="e-canvas" data-mode={mode}>
+      <section
+        key={page}
+        ref={at.viewport}
+        data-page={page}
+        data-stage=""
+        className="e-viewport e-light"
+        aria-label="Frames"
+        onPointerMove={(event) => at.pointerAt(event.clientX, event.clientY)}
+        onPointerLeave={() => at.pointerOff()}
+      >
+        <div ref={at.world} className="e-world">
+          <Suspense fallback={null}>
+            <Frames canvas={canvas} page={page.slice(stagePagePrefix.length)} />
+          </Suspense>
+        </div>
+      </section>
+      <div className="e-top">
+        <BackBar canvas={canvas} shown={signedIn.name !== ""} />
+        <NewVersion canvas={canvas} />
+      </div>
+      <Dock canvas={canvas} page={page} stagePages={stagePages} />
+      <FindList canvas={canvas} page={page} list={noFrames} />
+      <CardAt canvas={canvas} page={page} list={noFrames} />
+    </main>
+  );
+}
+
+function CanvasPage({ canvas, page, opening, signedIn, aim, stagePages }: PageProps) {
   const part = frames.board.frames.where({ canvas, page });
   const list = useData(part);
   const state = useData(frames.board.status(part));
@@ -1103,7 +1185,7 @@ function CanvasPage({ canvas, page, opening, signedIn, aim }: PageProps) {
         <DropStatus canvas={canvas} page={page} shown={signedIn.name !== ""} />
       </div>
       <SwitchStick canvas={canvas} />
-      <Dock canvas={canvas} page={page} />
+      <Dock canvas={canvas} page={page} stagePages={stagePages} />
       <FindList canvas={canvas} page={page} list={list} />
       <CardAt canvas={canvas} page={page} list={list} />
       <ControlsPanel canvas={canvas} page={page} list={list} />

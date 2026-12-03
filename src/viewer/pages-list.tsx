@@ -1,15 +1,19 @@
 import { useData, useRun } from "@tinkered/react";
 
+import type { BoardPage } from "@/stage/contract";
+
 import { MenuShell } from "./menu-code";
 import type { MenuParts } from "./menu-code";
 import { openMenu, setMenu } from "./overlays";
-import { pageList, pickPage } from "./pages";
+import { pageList, pickPage, stagePagePrefix } from "./pages";
 
-type PageProps = { canvas: string; page: string };
+type PageProps = { canvas: string; page: string; stagePages: readonly BoardPage[] };
 
-export function PagesButton({ canvas, page }: PageProps) {
+export function PagesButton({ canvas, page, stagePages }: PageProps) {
   const open = useData(openMenu, (m) => m === "pages");
-  const name = useData(pageList({ canvas })).find((p) => p.key === page)?.name;
+  const canvasName = useData(pageList({ canvas })).find((p) => p.key === page)?.name;
+  const stageName = stagePages.find((p) => stagePagePrefix + p.page === page)?.page;
+  const name = canvasName ?? stageName;
   const set = useRun(setMenu);
 
   return (
@@ -30,14 +34,14 @@ export function PagesButton({ canvas, page }: PageProps) {
     >
       {(Menu) => (
         <Menu.Positioner className="e-menu-pos" side="top" sideOffset={8}>
-          <PagesMenu canvas={canvas} page={page} Menu={Menu} />
+          <PagesMenu canvas={canvas} page={page} stagePages={stagePages} Menu={Menu} />
         </Menu.Positioner>
       )}
     </MenuShell>
   );
 }
 
-function PagesMenu({ canvas, page, Menu }: PageProps & { Menu: MenuParts }) {
+function PagesMenu({ canvas, page, stagePages, Menu }: PageProps & { Menu: MenuParts }) {
   const all = useData(pageList({ canvas }));
   const pick = useRun(pickPage);
 
@@ -52,6 +56,20 @@ function PagesMenu({ canvas, page, Menu }: PageProps & { Menu: MenuParts }) {
             onClick={() => pick.run({ input: { canvas, page: p.key, shown: page } })}
           >
             <span className="e-pages-name">{p.name}</span>
+            <span className="e-menu-n">{p.frames}</span>
+          </Menu.RadioItem>
+        ))}
+        {stagePages.map((p) => (
+          <Menu.RadioItem
+            key={stagePagePrefix + p.page}
+            value={stagePagePrefix + p.page}
+            aria-label={`${p.page}, stage page, ${p.frames} ${p.frames === 1 ? "frame" : "frames"}`}
+            onClick={() =>
+              pick.run({ input: { canvas, page: stagePagePrefix + p.page, shown: page } })
+            }
+          >
+            <span className="e-pages-name">{p.page}</span>
+            <span className="e-pages-mark">stage</span>
             <span className="e-menu-n">{p.frames}</span>
           </Menu.RadioItem>
         ))}

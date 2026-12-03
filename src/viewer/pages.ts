@@ -11,7 +11,15 @@ const pagesCanvas = tag<string>({ label: "viewer.pagesCanvas" });
 
 const pagesPage = tag<string>({ label: "viewer.pagesPage" });
 
+const pagesStage = tag<string>({ label: "viewer.pagesStage" });
+
 export const pageParam = "page";
+
+export const stagePagePrefix = "stage:";
+
+export const stageKeysShape = z.object({ loaded: z.boolean(), keys: z.array(z.string()) });
+
+export const noStageKeys = JSON.stringify({ loaded: true, keys: [] });
 
 export const pagePicked = data<{ canvas: string; page: string } | null>({
   label: "viewer.pagePicked",
@@ -30,14 +38,27 @@ export const pageList = resource({
   factory: ({ all }) => (all.get() ?? []).toSorted((a, b) => a.order - b.order),
 });
 
+const keepsStagePage = operation({
+  label: "viewer.keepsStagePage",
+  input: z.object({ wanted: z.string().nullable(), stageKeys: stageKeysShape }),
+  run: (_, { input: { wanted, stageKeys } }) => {
+    if (wanted === null || !wanted.startsWith(stagePagePrefix)) return false;
+
+    return !stageKeys.loaded || stageKeys.keys.includes(wanted);
+  },
+});
+
 const pageToShow = operation({
   label: "viewer.pageToShow",
   input: z.object({
     wanted: z.string().nullable(),
     keys: z.array(z.string()),
     loaded: z.boolean(),
+    stageKeys: stageKeysShape,
   }),
-  run: (_, { input: { wanted, keys, loaded } }) => {
+  depends: { keepsStagePage },
+  run: ({ keepsStagePage }, { input: { wanted, keys, loaded, stageKeys } }) => {
+    if (keepsStagePage.run({ input: { wanted, stageKeys } })) return wanted;
     if (!loaded) return wanted;
     if (wanted !== null && keys.includes(wanted)) return wanted;
 
@@ -47,7 +68,7 @@ const pageToShow = operation({
 
 export const shownPage = resource({
   label: "viewer.shownPage",
-  config: { canvas: pagesCanvas.required },
+  config: { canvas: pagesCanvas.required, stage: pagesStage.required },
   depends: (c) => ({
     list: pageList({ canvas: c.canvas }),
     state: frames.board.status(frames.board.pages.where({ canvas: c.canvas })),
@@ -59,14 +80,15 @@ export const shownPage = resource({
     const wanted = picked?.canvas === ctx.config.canvas ? picked.page : asked;
     const keys = list.get().map((p) => p.key);
     const loaded = (state.get()?.status ?? "pending") !== "pending";
-    return pageToShow.run({ input: { wanted, keys, loaded } });
+    const stageKeys = stageKeysShape.parse(JSON.parse(ctx.config.stage));
+    return pageToShow.run({ input: { wanted, keys, loaded, stageKeys } });
   },
 });
 
 export const pageInAddress = resource({
   label: "viewer.pageInAddress",
-  config: { canvas: pagesCanvas.required },
-  depends: (c) => ({ page: shownPage({ canvas: c.canvas }) }),
+  config: { canvas: pagesCanvas.required, stage: pagesStage.required },
+  depends: (c) => ({ page: shownPage({ canvas: c.canvas, stage: c.stage }) }),
   factory: ({ page }) => {
     const now = page.get();
     const url = new URL(location.href);
