@@ -50,6 +50,10 @@ real views of create, drift in both directions at each live commit, and a gate f
 
 ## Waiting on the human
 
+- v5 (2026-12-03): the person asked for a pivot: the current code is the truth, drift is expected, Doop is
+  material to converge (intended or a mistake), a world with roles and time, then delivered. The v5 top is
+  in `tasks/create-design.md` ("v5 proposal"). Pick for drift: B (`easel stage diff` and the facts of the
+  stage app). The leg `v5` waits; `l5` waits for it.
 - STOP: the person signs in (`EASEL_CONFIG_HOME=~/.config/secrets/easel-create-owner easel open --server
 https://easel-create.vibea.dev`), reads the 7 canvases, and decides the requests of the first area.
   Pick: entry (10 requests, first in the L6 order). Then D1, D2, D4, D7, D8 and L5 to L8.

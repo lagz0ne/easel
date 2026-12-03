@@ -13,6 +13,70 @@ v4 (2026-12-02) adds six lessons of a publish harness that the person gave. Each
 in `SPEC-extension.md` (X13 to X21): a guide made from the model, typed intent, refused marks, a data
 mark on comments, acceptance by the person only, and one-sentence asks as the test.
 
+## v5 proposal (waits for the person)
+
+The person on 2026-12-03: "for the easel to work for create at the current state. The mission should be
+changed slightly to delivered and awaiting to the next change requirement". The pivot, in the words of
+the person: "the current state is actually the current code", "Drift is expected", the Doop material is
+"the material to double check with human to see some changes are intended, some changes are more like a
+mistake. But both need to be converged", and "a fixture system, so we can emulate the world, and
+emulating different role and different states", with "the prototyping of time".
+
+Facts on 2026-12-03: create is 88 commits after the pin d961ac92 (head eada1bcb). It has a new route
+`/projects/$id/prompts` (and `$trace`), 60 new operations and 29 gone ones in `tinker.graph`. The world
+of `create-design` already runs on `makeTestClock`. Its `advance(ms)` wakes each `sleep` that is due, so
+the jobs of create run at the new time with no `Date` mock.
+
+### Mission (v5)
+
+easel shows create as the code is now: each screen, state, role and time comes from a copy of the code at a
+pin, with a world of test data. Each difference with the Doop design is a decision of the person: intended
+or a mistake. Then the mission is delivered, and it waits for the next change requirement.
+
+### Success (v5)
+
+- C1 · Current. The pin moves to the head of create. The IA, the stage, the walk and the review come from a
+  copy at that pin. A move of the pin is one command.
+- C2 · Drift. One command lists each route, operation and exit that is new or gone between two pins, and
+  the stage screens that it touches. `easel stage` tells which frames are new, gone or changed. A copy
+  with one planted exit gives 1 finding.
+- C3 · Converge. Each difference between Doop and the code is one request with two options: "Intended: the
+  code is right, the Doop frame retires" or "Mistake: create changes, with a note to the create lead".
+  The person decides each one, or defers it with a reason. This replaces GD2 and GD7.
+- C4 · World. One world of test data gives each role, each state of the cases, each data set and each
+  viewport. A variant names its role.
+- C5 · Time. A variant names a time (`+15m`, `+1d`, `+7d`). The world advances its clock, each due job of
+  create runs, and the stage shows the frames at that time. Check: the device sign-in code is expired at
+  `+15m`.
+- C6 · Delivered. The handoff says "delivered at pin <sha>, waits for the next change requirement". The
+  next ask goes through the loop of GD6.
+
+### Out in v5
+
+- GD5 (look, words, parts on rebuilt designs) and L6 (rebuild Doop by area): Doop is no longer the target.
+  Back with the next change requirement that needs a new design.
+- L7 becomes C2 at each move of the pin. L8 is the next change requirement after C6.
+
+### The decision: where drift lives
+
+- A · A script in `create-design` only (`bun run drift --to <sha>`). Cost: small. No easel change, but no
+  other product gets it.
+- B · `easel stage diff` in the easel CLI (frames new, gone or changed, by the hash that a put already
+  keeps), and the product gives its code facts through its stage app. Cost: medium. Pick: it is generic,
+  and the stage app is the plug today.
+- C · An extension `drift` on the easel SDK (D2, from `tasks/no-texts.md`). Cost: large. The SDK is not
+  built, and no lead holds no-texts. Back when the SDK exists.
+
+### Legs (v5)
+
+1. P1 · Move the pin to the head of create; understand, IA, walk and review at the new pin (C1).
+2. P2 · Drift: `bun run drift` and `easel stage diff` (C2). A stage CLI change, no UI change.
+3. P3 · Converge: the Doop conflicts as requests with the two options (C3).
+4. P4 · World: roles in the variant name (C4).
+5. P5 · Time: a time in the variant name, then a time control in the walk player (a stage UI change: 2 or
+   3 designs first) (C5).
+6. P6 · Delivered: handoff and report (C6).
+
 ## Mission
 
 easel governs the design of create. Each screen of create has an accepted model: its states, moves,
