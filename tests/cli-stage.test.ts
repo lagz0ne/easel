@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { bunSqlite } from "@tinkered/bun/sqlite";
 import { exits } from "@tinkered/cli/test";
-import { createScope } from "@tinkered/core";
+import { createScope, operation } from "@tinkered/core";
 import { makeTestClock, memory } from "@tinkered/core/testing";
 import { afterEach, expect, test } from "vite-plus/test";
 import type { z } from "zod";
@@ -258,4 +258,16 @@ test("the easel command reads stage check and stage put <canvas> --allow-drop; -
   const help = (await command(["--help"])).out;
   expect(help).toContain("  easel stage check [<canvas>]  ");
   expect(help).toContain("  easel stage put <canvas> [--allow-drop] [--variants <a,b>]\n");
+});
+
+test("the default tinker check of a stage starts the CLI with bun x, so it runs on node: Tinker 0.37 refuses Bun (ADR 0190)", async () => {
+  const readTinker = operation({
+    label: "test.stageTinker",
+    depends: { stageTinker },
+    run: ({ stageTinker }) => stageTinker,
+  });
+  const scope = await createScope({ capsules: [exits({ file: process.env.TINKER_EXITS })] }).ready;
+  closers.push(() => scope.close());
+
+  expect(scope.run(readTinker, {})).toEqual({ command: ["bun", "x", "tinker", "check"], cwd: "." });
 });

@@ -38,7 +38,7 @@ export const stageRunner = tag<{ command: readonly string[]; cwd: string }>({
 
 export const stageTinker = tag<{ command: readonly string[]; cwd: string }>({
   label: "cli.stageTinker",
-  default: { command: ["bun", "--bun", "tinker", "check"], cwd: "." },
+  default: { command: ["bun", "x", "tinker", "check"], cwd: "." },
 });
 
 export const runTinkerCheck = operation({
