@@ -220,7 +220,7 @@ public, max-age=31536000, immutable`. The frame is a sandboxed iframe with no sa
 
 19. **The canvas page has two layers: Canvas and Stage.** A switch at the top of the page changes
     the layer. The Stage switch shows only when the canvas has a stage. The address keeps the layer
-    (`?layer=stage`), so a link opens it.
+    (`?layer=stage`), so a link opens it. (Changed on 2026-12-03: one canvas, decisions 29 to 33.)
 20. **The stage layer has its own pages.** The page list shows the pages of the stage app, in its
     order. A section is a row with its name above it. The frames of a section go from left to
     right, in their order. No person and no agent moves a stage frame.
@@ -286,6 +286,37 @@ rule: **each level loads only what the level above it shows.**
        plain screen) gets the answer kinds from the contracts that its screen names (`contracts` in
        `stage.screens`). A call of another contract keeps the replies of its world (b1b4295).
 
+### One canvas (2026-12-03)
+
+The person on 2026-12-03 opened the canvas `create-studio-parts` and saw an empty page: the stage
+frames were on the Stage layer only. The person: "yeah, but frames should have the same, no?", then
+"stage-canvas: go A, one canvas". The variations were: (A) the canvas viewer shows the stage frames
+as locked frames (this one), (B) each stage write also puts a copy of each frame on the canvas, (C)
+two layers, and the Stage layer opens when the canvas has no frame. (B) makes a second truth that
+drifts from the code. (C) keeps the stage frames away from zoom, pan, find and the requests of the
+canvas. The prior art: the locked layers of Figma and the locked shapes of tldraw (a person sees,
+zooms and comments, but does not move them), and the pages of Figma (one list of pages for each file).
+
+29. **A stage page is a page of the canvas.** The page list of the canvas shows the canvas pages
+    first, then the stage pages in the order of the stage app. A stage page has the mark "stage".
+    Its address is `?page=stage:<page>`. A canvas page key has no `:`, so the two kinds of key
+    never meet. The Stage layer and its switch go when decision 33 ships.
+30. **The viewer places the stage frames.** A section is a row with its name above it. The frames of
+    a section go from left to right, in their order, with a gap of 80 px (`arrangeGap`). The next
+    section starts 160 px below the tallest frame of the row before it. A frame keeps the size of
+    its stage row. Zoom, pan, fit and find work as on a canvas page.
+31. **A stage frame is locked.** No person and no agent moves, resizes, deletes or marks it. A drop of
+    a picture on a stage page makes no frame. The label shows the name of the stage row.
+32. **A stage frame is live as a canvas frame.** The live rule of the viewer (`liveCap`,
+    `showMargin`) picks the stage frames that are live. A live stage frame asks for its answer
+    (decision 25) and loads its stage module (decision 26) in a sandboxed iframe
+    (`allow-scripts allow-forms`, decision 21). A stage frame that is not live is a plain card with
+    its screen, state and role.
+33. **The requests and the click decision work on a stage page.** The pin of a request on a stage
+    frame (`SPEC-stage-requests.md`) and the decision of a click (decision 28) work on the stage page
+    of the canvas, as on the Stage layer. Then `?layer=stage` opens the first stage page of the
+    canvas.
+
 ## Current behavior
 
 - The map (SPEC-prototype) finds the states of the sign-in, and the page Maps of the canvas
@@ -305,6 +336,9 @@ rule: **each level loads only what the level above it shows.**
 - **T4b, a click shows the decision:** decision 28. A browser test clicks "Get a code" in the
   frame `nobody · name`, picks the answer `started`, and sees `→ code` and the mark on the frame
   `nobody · code`.
+- **T5, one canvas:** decisions 29 to 33. T5a: the stage pages and their frames on the canvas viewer
+  (29 to 32). T5b: the requests and the click decision on a stage page (33). T5c: the Stage layer
+  goes, and `?layer=stage` opens the first stage page.
 - **T4, the stage app of easel:** `src/ia/` and `cmds/stage.ts`. The page `First visit`: a
   section for `/open` and `/`, the states of the sign-in from the map, and the roles `owner`,
   `member`, `revoked` and `nobody`. The world: the setup code, the users, the canvases, one
@@ -383,6 +417,8 @@ type Apply =
   `NoLostWrite`: a stage write on an old base never changes the stage. The twin skips the base
   check and breaks the rule.
 - The layer switch (T3) has two states and no rule that a model can break, so it has no model.
+- One canvas (T5) adds no state: a stage page uses the live rule and the pin model
+  (`stage-pin`) that easel has.
 
 ## Success criteria
 
@@ -400,6 +436,12 @@ type Apply =
    rows, and asks for the answers of the frames in view or within half a window of it only. A
    frame within half a window below the view gets its live document before a scroll.
 7. `tinker check` is OK: a test reaches each exit of each new operation.
+8. **One canvas.** A browser test: a canvas with one canvas page and a stage page `Studio` of 2
+   sections. The page list shows `Studio` with the mark "stage". The page shows the 2 section names
+   and each frame in its row. A zoom changes the scale. A frame in view gets its live document. A
+   drag on a frame does not move it.
+9. **One canvas, live.** On easel-create, the canvas `create-studio-parts` shows its 8 Studio frames
+   on the page `Studio` of the canvas viewer. The person confirms it.
 
 ## Boundaries
 

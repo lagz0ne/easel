@@ -152,7 +152,8 @@ drift in both directions at each live commit, and each new design of create pass
 - Must not: let a case or a world reach the live data of create. A world uses test data only.
 - Must not: change the map or the stage of easel for create before the adapter in `create-design`
   fails. Then the change is a stop for the person. Lifted for L5a to L5c (the person, 2026-12-02, option 2);
-  a change of the stage UI still brings 2 or 3 designs and a SPEC delta to the person.
+  a change of the stage UI still brings 2 or 3 designs and a SPEC delta to the person. Lifted for
+  stage-canvas (the person, 2026-12-03: "stage-canvas: go A, one canvas"; SPEC-stage.md decisions 29 to 33).
 - Must not: let an agent accept a model, a state or a conflict decision. Only the person does it, in
   the page of easel (X16).
 - Must not: let a comment start agent work unless the person sends it to the agent. Each comment that
@@ -191,7 +192,8 @@ drift in both directions at each live commit, and each new design of create pass
 After the top is accepted: the new repo `~/dev/create-design`. In easel, only if an adapter fails (a
 stop): `src/map/`, `src/stage/`. For L5b (the person, 2026-12-02): `src/stage/`, `src/cli/stage.ts`,
 `cmds/easel.ts` (stage put), `SPEC-stage-walk.md`, `docs/statecharts/stage-walk*.md`,
-`docs/statecharts/models/stage/Walk*`, `tests/stage-*.test.ts`, `tests/browser/stage-*.test.tsx`. And `extensions/<name>/` with the SDK paths of `tasks/no-texts.md` (D2).
+`docs/statecharts/models/stage/Walk*`, `tests/stage-*.test.ts`, `tests/browser/stage-*.test.tsx`. For stage-canvas
+(2026-12-03): `src/viewer/`, `src/stage/`, `SPEC-stage.md`, `tests/browser/viewer-*.test.tsx`, `tests/browser/stage-*.test.tsx`, `scripts/smoke*`. And `extensions/<name>/` with the SDK paths of `tasks/no-texts.md` (D2).
 
 ## Plan
 
