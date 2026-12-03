@@ -51,9 +51,9 @@ real views of create, drift in both directions at each live commit, and a gate f
 ## Waiting on the human
 
 - stage-canvas (now, 2026-12-03): the person picked A, one canvas: "stage-canvas: go A, one canvas". The spec is
-  SPEC-stage.md decisions 29 to 33 (easel 68f380a). T5a (stage pages on the canvas viewer) is in work: stream
-  `stage-canvas.t5a`, test `tests/browser/stage-canvas.test.tsx`. Then T5b (requests and click decision), T5c (the
-  Stage layer goes), and the live check on easel-create by the person.
+  SPEC-stage.md decisions 29 to 33 (easel 68f380a). T5a (9112475) and T5b, T5c (37655be) are live: stage pages are in
+  the Pages list with the mark "stage", and the Stage layer is gone. The leg waits for the live check on easel-create by
+  the person (no agent can sign in a browser there).
 - P2c screen part on fakes (done 2026-12-03, create-design 8495c7a): the person: "fake is not what a bad thing, that's
   the flexbility to express, and those capsules are a guardrail to right fixture (partly)", "just import screen part
   and emulate only whats needed". `app/design/fake/`: RunPage of create, a client scope with only runsApi and
@@ -66,7 +66,12 @@ real views of create, drift in both directions at each live commit, and a gate f
   rev 2. Thư viện: 8 states (create-design e00d9db). Notes (the person picked A): the 5 Studio part sheets of
   design-from-app (Doop -50kayNULB, pulled to notes/doop, `bun run doop:sheets`) beside the live frames, and widths
   1024/899 (ae344f4, rev 5). A stage put over 16 MiB fails until easel/embed ships the module PUT: publish one page at
-  a time (`CREATE_DESIGN_PARTS_PAGE`). Next: Projects (home), from the specimens of create.
+  a time. Dự án (9fa7b9e), Prompts, Bugs and Đăng nhập (1e64006) followed: 6 places, rev 7 of `create-studio-parts`,
+  `bun run smoke:parts` 107 steps. Each place has its own frame module file (`frame-<place>.tsx`, ffc09d3), so a change
+  of one place does not change the modules of the others. To publish: put each page to the canvas
+  `create-parts-staging` with `--allow-drop` and `CREATE_DESIGN_PARTS_PAGE=<key>` (`studio:notes` before `studio`),
+  then one full put of `create-studio-parts` (it sends 0 modules). Next: P3, or notes for other places when
+  design-from-app makes their part sheets.
 - P2b frame world (done 2026-12-03, create-design 9e4852d): the person wants the code of create synced into easel,
   with the scope and the arrangement under our control, as m: create/design-from-app does in
   `apps/app/tests/specimens`. `app/design/frame-world.tsx` runs all of create in one browser page: the real
