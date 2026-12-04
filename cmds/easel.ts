@@ -11,6 +11,7 @@ import { defineMain } from "~/base/main";
 import { access } from "@/access";
 import { cli, command } from "@/cli";
 import type { Command } from "@/cli";
+import { designHome } from "@/cli/design";
 import { pictureFetch, stdinText } from "@/cli/frames";
 import { hostsAt } from "@/cli/hosts";
 import { browserOpener } from "@/cli/open";
@@ -128,6 +129,10 @@ const help = `easel: the canvas CLI. Every command takes --json (one JSON value 
                                                    --allow-drop lets the write drop stage keys that the app has no more;
                                                    --variants runs the app one time for each name (env EASEL_STAGE_VARIANT):
                                                    the first keeps the plain keys, each other adds @<name>
+  easel copy <path>... [--force]                   copy the paths of the app to design/copy/ and keep the commit in
+                                                   design/base.json; it refuses when the copy has changes that no patch holds
+  easel patch                                      write design/out.patch: the changes of design/copy/ on the base commit,
+                                                   with no data-easel-id; apply it to src with git apply -3
   easel next [--canvas <k>] [--n <n>] [--wait <s>] [--lease <s>]
                                                    claim the oldest waiting request; prints it and its claim
   easel extend <claim> [--lease <s>]               start the lease again (30 to 3600 s, 300 when none)
@@ -175,6 +180,7 @@ const options = {
   setup: { type: "string" },
   "no-wait": { type: "boolean" },
   "allow-drop": { type: "boolean" },
+  force: { type: "boolean" },
   variants: { type: "string" },
   "no-browser": { type: "boolean" },
   "print-token": { type: "boolean" },
@@ -973,6 +979,24 @@ const stageInvocations = [
     })),
 ] as const;
 
+const designInvocations = [
+  z
+    .object({
+      positionals: z.tuple([z.literal("copy"), z.string()], z.string()),
+      values: z.strictObject({ ...common, force: z.boolean().optional() }),
+    })
+    .transform(({ positionals: [, ...paths], values }): unknown => ({
+      at: values.server,
+      command: { kind: "design", act: { kind: "copy", paths, force: values.force ?? false } },
+    })),
+  z
+    .object({ positionals: z.tuple([z.literal("patch")]), values: z.strictObject(common) })
+    .transform(({ values }): unknown => ({
+      at: values.server,
+      command: { kind: "design", act: { kind: "patch" } },
+    })),
+] as const;
+
 const channelInvocations = [
   z
     .object({
@@ -1224,6 +1248,7 @@ const invocation = z.union([
   ...casesInvocations,
   ...partsInvocations,
   ...stageInvocations,
+  ...designInvocations,
 ]);
 
 const argv = z
@@ -1299,6 +1324,27 @@ const tokenRun = z
     return { code: 64, text: usage, json: { usage } };
   });
 
+const localServer = "http://127.0.0.1";
+
+const hostRun = z
+  .object({ asked: z.custom<{ at?: string; command: Command }>(), path: z.string() })
+  .transform(({ asked, path }): Early | Planned => {
+    const hosts = hostsAt.safeParse(path);
+    if (!hosts.success) {
+      const text = `${path} is not a hosts file: fix it, or delete it and log in again`;
+      return { code: 78, text, json: { config: path } };
+    }
+
+    const local = asked.command.kind === "design" ? localServer : undefined;
+    const at = origin.safeParse(asked.at ?? hosts.data.default ?? local);
+    if (!at.success) {
+      const usage = "no server: run `easel login <server> --name <name>`, or pass --server";
+      return { code: 64, text: usage, json: { usage } };
+    }
+
+    return { path, server: at.data, token: null, command: asked.command };
+  });
+
 const plan = z
   .object({ args: z.array(z.string()), env: configEnv, tokenEnv })
   .transform(({ args, env: path, tokenEnv }): Early | Planned => {
@@ -1309,20 +1355,7 @@ const plan = z
     }
     if ("help" in asked.data) return { code: 0, text: help, json: { help } };
     if (tokenEnv) return tokenRun.parse({ ...tokenEnv, asked: asked.data, path });
-
-    const hosts = hostsAt.safeParse(path);
-    if (!hosts.success) {
-      const text = `${path} is not a hosts file: fix it, or delete it and log in again`;
-      return { code: 78, text, json: { config: path } };
-    }
-
-    const at = origin.safeParse(asked.data.at ?? hosts.data.default);
-    if (!at.success) {
-      const usage = "no server: run `easel login <server> --name <name>`, or pass --server";
-      return { code: 64, text: usage, json: { usage } };
-    }
-
-    return { path, server: at.data, token: null, command: asked.data.command };
+    return hostRun.parse({ asked: asked.data, path });
   });
 
 const main = defineMain(async (ctx) => {
@@ -1347,6 +1380,7 @@ const main = defineMain(async (ctx) => {
       stdinText(() => Bun.stdin.text()),
       stageRunner({ command: ["bun", "cmds/stage.ts"], cwd }),
       stageTinker({ command: ["bun", "--bun", "tinker", "check"], cwd }),
+      designHome(cwd),
       pictureFetch((request) => fetch(request)),
       browserOpener(async (url) => {
         const desktop = process.platform !== "linux" || !!(env.DISPLAY || env.WAYLAND_DISPLAY);

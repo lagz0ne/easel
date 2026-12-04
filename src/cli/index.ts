@@ -6,6 +6,7 @@ import { build, fingerprint } from "@/ops/contract";
 
 import { casesCommand, casesRun } from "./cases";
 import { channelCommand, channelRun } from "./channels";
+import { designCommand, designRun } from "./design";
 import { fixturesCommand, fixturesRun } from "./fixtures";
 import { framesCommand, framesRun, shareCommand, shareRun } from "./frames";
 import { entryOf, envToken, hostsPath, server } from "./hosts";
@@ -102,6 +103,7 @@ export const command = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("mcp") }),
   z.object({ kind: z.literal("open"), noBrowser: z.boolean() }),
   z.object({ kind: z.literal("stage"), act: stageCommand }),
+  z.object({ kind: z.literal("design"), act: designCommand }),
   ...canvasCommand.options,
   ...workCommand.options,
   ...kitCommand.options,
@@ -232,7 +234,7 @@ const kitRun = operation({
 const run = operation({
   label: "cli.run",
   input: command,
-  depends: { shell, canvasRun, workRun, kitRun, mcpRun, openBrowser, stageRun },
+  depends: { shell, canvasRun, workRun, kitRun, mcpRun, openBrowser, stageRun, designRun },
   run: (ops, { input }) => {
     const { shell, canvasRun, workRun, kitRun, mcpRun } = ops;
     const onCanvas = canvasCommand.safeParse(input);
@@ -245,6 +247,7 @@ const run = operation({
     if (input.kind === "mcp") return mcpRun.run();
     if (input.kind === "open") return ops.openBrowser.run({ input });
     if (input.kind === "stage") return ops.stageRun.run({ input: input.act });
+    if (input.kind === "design") return ops.designRun.run({ input: input.act });
     return shell.run({ input: shellCommand.parse(input) });
   },
 });
