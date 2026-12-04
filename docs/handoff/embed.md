@@ -20,6 +20,10 @@ an easel Vite plugin, a governance capsule, answers made from the contracts in l
 - T1 `easel copy` and `easel patch`: `src/cli/design.ts`, live in 4104d7e and 00783c7.
 - T2 `easel ids`, the view stamp, the stage capsule in the entry, `/rpc` closed: `src/embed/`
   (`walk.server.ts` operations, `vite.server.ts` the Vite plugin, `stage.ts` the capsule).
+- T3d, the gaps that create-design found: f4678bf, 0d84073, 6c96fed. A variant is `{ from?, set }` or
+  `{ fault: { kind, payload? } }`. A case has `route`, `answers`, `strict?` and `at?`. A fixture has
+  `api` (contracts) or `cells` (the object of `remoteData`). The wire pushes the ask on a keyed watch and
+  answers `<key>.ask`.
 
 ## In flight
 
@@ -31,6 +35,8 @@ In the ledger: `mission ledger easel/embed --verify`.
    and patch, T2 ids and the plugin, T3 answers (wire, base, layers), T4 `easel fixture new|list|check`
    (5173082). A fixture file is `design/fixtures/<area>.ts`; a case file is `design/cases/<screen>.ts`.
    `easel fixture new` writes `import type { Fixture } from "easel/embed"`: T7 must export `easel/embed`.
+   T5 also takes `Case.widths` (default 1440 and 390) and `Case.act` by width (create-design gaps 1, 5).
+   The stage must list the members that a strict case does not name.
 2. Then T6 to T9 in the order of `tasks/embed.md`.
 
 ## Waiting on the human
@@ -43,6 +49,8 @@ In the ledger: `mission ledger easel/embed --verify`.
   `earlyRpc` from `index.html` and close `/rpc` upgrades.
 - `easel serve` needs `OTEL_SERVICE_NAME` and `PUBLIC_ORIGIN`, or it exits 78 (MissingConfig).
 - The look check of easel judges the colors of create: the look must come from the app (T5).
+- A keyed cell keeps its member schema only at `cell.keyed.parse` (not public; lagz0ne/tinkered#112).
+- The exits rule does not count `.not.toBeNull()` as a read of an answer. Compare the answer.
 - `tinker.graph` has no line for a view with no reads and no runs (tinkered#91 A6).
 - `bun install` in a copy under `~/work/tmp`: use `--ignore-scripts`.
 - Each new operation needs its lines in `tinker.effects`. Run `tinker check --write` on offload and ship

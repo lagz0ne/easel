@@ -61,7 +61,8 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
 ## Touching
 
 - `SPEC-embed.md`, `tasks/embed.md`, `docs/handoff/embed.md`
-- `src/cli/design.ts`, `src/embed/`, `tests/cli-design.test.ts`, `tests/embed-plugin.test.ts`
+- `src/cli/design.ts`, `src/cli/design-fixtures.ts`, `src/embed/`
+- `tests/cli-design.test.ts`, `tests/cli-design-fixtures.test.ts`, `tests/embed-*.test.ts`
 - `cmds/easel.ts` and `src/cli/index.ts`: the lines of the design commands only
 
 ## Plan
@@ -72,6 +73,9 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
 - [x] T3 answers from contracts: a value from each output schema, layers that compound, the check at
       load, runs and watches.
 - [x] T4 fixture tools: `easel fixture new|list|check`.
+- [x] T3d gaps of create-design: zod/mini base, base checked only when a case names it (f4678bf); a
+      fault variant, `Case.strict`, `Case.at` (0d84073); the ask of a keyed board, board fixtures from
+      `cells` (6c96fed).
 - [ ] T5 canvas: the easel UI at `/easel` in the Vite server of the app; a frame for each screen and case.
 - [ ] T6 annotations: ids on the canvas, the stage in `tinker.json`.
 - [ ] T7 package and start: easel from `node_modules` in less than 5 s.
