@@ -55,6 +55,13 @@ real views of create, drift in both directions at each live commit, and a gate f
   b762843, T4 `easel fixture` 5173082) on a copy of create. Case.strict, Case.at and fault variants come in embed
   T3d; Case.widths and Case.act in T5. No change in `~/dev/create` until the create leads agree. The leg
   stage-canvas is cut. The leg sunset waits for the go of the person.
+- State 2026-12-04 10:24: the copy `~/work/tmp/2026-12-04-create-design-fixtures` holds the 37 cases and 12
+  fixtures in `create/apps/app/design`, with widths, presets, act and strict. `bash check.sh` exits 0 (64 answers,
+  0 bad; compare with the old fakes: 0 differences that `pending.md` does not list). `/easel` in the Vite server of
+  the copy shows 94 frames, each the real screen (`shots/`, `sheets/`). Start: `bun --bun vp dev --config
+design/vite.config.ts` in `create/apps/app`. Open: 3 easel problems at easel/embed (vite.server.ts:7, the Preset
+  type across Tinker 0.36/0.37, a new fixture needs a restart), gaps 4 and 5 (embed T7 and later), and the move of
+  the design part into create.
 - stage-canvas (now, 2026-12-03): the person picked A, one canvas: "stage-canvas: go A, one canvas". The spec is
   SPEC-stage.md decisions 29 to 33 (easel 68f380a). T5a (9112475) and T5b, T5c (37655be) are live: stage pages are in
   the Pages list with the mark "stage", and the Stage layer is gone. The leg waits for the live check on easel-create by
