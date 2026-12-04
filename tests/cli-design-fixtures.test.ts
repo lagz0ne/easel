@@ -76,7 +76,7 @@ async function appWith(files: Readonly<Record<string, string>>) {
   };
 }
 
-test("easel fixture check gives one line for each bad answer and each unknown variant of a case, and exits 1", async () => {
+test("easel fixture check gives one line for each bad answer and each unknown variant of a case, checks a base only when a case names it, and exits 1", async () => {
   const a = await appWith({
     "fixtures/cards.ts": cards,
     "fixtures/bad.ts": "export default 3;\n",
@@ -85,7 +85,7 @@ test("easel fixture check gives one line for each bad answer and each unknown va
 
   expect(await a.fixture({ kind: "check" })).toBe(1);
   expect(a.err().split("\n")).toEqual([
-    "fixture check: 2 fixtures, 1 cases, 5 answers, 4 bad",
+    "fixture check: 2 fixtures, 1 cases, 3 answers, 4 bad",
     "design/fixtures/bad.ts:1 easel/fixture its default export is not { api, answers }",
     "design/fixtures/cards.ts:16 easel/answer card.get empty title a text of 1 or more",
     "design/fixtures/cards.ts:18 easel/answer card.gone the api has no such address",
@@ -100,7 +100,7 @@ test("easel fixture check of good layers says 0 bad and exits 0", async () => {
     .replace('    "card.gone": { one: { set: (value) => value } },\n', "");
   const a = await appWith({
     "fixtures/cards.ts": good,
-    "cases/home.ts": home.replace(', "card.list": "full"', ""),
+    "cases/home.ts": home.replace('"card.get": "long", "card.list": "full"', '"card.get": "base"'),
   });
 
   expect(await a.fixture({ kind: "check" })).toBe(0);

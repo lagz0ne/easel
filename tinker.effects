@@ -660,6 +660,7 @@ embed.layerFind value writes{}
 embed.layerStart bad writes{}
 embed.layerStart start writes{}
 embed.layersModule value writes{}
+embed.schemaOf value writes{}
 embed.stampViews value writes{}
 embed.wireCall missing writes{}
 embed.wireCall value writes{}

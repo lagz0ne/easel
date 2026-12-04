@@ -89,12 +89,15 @@ export const answerFindings = operation({
     text: z.string(),
     fixture: fixtureShape,
     address: z.string(),
+    named: z.array(z.string()),
   }),
   depends: { fixtureLine, layerAnswer, layerFind },
-  run: (deps, { input: { file, text, fixture, address } }) => {
+  run: (deps, { input: { file, text, fixture, address, named } }) => {
     const variants = fixture.answers[address] ?? {};
     const found = deps.layerFind.run({ input: { fixtures: [fixture], address } });
-    const names = ["base", ...Object.keys(variants)];
+    const own = Object.keys(variants);
+    const base = own.length === 0 || named.includes(`${address} base`);
+    const names = base ? ["base", ...own] : own;
     if (found === null) {
       const line = deps.fixtureLine.run({ input: { text, words: [`"${address}"`] } });
       return {
@@ -118,9 +121,9 @@ export const answerFindings = operation({
 
 export const fixtureFileFindings = operation({
   label: "cli.fixtureFileFindings",
-  input: z.object({ home: z.string(), loaded: loadedFixture }),
+  input: z.object({ home: z.string(), loaded: loadedFixture, named: z.array(z.string()) }),
   depends: { answerFindings },
-  run: ({ answerFindings }, { input: { home, loaded } }) => {
+  run: ({ answerFindings }, { input: { home, loaded, named } }) => {
     const file = relative(home, loaded.path);
     const { fixture, text } = loaded;
     if (fixture === null) {
@@ -131,7 +134,7 @@ export const fixtureFileFindings = operation({
     }
 
     const each = Object.keys(fixture.answers).map((address) =>
-      answerFindings.run({ input: { file, text, fixture, address } }),
+      answerFindings.run({ input: { file, text, fixture, address, named } }),
     );
     return {
       answers: each.reduce((all, one) => all + one.answers, 0),
@@ -169,8 +172,12 @@ export const fixtureFindings = operation({
   depends: { fixtureLoad, fixtureFileFindings, caseFindings },
   run: async (deps, { input: home }) => {
     const { fixtures, cases } = await deps.fixtureLoad.run({ input: join(home, "design") });
+    const named = cases.flatMap(({ shown }) =>
+      Object.entries(shown?.answers ?? {}).map(([address, variant]) => `${address} ${variant}`),
+    );
+
     const each = fixtures.map((loaded) =>
-      deps.fixtureFileFindings.run({ input: { home, loaded } }),
+      deps.fixtureFileFindings.run({ input: { home, loaded, named } }),
     );
 
     const all = fixtures.flatMap((one) => (one.fixture === null ? [] : [one.fixture]));

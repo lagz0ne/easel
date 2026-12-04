@@ -1,5 +1,6 @@
 import { operation } from "@tinkered/core";
 import { z } from "zod";
+import { type $ZodType, toJSONSchema } from "zod/v4/core";
 
 type JsonSchema = Readonly<Record<string, unknown>>;
 
@@ -252,15 +253,37 @@ const issueList = z.object({
   value: z.unknown().optional(),
 });
 
+const zodCore = z.custom<$ZodType>(
+  (value) => typeof value === "object" && value !== null && "_zod" in value,
+);
+
+export const schemaOf = operation({
+  label: "embed.schemaOf",
+  input: standardOutput,
+  run: (_, { input: output }) => {
+    const converter = output["~standard"].jsonSchema;
+    if (converter !== undefined) return converter.output({ target: "draft-2020-12" });
+
+    const core = zodCore.safeParse(output);
+    if (!core.success) return null;
+
+    const root = toJSONSchema(core.data, {
+      target: "draft-2020-12",
+      unrepresentable: "any",
+      io: "output",
+    });
+    return Object.fromEntries(Object.entries(root));
+  },
+});
+
 export const contractBase = operation({
   label: "embed.contractBase",
   input: z.object({ address: z.string(), output: standardOutput }),
-  depends: { baseValue },
-  run: ({ baseValue }, { input: { address, output } }) => {
-    const converter = output["~standard"].jsonSchema;
-    if (converter === undefined) return { kind: "noSchema" as const, address };
+  depends: { baseValue, schemaOf },
+  run: ({ baseValue, schemaOf }, { input: { address, output } }) => {
+    const root = schemaOf.run({ input: output });
+    if (root === null) return { kind: "noSchema" as const, address };
 
-    const root = converter.output({ target: "draft-2020-12" });
     const made = baseValue.run({ input: { root, seed: address } });
     const result = output["~standard"].validate(made);
     const checked = issueList.safeParse(result);

@@ -2,6 +2,7 @@ import { exits } from "@tinkered/cli/test";
 import { createScope } from "@tinkered/core";
 import { afterEach, expect, test } from "vite-plus/test";
 import { z } from "zod";
+import * as mini from "zod/mini";
 
 import { contractBase } from "@/embed/base";
 import { greetApi } from "@/greet/contract";
@@ -99,5 +100,15 @@ test("a value that the walk cannot make gives one line for each issue, and a sch
     address: "a.late",
     issues: ["the output schema checks values async"],
     draft: expect.anything(),
+  });
+});
+
+test("a contract in zod/mini, with no Standard JSON Schema, gets its base through z.toJSONSchema", async () => {
+  const scope = await scopeOf();
+  const output = mini.object({ title: mini.string(), count: mini.number() });
+
+  expect(await scope.run(contractBase, { input: { address: "mini.card", output } })).toMatchObject({
+    kind: "made",
+    value: { title: expect.any(String), count: expect.any(Number) },
   });
 });
