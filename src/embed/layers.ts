@@ -9,7 +9,19 @@ type OutputOf<S> = S extends { "~standard": { types?: infer T } }
     : unknown
   : unknown;
 
-export type Variant<T> = { from?: string; set: (value: T) => T };
+export const faultKinds = z.enum([
+  "refused",
+  "failed",
+  "invalid",
+  "encode",
+  "decode",
+  "missing",
+  "link",
+]);
+
+export type Fault = { kind: z.infer<typeof faultKinds>; payload?: unknown };
+
+export type Variant<T> = { from?: string; set: (value: T) => T } | { fault: Fault };
 
 export type Fixture<A extends { contracts: Readonly<Record<string, { output: unknown }>> }> = {
   api: A;
@@ -20,9 +32,18 @@ export type Fixture<A extends { contracts: Readonly<Record<string, { output: unk
   };
 };
 
-export type Case = { route: string; answers: Readonly<Record<string, string>> };
+export type Case = {
+  route: string;
+  answers: Readonly<Record<string, string>>;
+  strict?: boolean;
+  at?: string;
+};
 
-export type Layers = { fixtures: readonly unknown[]; variants: Readonly<Record<string, string>> };
+export type Layers = {
+  fixtures: readonly unknown[];
+  variants: Readonly<Record<string, string>>;
+  strict?: boolean;
+};
 
 const standardOutput = z.custom<{
   "~standard": {
@@ -31,10 +52,13 @@ const standardOutput = z.custom<{
   };
 }>((value) => typeof value === "object" && value !== null && "~standard" in value);
 
-const variantShape = z.object({
-  from: z.string().optional(),
-  set: z.custom<(value: unknown) => unknown>((value) => typeof value === "function"),
-});
+const variantShape = z.union([
+  z.object({
+    from: z.string().optional(),
+    set: z.custom<(value: unknown) => unknown>((value) => typeof value === "function"),
+  }),
+  z.object({ fault: z.object({ kind: faultKinds, payload: z.unknown().optional() }) }),
+]);
 
 const variantsShape = z.record(z.string(), variantShape);
 
@@ -50,7 +74,12 @@ export const fixtureShape = z.object({
   answers: z.record(z.string(), variantsShape),
 });
 
-export const caseShape = z.object({ route: z.string(), answers: z.record(z.string(), z.string()) });
+export const caseShape = z.object({
+  route: z.string(),
+  answers: z.record(z.string(), z.string()),
+  strict: z.boolean().optional(),
+  at: z.iso.datetime({ offset: true }).optional(),
+});
 
 const issueList = z.object({
   issues: z
@@ -88,7 +117,7 @@ export const layerChain = operation({
       if (variant === undefined) return { kind: "unknown" as const, name: current };
 
       names.unshift(current);
-      current = variant.from ?? "base";
+      current = "from" in variant ? (variant.from ?? "base") : "base";
     }
     return { kind: "chain" as const, names };
   },
@@ -141,6 +170,11 @@ export const layerAnswer = operation({
   }),
   depends: { layerChain, layerStart, layerCheck },
   run: (deps, { input: { address, output, variants, name } }) => {
+    const named = variants[name];
+    if (named !== undefined && "fault" in named) {
+      return { kind: "fault" as const, address, fault: named.fault };
+    }
+
     const chain = deps.layerChain.run({ input: { variants, name } });
     if (chain.kind !== "chain") {
       return { kind: "bad" as const, address, issues: [`variant ${chain.name}: ${chain.kind}`] };
@@ -150,7 +184,10 @@ export const layerAnswer = operation({
     const start = deps.layerStart.run({ input: { address, output, layered } });
     if (start.kind === "bad") return start;
 
-    const value = chain.names.reduce((all, one) => variants[one]?.set(all) ?? all, start.value);
+    const value = chain.names.reduce((all, one) => {
+      const step = variants[one];
+      return step !== undefined && "set" in step ? step.set(all) : all;
+    }, start.value);
     return deps.layerCheck.run({ input: { address, name, output, value } });
   },
 });
@@ -165,7 +202,16 @@ export const layersModule = operation({
       ...names.map((name, index) => `import case${index} from ${JSON.stringify(cases[name])};`),
       `const cases = { ${names.map((name, index) => `${JSON.stringify(name)}: case${index}`).join(", ")} };`,
       `const chosen = new URLSearchParams(globalThis.location?.search ?? "").get("easel-case") ?? ${JSON.stringify(names[0] ?? "")};`,
-      `export default { fixtures: [${fixtures.map((_, index) => `fixture${index}`).join(", ")}], variants: cases[chosen]?.answers ?? {} };`,
+      "const shown = cases[chosen];",
+      "const at = shown?.at === undefined ? NaN : Date.parse(shown.at);",
+      "if (!Number.isNaN(at)) {",
+      "  const RealDate = Date;",
+      "  globalThis.Date = class extends RealDate {",
+      "    constructor(...parts) { super(...(parts.length === 0 ? [at] : parts)); }",
+      "    static now() { return at; }",
+      "  };",
+      "}",
+      `export default { fixtures: [${fixtures.map((_, index) => `fixture${index}`).join(", ")}], variants: shown?.answers ?? {}, strict: shown?.strict === true };`,
       "",
     ];
     return lines.join("\n");

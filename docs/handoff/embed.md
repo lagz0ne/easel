@@ -27,13 +27,11 @@ In the ledger: `mission ledger easel/embed --verify`.
 
 ## Next steps
 
-1. T4 `easel fixture new|list|check`. T3 is done: the wire (`src/embed/wire.ts`), the base
-   (`src/embed/base.ts`), the layers (`src/embed/layers.ts`). A fixture file is
-   `design/fixtures/<area>.ts` with `{ api, answers } satisfies Fixture<typeof api>`. A case file is
-   `design/cases/<screen>.ts` with `{ route, answers: { "<address>": "<variant>" } } satisfies Case`.
-   `easel fixture check` loads each fixture and case in Bun and prints the bad lines of each member
-   (`layerAnswer` gives them). create-design has the format (message of 06:04 UTC).
-2. Then T4 to T9 in the order of `tasks/embed.md`.
+1. T5 the canvas at `/easel` in the Vite server of the app (SPEC-embed 14 to 16). Done before it: T1 copy
+   and patch, T2 ids and the plugin, T3 answers (wire, base, layers), T4 `easel fixture new|list|check`
+   (5173082). A fixture file is `design/fixtures/<area>.ts`; a case file is `design/cases/<screen>.ts`.
+   `easel fixture new` writes `import type { Fixture } from "easel/embed"`: T7 must export `easel/embed`.
+2. Then T6 to T9 in the order of `tasks/embed.md`.
 
 ## Waiting on the human
 

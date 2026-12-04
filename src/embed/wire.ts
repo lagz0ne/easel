@@ -21,25 +21,61 @@ const wireSocket = tag<(url: string) => WebSocket>({ label: "embed.wireSocket" }
 const wireConnect = tag<"eager" | "lazy">({ label: "embed.wireConnect" });
 const wireHeaders = tag<Readonly<Record<string, string>>>({ label: "embed.wireHeaders" });
 
+export const wireFromLayers = operation({
+  label: "embed.wireFromLayers",
+  input: z.string(),
+  depends: { wireLayers, layerFind, layerAnswer },
+  run: (deps, { input: address }) => {
+    const { fixtures, variants } = deps.wireLayers;
+    const found = deps.layerFind.run({ input: { fixtures: [...fixtures], address } });
+    if (found === null) {
+      return {
+        ok: false as const,
+        kind: "missing" as const,
+        payload: { easel: "no-answer", address },
+      };
+    }
+
+    const name = variants[address] ?? "base";
+    const answered = deps.layerAnswer.run({ input: { address, name, ...found } });
+    switch (answered.kind) {
+      case "answer":
+        return { ok: true as const, value: answered.value };
+      case "fault":
+        return {
+          ok: false as const,
+          kind: answered.fault.kind,
+          payload: answered.fault.payload ?? null,
+        };
+      case "bad":
+        return {
+          ok: false as const,
+          kind: "missing" as const,
+          payload: { easel: "bad-answer", ...answered },
+        };
+    }
+  },
+});
+
 export const wireReply = operation({
   label: "embed.wireReply",
   input: z.string(),
-  depends: { wireAnswers, wireLayers, layerFind, layerAnswer },
+  depends: { wireAnswers, wireLayers, wireFromLayers },
   run: (deps, { input: address }) => {
     if (Object.hasOwn(deps.wireAnswers, address)) {
       return { ok: true as const, value: deps.wireAnswers[address] };
     }
 
-    const { fixtures, variants } = deps.wireLayers;
-    const found = deps.layerFind.run({ input: { fixtures: [...fixtures], address } });
-    const name = variants[address] ?? "base";
-    const answered =
-      found === null ? null : deps.layerAnswer.run({ input: { address, name, ...found } });
-    if (answered?.kind === "answer") return { ok: true as const, value: answered.value };
+    const unnamed = !Object.hasOwn(deps.wireLayers.variants, address);
+    if (deps.wireLayers.strict === true && unnamed) {
+      return {
+        ok: false as const,
+        kind: "missing" as const,
+        payload: { easel: "unnamed", address },
+      };
+    }
 
-    const payload =
-      answered === null ? { easel: "no-answer", address } : { easel: "bad-answer", ...answered };
-    return { ok: false as const, kind: "missing" as const, payload };
+    return deps.wireFromLayers.run({ input: address });
   },
 });
 

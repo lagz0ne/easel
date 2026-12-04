@@ -110,7 +110,7 @@ export const answerFindings = operation({
       const answered = deps.layerAnswer.run({
         input: { address, name, output: found.output, variants },
       });
-      if (answered.kind === "answer") return [];
+      if (answered.kind !== "bad") return [];
 
       const line = deps.fixtureLine.run({ input: { text, words: [`"${address}"`, `${name}:`] } });
       return answered.issues.map((issue) => `${file}:${line} easel/answer ${address} ${issue}`);
