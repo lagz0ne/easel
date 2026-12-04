@@ -1,52 +1,62 @@
-# Mission: embed
+# Mission: embed (easel in the design part of a Tinker app)
 
-Lead: easel embed lead (paseo 4a38a3a, `m: embed`). Accepted: not yet. Done: -.
+Lead: easel embed lead (paseo 4a38a3a, `m: embed`). Accepted: 2026-12-04, the person: "yes, that looks good". Done: -.
 
 ## Mission
 
-A create developer installs easel from `node_modules` and runs it beside the code of create,
-behind a proxy at a sub-path or mounted in the main process, and a stage put of any size works.
-(The person, 2026-12-03. Proof of the way: `~/work/tmp/2026-12-03-embed-spike/NOTES.md`, C1 to C4.)
+A developer of a Tinker app runs easel in the design part of the app repo. easel shows each screen of
+a copy of the frontend on a canvas, with answers made from the contracts. Each element has a name, and
+an accepted design goes back to `src` as a patch. (The person, 2026-12-04: "easel will LIVE along the
+code, on to the design part"; "it just be setup to NOT making mess to production code"; answers "B but
+that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P1 to P4 pass.)
 
 ## Success
 
-- Base path: `easel serve` with `EASEL_BASE_PATH=/easel` behind a proxy at `/easel` shows the
-  sign-in page, a canvas with its 20 frames, the fonts, and a live update. The browser asks for
-  no URL outside `/easel`. The spike gave a blank page here (C4).
-- Origin: behind a trusted proxy with another host, with no `PUBLIC_ORIGIN`, the socket and
-  `POST /api/telemetry` work (the spike gave 403). The same headers from a peer outside
-  `EASEL_TRUSTED_PROXIES` change nothing: the origin check still refuses.
-- Modules: the i18n edit of the spike (14.5 MB of modules) goes in one `easel stage put` with
-  no workaround. Each module goes by `PUT /api/stage/m/<sha>`; no socket message carries a
-  module. In local mode, a put sends 0 module bytes.
-- Mount: a main process of 20 lines mounts easel at `/easel` with a `{ fetch, websocket }`
-  handler. The checks of "Base path" pass through it, on one port.
-- Start: the cause of the 33 s start is named, with a measurement. A fix in easel brings the
-  start from `node_modules` under 5 s. A cause outside easel goes to its owner as an issue.
-- With no `EASEL_BASE_PATH`, the live easel (`easel.vibea.dev`) works as before: the smoke passes.
+- Copy and patch: `easel copy` puts the frontend in `design/` at a base commit. `easel patch` gives
+  a patch with no easel ids, and `git apply -3` accepts it on a later `src`. easel never writes to `src`.
+- Names: on the 20 frames of create, each visible element gets its view id and its element id.
+  9 elements in 10 or more also get the cells and ops of their view from `tinker.graph`.
+- Answers: each contract member that a screen runs or watches gets an answer made from its output
+  schema. A fixture adds layers on that base, and layers compound (a base, then named variants,
+  then a case). An answer that does not match its contract fails at load with one line and its fix.
+  The 20 frames show with no server and no fake server file.
+- One look: easel checks a frame of the app against the design tokens of the app, not its own look.
+  A frame of the create copy gives 0 look findings (P5 gave 110, from the look of easel).
+- Fixture tools: `easel fixture` makes a fixture from a contract, lists the fixtures of a screen, and
+  checks them. After a contract change, the check names each fixture that broke.
+- Live: an edit in the copy shows on the canvas in less than 3 s, with no reload.
+- Annotations: an annotation stays on its element after a layout edit. A rename or a delete gives one
+  finding with its fix, from a stage in `tinker.json`.
+- Remote: `easel push` sends a snapshot of each changed frame (HTML with inline CSS and the easel ids)
+  to a canvas on the main easel. An annotation there comes back through `easel next` with the element id
+  and the view. Nothing on the main easel opens a path into the dev machine.
+- Package: easel installs in `node_modules`, and its canvas opens at `/easel` in the Vite server of the
+  app in less than 5 s.
+- The live easel (`easel.vibea.dev`) works as before: the smoke passes.
 
 ## Nono
 
+- Not in: an app that does not use Tinker. Back when the person names such an app.
 - Not in: a change in the repo create. Back when the create leads agree (`mission send`).
+- Not in: answers recorded from a real run. Back when answers from the contracts are not sufficient.
 - Not in: a publish to a package registry. Back when create needs easel outside vibea.
-- Not in: a base path from a header (`X-Forwarded-Prefix`). Back when one easel must answer at
-  two sub-paths. Grafana, Jupyter and code-server also take the base from config.
-- Must not: trust `X-Forwarded-*` from a peer outside `EASEL_TRUSTED_PROXIES`.
-- Must not: make the sign-in, the origin check or the auth modes weaker.
-- Must not: change the stage data of a canvas, or the result of a put. Only the transport of
-  modules changes.
+- Not in: a live relay from the main easel to the local Vite server (way B). Back when a review needs a
+  live, interactive frame on the main easel.
+- Not in: easel behind a proxy with another host. Back when a team runs the design part on a remote host.
+- Must not: write to `src` of the app. Only a patch that a person accepts goes there.
+- Must not: make the sign-in, the origin check or the auth modes of the live easel weaker.
+- Must not: change the stage data of a canvas on the live easel.
 
 ## Verify
 
-- `offload -- bun --bun vp test` on the new tests: base path (server and client), origin from a
-  trusted and an untrusted peer, module PUT (each exit), mount. `bun run check:plain` prints
+- `offload -- bun --bun vp test` on the new tests: copy and patch, the id walker, the plugin, answers from
+  contracts (each layer, a bad answer), fixture tools, annotation findings. `bun run check:plain` prints
   `tinker check: OK`.
-- `scripts/embed-check.sh` packs easel, installs it in a copy of create under `~/work/tmp`,
-  and runs C1 to C4 of the spike, with a sub-path proxy and a mount. Each check prints PASS, and
-  an `agent-browser` screenshot of the canvas at `/easel` shows the 20 frames.
-- `ship.sh --full` for each ship: `bun run smoke` passes at the root path.
-- Live: `/api/version` shows the ship, and the smoke passes. Confirms: the person, with the
-  output of `scripts/embed-check.sh`.
+- `scripts/embed-check.sh` packs easel, installs it in a copy of create under `~/work/tmp`, and runs each
+  success check. Each check prints PASS. An `agent-browser` screenshot of `/easel` shows the 20 frames.
+- `ship.sh --full` for each ship: `bun run smoke` passes.
+- Live: `/api/version` shows the ship, and the smoke passes. Confirms: the person, with the output of
+  `scripts/embed-check.sh`.
 
 ## Touching
 
@@ -54,20 +64,14 @@ behind a proxy at a sub-path or mounted in the main process, and a stage put of 
 
 ## Plan
 
-- [ ] T0 spec: `SPEC-embed.md` (base path, trusted origin, module PUT, mount, local mode). True
-      when the person accepted this top.
-- [ ] T1 base path: `cmds/server.ts`, `cmds/pages.ts`, `cmds/browser.tsx` (create-design
-      claims it: ask), `vite.config.ts`, `src/design/tokens.css`, `src/kit/fonts.server.ts`. One
-      value `EASEL_BASE_PATH` that the server puts in the HTML at run time; the client reads it for
-      assets, the router, `/rpc`, `/api` and fonts. Check: a server test that asks under `/easel`,
-      a browser test with the base.
-- [ ] T2 trusted origin: `src/access/env.server.ts`, `src/access/guards.server.ts`,
-      `tinker/components/telemetry`. The origin of a request from a trusted peer comes from
-      `X-Forwarded-Host` and `X-Forwarded-Proto`. Check: tests for a trusted and an untrusted peer.
-- [ ] T3 embed check: `scripts/embed-check.sh`. C4 passes at the root and at `/easel`.
-- [ ] T4 module PUT: `src/stage/ops.server.ts`, `src/stage/contract.ts`, `src/cli/stage.ts`
-      (create-design claims `src/stage`: ask). Check: the 14.5 MB put of the spike in one go.
-- [ ] T5 local mode: the server reads the modules from the project; a put sends 0 module bytes.
-- [ ] T6 mount: a `{ fetch, websocket }` handler with a base. It can need a change in the
-      Tinker `serve` capsule: an issue on `lagz0ne/tinkered` first.
-- [ ] T7 start: measure the 33 s start, name the cause, fix it or file it.
+- [ ] T0 spec: `SPEC-embed.md`. The layout of `design/`, the id rules, the layers of a fixture, the CLI.
+- [ ] T1 copy and patch: `easel copy`, `easel patch` (POC P1).
+- [ ] T2 Vite plugin: the id walker, the view stamp, the capsule in the entry, `/rpc` closed (POC P2, P3).
+- [ ] T3 answers from contracts: a value from each output schema, layers that compound, the check at
+      load, runs and watches.
+- [ ] T4 fixture tools: `easel fixture new|list|check`.
+- [ ] T5 canvas: the easel UI at `/easel` in the Vite server of the app; a frame for each screen and case.
+- [ ] T6 annotations: ids on the canvas, the stage in `tinker.json`.
+- [ ] T7 package and start: easel from `node_modules` in less than 5 s.
+- [ ] T8 `scripts/embed-check.sh`.
+- [ ] T9 remote: `easel push` of snapshots to the main easel; annotations back by element id (POC P5).

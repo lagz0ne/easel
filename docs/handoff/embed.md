@@ -1,45 +1,48 @@
 # Handoff: embed
 
-Written 2026-12-03 by paseo 4a38a3a. Repo: `~/dev/easel`. Mission page: `tasks/embed.md`.
-Leads so far: 4a38a3a. Do not resume them.
+Written 2026-12-04 by paseo 4a38a3a. Repo: `~/dev/easel`. Mission page: `tasks/embed.md` (accepted
+2026-12-04). Spec: `SPEC-embed.md`. Leads so far: 4a38a3a. Do not resume them.
 
 ## Goal
 
-Ship easel as a dev package that create installs in `node_modules`. Its UI works behind a proxy,
-under a sub-path, or mounted in the main process.
+easel lives in the design part of a Tinker app repo (the person, 2026-12-04): a copy of the frontend,
+an easel Vite plugin, a governance capsule, answers made from the contracts in layers, and snapshots
+(snapdom) pushed to the main easel.
 
 ## Done
 
-- The spike: `~/work/tmp/2026-12-03-embed-spike/NOTES.md` (C1 pass, C2 pass with a workaround,
-  C3 pass, C4 fail).
+- The spike: `~/work/tmp/2026-12-03-embed-spike/NOTES.md`.
+- Research: `~/work/tmp/2026-12-04-embed-tinker-research/REPORT.md` (prior art, Tinker 0.37, easel today).
+- POC P1 to P6 pass: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`. The POC code is in
+  `~/work/tmp/2026-12-04-embed-poc/create/apps/app/design/` (easel/copy.ts, ids.ts, vite-plugin.ts,
+  runtime.ts, answer.ts, patch.ts, check.ts).
+- The top of `tasks/embed.md` and `SPEC-embed.md`.
 
 ## In flight
 
-In the ledger: `mission ledger easel/embed --verify`. Take the stream `ask-accept` first: no build
-before the person accepts the top of `tasks/embed.md`.
+In the ledger: `mission ledger easel/embed --verify`.
 
 ## Next steps
 
-1. Get the yes of the person on the top of `tasks/embed.md`.
-2. Write `SPEC-embed.md`, then T1 (base path) and T2 (trusted origin), then T3 (embed check).
-3. Then T4 (module PUT); ask the lead of easel/create-design first (`src/stage`).
+1. T1 `easel copy` and `easel patch` (SPEC-embed decisions 1 to 3), from the POC scripts.
+2. Then T2 to T9 in the order of `tasks/embed.md`.
 
 ## Waiting on the human
 
-- The top of `tasks/embed.md`. Pick: accept as written.
+- Nothing.
 
 ## Traps
 
-- `src/stage`, `src/viewer`, `src/routes.tsx`, `cmds/browser.tsx` are claimed by easel/create-design
-  (`mission who`). Ask before a change.
-- The base path must be a run-time value: the client is built once and embedded in the binary.
-- Origin checks are static strings today: `ws.server({ origin })` and `telemetry.tabs({ origin })`
-  in `cmds/server.ts`. `EASEL_TRUSTED_PROXIES` exists (default loopback), used only for `x-forwarded-for`.
-- Tinker `serve` (`@tinkered/bun` 0.37.0) has no base and no handler-only form.
+- The `/rpc` socket of create waits on a Vite server and blocks the HMR socket. The plugin must drop
+  `earlyRpc` from `index.html` and close `/rpc` upgrades.
+- `easel serve` needs `OTEL_SERVICE_NAME` and `PUBLIC_ORIGIN`, or it exits 78 (MissingConfig).
+- The look check of easel judges the colors of create: the look must come from the app (T5).
+- `tinker.graph` has no line for a view with no reads and no runs (tinkered#91 A6).
+- `bun install` in a copy under `~/work/tmp`: use `--ignore-scripts`.
 
 ## Start here
 
-1. Read this file and the mission page.
+1. Read this file, the mission page and `SPEC-embed.md`.
 2. Run `mission ledger easel/embed --verify`. A FAIL or DO line is your first job.
 3. Run `git log --oneline -10` and `git status --short`.
 4. Run `mission road easel/embed`.

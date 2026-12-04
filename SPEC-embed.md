@@ -1,0 +1,176 @@
+# Spec delta: `embed`, easel in the design part of a Tinker app
+
+Status: draft of 2026-12-04. Mission: [tasks/embed.md](tasks/embed.md) (accepted 2026-12-04).
+Proof of the way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md` (P1 to P6 pass). Research:
+`~/work/tmp/2026-12-04-embed-tinker-research/REPORT.md`.
+
+## Objective
+
+The person on 2026-12-04: "instead of an embedded design tool, we became a design tool for tinkered
+system". "easel will LIVE along the code, on to the design part, sharing the same repo, not the other
+way around". The copy of the frontend: "it just be setup to NOT making mess to production code". The
+tooling: "we own the whole process and tooling ... adding a plugin to make sure our life is much
+easier". The answers: "B but that will be compounded. And we'll need a tooling to create and manage
+fixture surely". The remote way: "A now (snapshot push), B later". The picture: snapdom, "we don't
+really care about actual screenshot, we care about our current".
+
+After this delta:
+
+- a developer of a Tinker app runs easel in `<app>/design/`, on a copy of the frontend;
+- each element of a frame has a name: its view and its element id;
+- the answers of a frame come from the contracts of the app, in layers;
+- an accepted design goes back to `src` as a patch, and easel never writes to `src`;
+- the frames of the copy go to the main easel as snapshots, and requests come back by element id.
+
+## Words of this spec
+
+- **design part:** the folder `<app>/design/` of the app repo. easel owns it.
+- **copy:** `design/copy/`, a copy of the frontend of the app at a base commit.
+- **base:** the commit of `src` that the copy started from, in `design/base.json`.
+- **element id:** the value of `data-easel-id` on a host JSX element of the copy. It is written into
+  the copy one time, and it stays when the element moves.
+- **view id:** `<file>#<declaration>`, as in the `view` lines of `tinker.graph`.
+- **answer:** the value that the capsule gives for one contract member (a run or a watch).
+- **layer:** a base, a variant or a case. A variant changes a base or another variant. A case picks a
+  variant for each member of one screen.
+- **runner:** the easel process in the design part. It talks to the main easel as a member.
+- **snapshot:** the HTML of a frame with its CSS and fonts inline and its element ids, made by snapdom.
+
+## Prior art
+
+- Onlook and Builder Fusion design on a git copy and send the change back as a pull request. easel
+  keeps the copy in the repo and sends a patch with a 3-way apply, as copier and cruft update a copy.
+- Lovable (`lovable-tagger`) writes a stable id on each JSX element. LocatorJS and
+  react-dev-inspector write `file:line`, which moves with each edit. easel writes the id into the copy.
+- FactoryBot traits and fishery give a base value and named changes that compound. graphql-tools
+  mocks a value from the schema, then overrides by field. easel makes the base from the contract.
+- Percy and Chromatic send DOM snapshots to a server for review. easel sends snapdom snapshots.
+- ESLint and Babel: one host walks the code, and plugins give visitors. easel adds to `tinker`
+  through the outside stages of `tinker.json` (ADR 0179), and asks Tinker for `tinker graph --json`
+  and `renders{}` edges (lagz0ne/tinkered#91).
+
+## The decisions
+
+### The design part
+
+1. All files of easel in the app repo are in `design/`: `copy/`, `base.json`, `fixtures/`,
+   `annotations.json`, `vite.config.ts`, and `.easel/` (the local data, not in git).
+2. `easel copy` copies the frontend paths of `easel.config.ts` (default: `src`, `tinker`, the entry
+   and `index.html` of the client) and writes the base. It refuses when the copy has changes that no
+   patch holds.
+3. `easel patch` makes a temporary worktree at the base, puts the copy in it, takes out each
+   `data-easel-id`, and writes `design/out.patch` from `git diff`. `git apply -3` applies it to a
+   later `src`. A conflict shows as a conflict. easel never writes to `src` (POC P1).
+
+### Names
+
+4. `easel ids` writes `data-easel-id="<8 hex>"` on each host JSX element of the copy that has none.
+   A second run adds none (POC: 1,209 elements in 73 files).
+5. The Vite plugin adds `data-easel-view="<view id>"` to each element with an id, at build time only.
+6. A pick gives the element id, the view id, and the cells and ops of the first view above it that has
+   a `tinker.graph` line (POC: 73 of 73 named, 66 of 73 with facts).
+
+### The plugin and the capsule
+
+7. `design/vite.config.ts` uses the app's own Vite plugins, then the easel plugin. The plugin installs
+   the capsule as the first capsule of the client entry, drops the early `/rpc` socket of
+   `index.html`, and closes each `/rpc` upgrade. A socket that waits blocks the HMR socket of Vite.
+8. The capsule has `governance: true`. Its `run` hook answers each contract member by identity
+   (`event.is(member)`) from the case of the frame. It records each run. A member with no answer gets
+   the fault `easel/no-answer`, with the member address.
+9. Watches (`remoteData`) get answers too. The POC answered only runs, and `bugNews` gave the fault
+   `link` every 5 s.
+
+### Answers in layers
+
+10. The base of a member comes from `api.contracts[address].output`: one valid value, the same for
+    each run (a seed from the address).
+11. A fixture file `design/fixtures/<area>.ts` exports `fixtures(api, { "<address>": { <variant>:
+{ from?: "<variant>", set: (value) => value } } })`. A variant starts from the base, or from
+    another variant (`from`), so layers compound.
+12. A case file `design/cases/<screen>.ts` names a route, and a variant for each member that the
+    screen runs or watches.
+13. Each layer is checked against the contract at load and by `easel fixture check`. A bad value gives
+    one line: `<file>:<line> easel/answer <address> <path> <message>`, then its fix.
+
+### The canvas
+
+14. The local easel server runs in the design part, with its data in `design/.easel/`. The Vite
+    plugin forwards `/easel` to it, so the canvas and the frames have one origin.
+15. A frame is an iframe of the copy at its route with `?easel-case=<case>`. The capsule reads the
+    case from the URL. An edit in the copy shows in less than 3 s, with no reload (POC: HMR).
+16. The look check of a frame uses the design tokens of the app, not the look of easel.
+
+### Annotations
+
+17. An annotation keeps `{ id, view, base, text }`. `easel check`, an outside stage in `tinker.json`,
+    gives `easel/annotation-moved` when the view of the id changed, and `easel/annotation-gone` when
+    no element has the id (POC P4).
+
+### Remote
+
+18. `easel push <canvas>` makes a snapshot of each changed frame with snapdom and its `html-export`
+    plugin, in the browser of the local canvas, and puts it on the main easel with `easel put`.
+    The snapshot keeps the element ids and a `<meta name="easel-base">` (POC P5, P6: 259 KB for the
+    home page of create, 0 pixel difference to Chrome at 6% tolerance).
+19. The runner claims the requests of its canvas with `easel next`. It finds the element under the
+    point of the request on the snapshot, and gives the element id and the view id.
+20. The picture of a frame comes from snapdom in the browser: 227 ms first, 26 ms again, 51 KB for
+    the home page. The server needs no Chromium for it.
+21. The runner only calls out, as `easel mcp` does. A live relay from the main easel to the local
+    Vite server (way B) is not in this delta.
+
+### The package
+
+22. easel installs in `node_modules` as a dev package. `easel` finds the design part from
+    `easel.config.ts`. The start from `node_modules` is under 5 s (the spike binary starts in 6 s;
+    the spike package took 33 s).
+
+## Current behavior
+
+- The stage app is userland code in the product repo (`cmds/stage.ts`, `design/*`). `easel stage put`
+  bundles each screen with `Bun.build` and sends the modules in one socket message. A put of the
+  i18n edit of create sends 14.5 MB, and 25 MB fails.
+- The answers of a frame are hand-written call lists and fake servers (about 1,800 of 2,553 lines of
+  the design folder of create).
+- A request on a frame keeps an x,y point and no element id.
+
+## New behavior, in 9 ships
+
+1. T1 `easel copy` and `easel patch`, with the tests of P1.
+2. T2 `easel ids` and the Vite plugin: the view stamp, the capsule in the entry, `/rpc` closed.
+3. T3 answers from contracts: the base, variants, cases, runs and watches, the check at load.
+4. T4 `easel fixture new <address>`, `easel fixture list <screen>`, `easel fixture check`.
+5. T5 the canvas at `/easel` in the Vite server: the local server, frames for each screen and case,
+   the look of the app.
+6. T6 annotations and `easel check` as a stage in `tinker.json`.
+7. T7 the package: `easel.config.ts`, the start under 5 s.
+8. T8 `scripts/embed-check.sh`: each success check on a copy of create under `~/work/tmp`.
+9. T9 `easel push` and the requests back by element id.
+
+## Success criteria
+
+The "Success" part of [tasks/embed.md](tasks/embed.md).
+
+## Boundaries
+
+- Always: easel writes only in `design/`. A patch goes to `src` only when a person applies it.
+- Always: a fixture fails at load when it does not match its contract.
+- Never: a call from the main easel into a dev machine (way B is out of this delta).
+- Never: a change in the repo create before the create leads agree.
+
+## Open questions
+
+1. The base value: a small walker over `z.toJSONSchema` of easel, or `json-schema-faker`.
+   Pick: the walker. A base must be the same at each run, and the walker has no dependency.
+2. `easel push` from an agent with no open canvas: a headless browser (Playwright, which create
+   has), or a push only from the canvas page. Pick: Playwright, because agents run with no window.
+3. The `renders{}` edges and `tinker graph --json` (lagz0ne/tinkered#91). Pick: ask for them, and
+   keep the walk up the DOM until they ship.
+
+## Out of scope (deferred)
+
+- A live relay from the main easel to the local Vite server (way B).
+- Answers recorded from a real run.
+- An app that does not use Tinker.
+- A publish to a package registry.
