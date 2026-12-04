@@ -13,6 +13,13 @@ v4 (2026-12-02) adds six lessons of a publish harness that the person gave. Each
 in `SPEC-extension.md` (X13 to X21): a guide made from the model, typed intent, refused marks, a data
 mark on comments, acceptance by the person only, and one-sentence asks as the test.
 
+## Note 2026-12-04 (the person)
+
+The person on 2026-12-04: "no, we can sunset the easel-create when we are done. the canvas for create should show what's expected, not what we have here on easel". easel now lives in the design part of create (`tasks/embed.md`,
+`SPEC-embed.md`). The 37 states of the 6 places become fixtures and cases of `design/` (SPEC-embed 11 to 13).
+The stage on easel-create is a step, not the end. When the mission is done, the hub retires easel-create. That
+is a gate, because it deletes data.
+
 ## v5 (accepted 2026-12-03, the person: "we can start rather simple, IA, …")
 
 The person on 2026-12-03: "for the easel to work for create at the current state. The mission should be

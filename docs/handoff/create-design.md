@@ -50,6 +50,11 @@ real views of create, drift in both directions at each live commit, and a gate f
 
 ## Waiting on the human
 
+- Direction (2026-12-04): the person: "no, we can sunset the easel-create when we are done. the canvas for create should show what's expected, not what we have here on easel". easel lives in the design part of create (easel/embed,
+  `SPEC-embed.md`). Now: the 37 states of `app/design/fake/*-states.ts` as fixtures and cases (embed T3c
+  b762843, T4 `easel fixture` 5173082) on a copy of create. Case.strict, Case.at and fault variants come in embed
+  T3d; Case.widths and Case.act in T5. No change in `~/dev/create` until the create leads agree. The leg
+  stage-canvas is cut. The leg sunset waits for the go of the person.
 - stage-canvas (now, 2026-12-03): the person picked A, one canvas: "stage-canvas: go A, one canvas". The spec is
   SPEC-stage.md decisions 29 to 33 (easel 68f380a). T5a (9112475) and T5b, T5c (37655be) are live: stage pages are in
   the Pages list with the mark "stage", and the Stage layer is gone. The leg waits for the live check on easel-create by
