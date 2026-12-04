@@ -121,19 +121,19 @@ test("the stage goes first in the capsules of the entry, the answers go in its t
   const bare = "const scope = createScope({ capsules: [app()] });\n";
   expect(await scope.run(injectStage, { input: { source: bare, ...paths } })).toEqual({
     kind: "injected",
-    source: `${head}const scope = createScope({ tags: [wireLayers(easelLayers)], presets: [...easelLayers.presets], capsules: [easelStage({ act: easelLayers.act }), app()] });\n`,
+    source: `${head}const scope = createScope({ tags: [wireLayers(easelLayers)], presets: [...easelLayers.presets], capsules: [easelStage({ act: easelLayers.act, marks: easelLayers.marks }), app()] });\n`,
   });
 
   const tagged = "const scope = createScope({ tags: [lang(1)], capsules: [app()] });\n";
   expect(await scope.run(injectStage, { input: { source: tagged, ...paths } })).toEqual({
     kind: "injected",
-    source: `${head}const scope = createScope({ tags: [wireLayers(easelLayers), lang(1)], presets: [...easelLayers.presets], capsules: [easelStage({ act: easelLayers.act }), app()] });\n`,
+    source: `${head}const scope = createScope({ tags: [wireLayers(easelLayers), lang(1)], presets: [...easelLayers.presets], capsules: [easelStage({ act: easelLayers.act, marks: easelLayers.marks }), app()] });\n`,
   });
 
   const preset = "const scope = createScope({ presets: [token(1)], capsules: [app()] });\n";
   expect(await scope.run(injectStage, { input: { source: preset, ...paths } })).toEqual({
     kind: "injected",
-    source: `${head}const scope = createScope({ presets: [...easelLayers.presets, token(1)], tags: [wireLayers(easelLayers)], capsules: [easelStage({ act: easelLayers.act }), app()] });\n`,
+    source: `${head}const scope = createScope({ presets: [...easelLayers.presets, token(1)], tags: [wireLayers(easelLayers)], capsules: [easelStage({ act: easelLayers.act, marks: easelLayers.marks }), app()] });\n`,
   });
 
   expect(await scope.run(injectStage, { input: { source: "export {};\n", ...paths } })).toEqual({
@@ -210,7 +210,7 @@ test("the Vite plugin builds the copy with the view stamp, the stage in the entr
   );
   const all = files.join("\n");
   expect(all).toContain('"data-easel-view": "src/card.tsx#Card"');
-  expect(all).toMatch(/easelStage\(\{ act: [\w$]+\.act \}\)/);
+  expect(all).toMatch(/easelStage\(\{\s*act: [\w$]+\.act,\s*marks: [\w$]+\.marks\s*\}\)/);
   expect(all).toContain("wireLayers(");
   expect(all).toContain('label: "easel.wire"');
   expect(all).toContain('"src/card.tsx#Card"');

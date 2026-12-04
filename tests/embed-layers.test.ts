@@ -141,20 +141,22 @@ test("the wire answers a member from the variant that the case names, and a bad 
   expect(JSON.stringify(failed.status === "failed" ? failed.error : null)).toContain("bad-answer");
 });
 
-test("the answers module imports each fixture and case, and picks the case of ?easel-case", async () => {
+test("the answers module imports each fixture, each case and the annotations, and picks the case of ?easel-case", async () => {
   const scope = await scopeOf();
   const code = await scope.run(layersModule, {
     input: {
       fixtures: ["/d/fixtures/cards.ts"],
       cases: { home: "/d/cases/home.ts", empty: "/d/cases/empty.ts" },
+      annotations: "/d/annotations.json",
     },
   });
 
+  expect(code).toContain('import annotations from "/d/annotations.json";');
   expect(code).toContain('import fixture0 from "/d/fixtures/cards.ts";');
   expect(code).toContain('const cases = { "empty": case0, "home": case1 };');
   expect(code).toContain('.get("easel-case") ?? "empty";');
   expect(code).toContain(
-    "export default { fixtures: [fixture0], variants: shown?.answers ?? {}, strict: shown?.strict === true, presets: shown?.presets ?? [], act: shown?.act ?? [] };",
+    "export default { fixtures: [fixture0], variants: shown?.answers ?? {}, strict: shown?.strict === true, presets: shown?.presets ?? [], act: shown?.act ?? [], marks: annotations.map((one) => one.id) };",
   );
 });
 
@@ -163,14 +165,20 @@ test("the design part lists its fixtures and cases, and a design part with none 
   const design = mkdtempSync(join(tmpdir(), "easel-layers-"));
   closers.push(() => rmSync(design, { recursive: true, force: true }));
 
-  expect(await scope.run(designLayers, { input: design })).toEqual({ fixtures: [], cases: {} });
+  expect(await scope.run(designLayers, { input: design })).toEqual({
+    fixtures: [],
+    cases: {},
+    annotations: null,
+  });
 
   const home: Case = { route: "/", answers: { "card.list": "three" } };
   await Bun.write(join(design, "fixtures", "cards.ts"), "export default {};\n");
   await Bun.write(join(design, "cases", "home.ts"), `export default ${JSON.stringify(home)};\n`);
   await Bun.write(join(design, "cases", "notes.md"), "not a case\n");
+  await Bun.write(join(design, "annotations.json"), "[]\n");
   expect(await scope.run(designLayers, { input: design })).toEqual({
     fixtures: [join(design, "fixtures", "cards.ts")],
     cases: { home: join(design, "cases", "home.ts") },
+    annotations: join(design, "annotations.json"),
   });
 });

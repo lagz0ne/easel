@@ -1,3 +1,4 @@
+import type { Annotation } from "./annotations";
 import type { Case, Viewport } from "./layers";
 
 export type ShownCase = Case & { name: string };
@@ -15,6 +16,9 @@ const canvasStyle = `
 .easel-frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .easel-frame { margin: 0; overflow: hidden; }
 .easel-frame figcaption { height: 20px; color: #9a9a9a; font-size: 12px; }
+.easel-notes { margin: 0 0 32px; padding: 0 0 0 20px; color: #c8c8c8; }
+.easel-notes li { margin: 0 0 4px; }
+.easel-notes code { color: #f59e0b; }
 .easel-frame iframe { display: block; border: 0; outline: 1px solid #2a2a2a; background: #fff; transform-origin: 0 0; }
 `;
 
@@ -43,11 +47,26 @@ export function EaselFrame({ shown, viewport }: { shown: ShownCase; viewport: Vi
   );
 }
 
-export function EaselCanvas({ cases }: { cases: readonly ShownCase[] }) {
+export function EaselCanvas({
+  cases,
+  annotations = [],
+}: {
+  cases: readonly ShownCase[];
+  annotations?: readonly Annotation[];
+}) {
   return (
     <main className="easel-canvas">
       <style>{canvasStyle}</style>
       <h1>easel: {cases.length} cases</h1>
+      {annotations.length > 0 ? (
+        <ol className="easel-notes" aria-label="annotations">
+          {annotations.map((note) => (
+            <li key={note.id}>
+              <code>{note.id}</code> {note.view}: {note.text}
+            </li>
+          ))}
+        </ol>
+      ) : null}
       {cases.length === 0 ? (
         <p>No case in design/cases. Add one, as design/cases/home.ts.</p>
       ) : null}

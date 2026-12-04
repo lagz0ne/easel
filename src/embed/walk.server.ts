@@ -1,4 +1,4 @@
-import { readdir } from "node:fs/promises";
+import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 import { operation, resource } from "@tinkered/core";
@@ -188,7 +188,10 @@ export const injectStage = operation({
     const inserts: Array<[number, string]> = [
       [0, head],
       ...scopeLists.run({ input: { source, at } }),
-      [at + capsulesList.length, "easelStage({ act: easelLayers.act }), "],
+      [
+        at + capsulesList.length,
+        "easelStage({ act: easelLayers.act, marks: easelLayers.marks }), ",
+      ],
     ];
     return { kind: "injected" as const, source: insertAt.run({ input: { source, inserts } }) };
   },
@@ -238,6 +241,11 @@ export const designLayers = operation({
       path.slice(path.lastIndexOf("/") + 1, -".ts".length),
       path,
     ]);
-    return { fixtures, cases: Object.fromEntries(named) };
+    const notes = join(design, "annotations.json");
+    const annotations = await stat(notes).then(
+      () => notes,
+      () => null,
+    );
+    return { fixtures, cases: Object.fromEntries(named), annotations };
   },
 });

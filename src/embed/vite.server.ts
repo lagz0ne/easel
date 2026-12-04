@@ -57,7 +57,8 @@ export function easel(options: EaselViteOptions): Plugin {
     load: async (id) => {
       if (id === canvasId) {
         const files = await scope.run(designLayers, { input: dirname(options.copy) });
-        return scope.run(canvasModule, { input: { canvas, cases: files.cases } });
+        const input = { canvas, cases: files.cases, annotations: files.annotations };
+        return scope.run(canvasModule, { input });
       }
 
       if (id === `\0${answersModule}`) {

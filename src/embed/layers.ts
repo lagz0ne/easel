@@ -282,10 +282,19 @@ export const layerAnswer = operation({
 
 export const layersModule = operation({
   label: "embed.layersModule",
-  input: z.object({ fixtures: z.array(z.string()), cases: z.record(z.string(), z.string()) }),
-  run: (_, { input: { fixtures, cases } }) => {
+  input: z.object({
+    fixtures: z.array(z.string()),
+    cases: z.record(z.string(), z.string()),
+    annotations: z.string().nullable(),
+  }),
+  run: (_, { input: { fixtures, cases, annotations } }) => {
     const names = Object.keys(cases).sort();
+    const notes =
+      annotations === null
+        ? "const annotations = [];"
+        : `import annotations from ${JSON.stringify(annotations)};`;
     const lines = [
+      notes,
       ...fixtures.map((path, index) => `import fixture${index} from ${JSON.stringify(path)};`),
       ...names.map((name, index) => `import case${index} from ${JSON.stringify(cases[name])};`),
       `const cases = { ${names.map((name, index) => `${JSON.stringify(name)}: case${index}`).join(", ")} };`,
@@ -299,7 +308,7 @@ export const layersModule = operation({
       "    static now() { return at; }",
       "  };",
       "}",
-      `export default { fixtures: [${fixtures.map((_, index) => `fixture${index}`).join(", ")}], variants: shown?.answers ?? {}, strict: shown?.strict === true, presets: shown?.presets ?? [], act: shown?.act ?? [] };`,
+      `export default { fixtures: [${fixtures.map((_, index) => `fixture${index}`).join(", ")}], variants: shown?.answers ?? {}, strict: shown?.strict === true, presets: shown?.presets ?? [], act: shown?.act ?? [], marks: annotations.map((one) => one.id) };`,
       "",
     ];
     return lines.join("\n");

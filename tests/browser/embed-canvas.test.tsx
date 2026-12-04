@@ -2,13 +2,14 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { expect, onTestFinished, test } from "vite-plus/test";
 
+import type { Annotation } from "@/embed/annotations";
 import { EaselCanvas } from "@/embed/canvas";
 import type { ShownCase } from "@/embed/canvas";
 
-function shown(cases: readonly ShownCase[]) {
+function shown(cases: readonly ShownCase[], annotations: readonly Annotation[] = []) {
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
-  flushSync(() => root.render(<EaselCanvas cases={cases} />));
+  flushSync(() => root.render(<EaselCanvas cases={cases} annotations={annotations} />));
   onTestFinished(() => {
     root.unmount();
     box.remove();
@@ -71,4 +72,22 @@ test("a canvas with no case says where to add one", () => {
   expect(box.querySelector("p")?.textContent).toBe(
     "No case in design/cases. Add one, as design/cases/home.ts.",
   );
+});
+
+test("the canvas lists each annotation with its element id, its view and its text, and shows no list when there is none", () => {
+  const notes: Annotation[] = [
+    {
+      id: "11112222",
+      view: "src/card.tsx#CardBody",
+      base: "abc1234",
+      text: "make the name bigger",
+    },
+  ];
+  const box = shown([{ name: "home", route: "/", answers: {} }], notes);
+
+  const items = [...box.querySelectorAll('[aria-label="annotations"] li')].map(
+    (item) => item.textContent,
+  );
+  expect(items).toEqual(["11112222 src/card.tsx#CardBody: make the name bigger"]);
+  expect(shown([]).querySelector('[aria-label="annotations"]')).toBeNull();
 });

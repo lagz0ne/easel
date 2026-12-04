@@ -110,14 +110,23 @@ test("a case with at fixes the clock of the page: Date.now and new Date give tha
   const modulePath = join(design, "answers.ts");
   await Bun.write(
     modulePath,
-    await scope.run(layersModule, { input: { fixtures: [], cases: { noon: casePath } } }),
+    await scope.run(layersModule, {
+      input: { fixtures: [], cases: { noon: casePath }, annotations: null },
+    }),
   );
 
   const RealDate = Date;
   closers.push(() => Reflect.set(globalThis, "Date", RealDate));
   const shown = (await import(modulePath)).default;
 
-  expect(shown).toEqual({ fixtures: [], variants: {}, strict: true, presets: [], act: [] });
+  expect(shown).toEqual({
+    fixtures: [],
+    variants: {},
+    strict: true,
+    presets: [],
+    act: [],
+    marks: [],
+  });
   expect(Date.now()).toBe(RealDate.parse("2026-12-04T12:00:00.000Z"));
   expect(new Date().toISOString()).toBe("2026-12-04T12:00:00.000Z");
   expect(new Date("2020-01-01T00:00:00.000Z").getUTCFullYear()).toBe(2020);
