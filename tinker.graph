@@ -432,6 +432,7 @@ embed.layerStart exits{bad,start} faults{} reads{} writes{} calls{embed.contract
 embed.layersModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: .map .map .map ?? .map} own{1} depth{1} reach{0} weight{1}
 embed.lookFindings exits{judged,off} faults{} reads{} writes{} calls{embed.appKit,kit.check} uses{} tree{embed.appKit kit.check if .map .map .filter} own{1} depth{8} reach{45} weight{489}
 embed.markStyle exits{marked,unmarked} faults{} reads{} writes{} calls{} uses{} tree{.filter || if .map} own{2} depth{1} reach{0} weight{2}
+embed.missBanner exits{hidden,shown} faults{} reads{} writes{} calls{} uses{} tree{|| if ??} own{2} depth{1} reach{0} weight{2}
 embed.schemaOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??)} own{1} depth{1} reach{0} weight{1}
 embed.scopeLists exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?: if if} own{4} depth{1} reach{0} weight{4}
 embed.stageAct exits{value} faults{} reads{} writes{} calls{embed.actClick} uses{} tree{?: .filter(??) for(embed.actClick)} own{2} depth{3} reach{1} weight{9}
@@ -439,12 +440,13 @@ embed.stageList exits{value} faults{} reads{} writes{} calls{} uses{embed.stageL
 embed.stampViews exits{value} faults{} reads{} writes{} calls{embed.insertAt,embed.viewOpenings} uses{} tree{embed.viewOpenings .map embed.insertAt} own{0} depth{3} reach{5} weight{23}
 embed.topDeclarations exits{value} faults{} reads{} writes{} calls{embed.declarationName,embed.declarationOf} uses{} tree{.flatMap(embed.declarationOf ?:(embed.declarationName) ?:)} own{4} depth{3} reach{2} weight{19}
 embed.viewOpenings exits{value} faults{} reads{} writes{} calls{embed.topDeclarations} uses{embed.jsx} tree{embed.topDeclarations .flatMap(.find(&&) || if)} own{4} depth{3} reach{3} weight{23}
-embed.wireCall exits{decode,encode,failed,invalid,link,missing,refused,value} faults{} reads{} writes{} calls{embed.wireReply,embed.wireStamp} uses{} tree{embed.wireReply if embed.wireStamp} own{1} depth{4} reach{24} weight{187}
+embed.wireCall exits{decode,encode,failed,invalid,link,missing,refused,value} faults{} reads{} writes{} calls{embed.wireReply,embed.wireStamp} uses{} tree{embed.wireReply if embed.wireStamp} own{1} depth{4} reach{26} weight{192}
 embed.wireFromLayers exits{decode,encode,failed,invalid,link,missing,refused,value} faults{} reads{} writes{} calls{embed.layerAnswer,embed.layerFind} uses{} tree{embed.layerFind if ?? embed.layerAnswer switch(case case(??) case)} own{2} depth{4} reach{21} weight{178}
-embed.wireReply exits{decode,encode,failed,invalid,link,missing,refused,value} faults{} reads{} writes{} calls{embed.wireFromLayers} uses{} tree{if && if embed.wireFromLayers} own{3} depth{4} reach{22} weight{181}
+embed.wireReply exits{decode,encode,failed,invalid,link,missing,refused,value} faults{} reads{} writes{} calls{embed.missBanner,embed.wireFromLayers,embed.wireUnnamed} uses{embed.wireMisses} tree{if && if(embed.missBanner embed.wireUnnamed) embed.wireFromLayers} own{3} depth{4} reach{24} weight{186}
 embed.wireReset exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.wireStamp exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| if .map(&& ?:)} own{5} depth{2} reach{0} weight{5}
-embed.wireWatch exits{value} faults{} reads{} writes{} calls{embed.wireReply} uses{} tree{?:(embed.wireReply) || if Promise(.addEventListener)} own{3} depth{5} reach{23} weight{275}
+embed.wireUnnamed exits{value} faults{} reads{} writes{} calls{} uses{embed.wireMisses} tree{} own{0} depth{0} reach{0} weight{0}
+embed.wireWatch exits{value} faults{} reads{} writes{} calls{embed.wireReply} uses{} tree{?:(embed.wireReply) || if Promise(.addEventListener)} own{3} depth{5} reach{25} weight{283}
 firstLink.call exits{decode,encode,failed,invalid,link,missing,refused,value} faults{?} reads{} writes{} calls{slot:firstLink.innerCall} uses{firstLink.givenLeft} tree{?:(slot:firstLink.innerCall)} own{1} depth{1} reach{1} weight{2}
 firstLink.watch exits{value} faults{?} reads{} writes{} calls{slot:firstLink.innerWatch} uses{firstLink.givenLeft} tree{if(slot:firstLink.innerWatch) .catch .then fn(.then) slot:firstLink.innerWatch} own{1} depth{2} reach{1} weight{1}
 firstPage.answer exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
@@ -1800,5 +1802,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{259} lines{60134}
+outside tests files{260} lines{60164}
 outside vendor files{26} lines{3747}

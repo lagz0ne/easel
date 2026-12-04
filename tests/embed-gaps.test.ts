@@ -10,7 +10,7 @@ import { z } from "zod";
 
 import { faultKinds, layerAnswer, layerFind, layersModule } from "@/embed/layers";
 import type { BoardFixture, Case, Fixture, Layers } from "@/embed/layers";
-import { easelWire, wireLayers } from "@/embed/wire";
+import { easelWire, missBanner, wireLayers, wireUnnamed } from "@/embed/wire";
 
 const closers: Array<() => unknown> = [];
 
@@ -92,6 +92,8 @@ test("a strict case answers only the members that it names; another member fails
   const other = await scope.settle(cardApi["card.count"], { input: {} });
   expect(other.status).toBe("failed");
   expect(errorText(other)).toContain("unnamed");
+  expect(await scope.run(wireUnnamed)).toEqual(["card.count"]);
+  expect(scope.run(missBanner, { input: ["card.count"] })).toEqual({ kind: "hidden" });
 
   const loose = await appWith({ fixtures: [cards], variants: { "card.get": "kem" } });
   expect(await loose.run(cardApi["card.count"], { input: {} })).toEqual({

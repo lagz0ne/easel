@@ -1,4 +1,4 @@
-import { capsule, operation, tag, transport } from "@tinkered/core";
+import { capsule, operation, resource, tag, transport } from "@tinkered/core";
 import { z } from "zod";
 
 import { layerAnswer, layerFind } from "./layers";
@@ -20,6 +20,49 @@ const wireCodec = tag<transport.Codec>({ label: "embed.wireCodec" });
 const wireSocket = tag<(url: string) => WebSocket>({ label: "embed.wireSocket" });
 const wireConnect = tag<"eager" | "lazy">({ label: "embed.wireConnect" });
 const wireHeaders = tag<Readonly<Record<string, string>>>({ label: "embed.wireHeaders" });
+
+export const wireMisses = resource({
+  label: "embed.wireMisses",
+  factory: () => ({ unnamed: new Set<string>() }),
+});
+
+export const wireUnnamed = operation({
+  label: "embed.wireUnnamed",
+  depends: { wireMisses },
+  run: ({ wireMisses }) => [...wireMisses.unnamed].sort(),
+});
+
+const missBar = [
+  "position: fixed",
+  "left: 8px",
+  "right: 8px",
+  "bottom: 8px",
+  "z-index: 2147483647",
+  "padding: 8px 12px",
+  "border-radius: 6px",
+  "background: #1e1e1e",
+  "color: #f59e0b",
+  "font: 13px/1.4 system-ui, sans-serif",
+].join("; ");
+
+export const missBanner = operation({
+  label: "embed.missBanner",
+  input: z.array(z.string()),
+  run: (_, { input: addresses }) => {
+    const body = globalThis.document?.body;
+    if (body === undefined || body === null) {
+      return { kind: "hidden" as const };
+    }
+
+    const bar =
+      body.querySelector<HTMLElement>("aside[data-easel-unnamed]") ??
+      body.appendChild(document.createElement("aside"));
+    bar.dataset.easelUnnamed = "";
+    bar.setAttribute("style", missBar);
+    bar.textContent = `easel: this strict case does not name ${addresses.join(", ")}. Name each in the answers of the case.`;
+    return { kind: "shown" as const, addresses };
+  },
+});
 
 export const wireFromLayers = operation({
   label: "embed.wireFromLayers",
@@ -60,7 +103,7 @@ export const wireFromLayers = operation({
 export const wireReply = operation({
   label: "embed.wireReply",
   input: z.string(),
-  depends: { wireAnswers, wireLayers, wireFromLayers },
+  depends: { wireAnswers, wireLayers, wireFromLayers, wireMisses, wireUnnamed, missBanner },
   run: (deps, { input: address }) => {
     if (Object.hasOwn(deps.wireAnswers, address)) {
       return { ok: true as const, value: deps.wireAnswers[address] };
@@ -68,6 +111,8 @@ export const wireReply = operation({
 
     const unnamed = !Object.hasOwn(deps.wireLayers.variants, address);
     if (deps.wireLayers.strict === true && unnamed) {
+      deps.wireMisses.unnamed.add(address);
+      deps.missBanner.run({ input: deps.wireUnnamed.run() });
       return {
         ok: false as const,
         kind: "missing" as const,

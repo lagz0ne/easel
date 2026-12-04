@@ -86,7 +86,10 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
   - [x] T5d live (0.8 to 1.2 s, no reload; `~/work/tmp/2026-12-04-embed-t5/live-edit.json`): an edit in the copy shows in a frame in less than 3 s (`agent-browser` on the copy of create).
 - [x] T3f client cells (f07d9e2): a case sets the value of a client data cell at start (create-design: signed in,
       uploads).
-- [ ] T6 annotations: ids on the canvas, the stage in `tinker.json`.
+- [x] T6 annotations: ids on the canvas, the stage in `tinker.json`. `easel annotations check` (ca94042)
+      gives `easel/annotation-moved` and `easel/annotation-gone` in the line form of a stage; a frame draws an
+      outline on each annotated element, the canvas lists the notes (8b1558d); a strict case lists the members
+      that it does not name in a bar of the frame. The bin for `stages` comes with the package (T7).
 - [ ] T7 package and start: easel from `node_modules` in less than 5 s.
 - [ ] T8 `scripts/embed-check.sh`.
 - [ ] T9 remote: `easel push` of snapshots to the main easel; annotations back by element id (POC P5).

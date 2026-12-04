@@ -675,6 +675,7 @@ embed.layerStart start writes{}
 embed.layersModule value writes{}
 embed.lookFindings judged writes{}
 embed.lookFindings off writes{}
+embed.missBanner hidden writes{}
 embed.schemaOf value writes{}
 embed.scopeLists value writes{}
 embed.stageList value writes{}
@@ -707,6 +708,7 @@ embed.wireReply refused writes{}
 embed.wireReply value writes{}
 embed.wireReset value writes{}
 embed.wireStamp value writes{}
+embed.wireUnnamed value writes{}
 embed.wireWatch value writes{}
 firstLink.call decode writes{}
 firstLink.call encode writes{}
