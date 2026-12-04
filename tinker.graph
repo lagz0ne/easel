@@ -382,6 +382,18 @@ designProof.scopeLine exits{value} faults{} reads{} writes{} calls{} uses{} tree
 designProof.servedBuild exits{failed,served} faults{} reads{} writes{} calls{designProof.fetch} uses{} tree{designProof.fetch if} own{1} depth{1} reach{1} weight{3}
 designProof.toolAnswer exits{answered,failed} faults{} reads{} writes{} calls{designProof.fetch} uses{} tree{designProof.fetch || if} own{2} depth{1} reach{1} weight{4}
 embed.addIds exits{value} faults{} reads{} writes{} calls{embed.insertAt} uses{embed.jsx} tree{.filter .map embed.insertAt} own{0} depth{1} reach{1} weight{0}
+embed.baseArray exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?: ?: ?: ?:(.from) .map} own{5} depth{2} reach{0} weight{5}
+embed.baseChance exits{value} faults{} reads{} writes{} calls{} uses{} tree{.reduce} own{0} depth{1} reach{0} weight{0}
+embed.baseChoose exits{value} faults{} reads{} writes{} calls{} uses{} tree{?? if(.filter ?: ??) if .map} own{4} depth{2} reach{0} weight{4}
+embed.baseLeaf exits{value} faults{} reads{} writes{} calls{embed.baseNumber,embed.baseText} uses{} tree{if if if(embed.baseText) || if(embed.baseNumber) ?:} own{6} depth{2} reach{2} weight{28}
+embed.baseNumber exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?: ?: ?:(??) ?:} own{5} depth{1} reach{0} weight{5}
+embed.baseObject exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: .map(?:)} own{3} depth{2} reach{0} weight{3}
+embed.baseResolve exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| if ?: ?:} own{4} depth{1} reach{0} weight{4}
+embed.baseStep exits{value} faults{} reads{} writes{} calls{embed.baseArray,embed.baseChance,embed.baseLeaf,embed.baseObject,embed.baseType} uses{} tree{embed.baseChance embed.baseType || && if(embed.baseArray) && if(embed.baseObject) embed.baseLeaf} own{5} depth{3} reach{7} weight{53}
+embed.baseText exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| ?: if || ?: .map if ??(.find)} own{6} depth{1} reach{0} weight{6}
+embed.baseType exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??(.find)) if ?:} own{3} depth{2} reach{0} weight{3}
+embed.baseValue exits{value} faults{} reads{} writes{} calls{embed.baseChance,embed.baseChoose,embed.baseResolve,embed.baseStep} uses{} tree{for(embed.baseResolve for(embed.baseChance embed.baseChoose if embed.baseResolve) embed.baseStep || if .map)} own{9} depth{4} reach{10} weight{116}
+embed.contractBase exits{made,noSchema,unmade} faults{} reads{} writes{} calls{embed.baseValue} uses{} tree{if embed.baseValue || if ?? .map(??) if} own{4} depth{4} reach{11} weight{120}
 embed.declarationName exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??) if ?:} own{3} depth{1} reach{0} weight{3}
 embed.declarationOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| ?:} own{2} depth{1} reach{0} weight{2}
 embed.dropEarlyRpc exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
@@ -1746,5 +1758,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{249} lines{59046}
+outside tests files{250} lines{59132}
 outside vendor files{26} lines{3747}
