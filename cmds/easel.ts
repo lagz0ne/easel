@@ -139,6 +139,9 @@ const help = `easel: the canvas CLI. Every command takes --json (one JSON value 
   easel fixture list                               list each answer and variant of design/fixtures/, and each case
   easel fixture check                              check each variant and case against its contract; one line for each bad
                                                    answer, and exit 1 when there is one
+  easel tokens check <file.html>... [--baseline]   judge snapshots of frames against the design tokens of the app; one
+                                                   line for each finding that design/.easel/look-baseline.json does not
+                                                   hold, and exit 1 when there is one; --baseline writes that file
   easel next [--canvas <k>] [--n <n>] [--wait <s>] [--lease <s>]
                                                    claim the oldest waiting request; prints it and its claim
   easel extend <claim> [--lease <s>]               start the lease again (30 to 3600 s, 300 when none)
@@ -202,6 +205,7 @@ const options = {
   id: { type: "string" },
   base: { type: "string" },
   api: { type: "string" },
+  baseline: { type: "boolean" },
   ready: { type: "boolean" },
   out: { type: "string", short: "o" },
   password: { type: "string" },
@@ -1022,6 +1026,18 @@ const designInvocations = [
     .transform(({ positionals: [, kind], values }): unknown => ({
       at: values.server,
       command: { kind: "design", act: { kind: "fixture", act: { kind } } },
+    })),
+  z
+    .object({
+      positionals: z.tuple([z.literal("tokens"), z.literal("check"), z.string()], z.string()),
+      values: z.strictObject({ ...common, baseline: z.boolean().optional() }),
+    })
+    .transform(({ positionals: [, , ...files], values }): unknown => ({
+      at: values.server,
+      command: {
+        kind: "design",
+        act: { kind: "look", act: { files, baseline: values.baseline ?? false } },
+      },
     })),
   z
     .object({ positionals: z.tuple([z.literal("ids")]), values: z.strictObject(common) })

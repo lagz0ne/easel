@@ -76,13 +76,15 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
 - [x] T3d gaps of create-design: zod/mini base, base checked only when a case names it (f4678bf); a
       fault variant, `Case.strict`, `Case.at` (0d84073); the ask of a keyed board, board fixtures from
       `cells` (6c96fed).
-- [ ] T5 canvas: the easel UI at `/easel` in the Vite server of the app; a frame for each screen and case.
-  - [ ] T5a the page: the plugin serves `/easel`; a frame is an iframe of the route of a case with
+- [x] T5 canvas: the easel UI at `/easel` in the Vite server of the app; a frame for each screen and case.
+  - [x] T5a the page (ac00746, 480a629): the plugin serves `/easel`; a frame is an iframe of the route of a case with
         `?easel-case=`, one for each viewport of `Case.widths` (default `1440x900`, `390x844`).
-  - [ ] T5b `Case.act`: clicks after load, for a wide or a phone viewport (create-design gap 1).
-  - [ ] T5c one look: the look check of a frame from the design tokens of the app.
-  - [ ] T5d live: an edit in the copy shows in a frame in less than 3 s (`agent-browser` on the copy of create).
-- [ ] T3f client cells: a case sets the value of a client data cell at start (create-design: signed in,
+  - [x] T5b `Case.act` (5762a0d): clicks after load, for a wide or a phone viewport (create-design gap 1).
+  - [x] T5c one look: the look check of a frame from the design tokens of the app. It is
+        `easel tokens check <file.html>... [--baseline]`; `design/.easel/look-baseline.json` keeps the
+        old findings, so a frame shows only new ones (create projects-01: 0, and 1 for a raw color).
+  - [x] T5d live (0.8 to 1.2 s, no reload; `~/work/tmp/2026-12-04-embed-t5/live-edit.json`): an edit in the copy shows in a frame in less than 3 s (`agent-browser` on the copy of create).
+- [x] T3f client cells (f07d9e2): a case sets the value of a client data cell at start (create-design: signed in,
       uploads).
 - [ ] T6 annotations: ids on the canvas, the stage in `tinker.json`.
 - [ ] T7 package and start: easel from `node_modules` in less than 5 s.

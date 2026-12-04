@@ -224,6 +224,7 @@ cli.designFixture value writes{}
 cli.designGit value writes{}
 cli.designGitText value writes{}
 cli.designIds value writes{}
+cli.designLook value writes{}
 cli.designMakePatch value writes{}
 cli.designPatch value writes{}
 cli.designPutCopy value writes{}
@@ -322,9 +323,11 @@ cli.login value writes{}
 cli.logout value writes{access.logins,access.users}
 cli.logout value writes{}
 cli.look value writes{}
+cli.lookBaselineRead value writes{}
 cli.lookDeadline value writes{}
 cli.lookExitOf value writes{}
 cli.lookFault value writes{}
+cli.lookFile value writes{}
 cli.lookGet value writes{}
 cli.lookReadSet value writes{}
 cli.lookSet value writes{}
@@ -627,6 +630,7 @@ designProof.servedBuild served writes{}
 designProof.toolAnswer answered writes{}
 designProof.toolAnswer failed writes{}
 embed.addIds value writes{}
+embed.appKit value writes{}
 embed.baseArray value writes{}
 embed.baseChance value writes{}
 embed.baseChoose value writes{}
@@ -666,6 +670,8 @@ embed.layerOutput value writes{}
 embed.layerStart bad writes{}
 embed.layerStart start writes{}
 embed.layersModule value writes{}
+embed.lookFindings judged writes{}
+embed.lookFindings off writes{}
 embed.schemaOf value writes{}
 embed.scopeLists value writes{}
 embed.stageList value writes{}
