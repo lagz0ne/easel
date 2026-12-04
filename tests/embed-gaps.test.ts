@@ -3,12 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { exits } from "@tinkered/cli/test";
-import { createScope, rpc } from "@tinkered/core";
+import { createScope, data, remoteData, rpc } from "@tinkered/core";
 import { afterEach, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
-import { faultKinds, layerAnswer, layersModule } from "@/embed/layers";
-import type { Case, Fixture, Layers } from "@/embed/layers";
+import { faultKinds, layerAnswer, layerFind, layersModule } from "@/embed/layers";
+import type { BoardFixture, Case, Fixture, Layers } from "@/embed/layers";
 import { easelWire, wireLayers } from "@/embed/wire";
 
 const closers: Array<() => unknown> = [];
@@ -120,4 +120,71 @@ test("a case with at fixes the clock of the page: Date.now and new Date give tha
   expect(Date.now()).toBe(RealDate.parse("2026-12-04T12:00:00.000Z"));
   expect(new Date().toISOString()).toBe("2026-12-04T12:00:00.000Z");
   expect(new Date("2020-01-01T00:00:00.000Z").getUTCFullYear()).toBe(2020);
+});
+
+const items = data({
+  label: "test.gaps.items",
+  mode: "keyed",
+  parse: z.object({ group: z.string(), id: z.string(), text: z.string().min(1) }),
+  key: (one) => ({ group: one.group, id: one.id }),
+});
+
+const note = data({ label: "test.gaps.note", initial: "none", parse: z.string().min(1) });
+
+const shelfCells = { items, note };
+
+const shelfBoard = remoteData(shelfCells);
+
+const shelf: BoardFixture<typeof shelfCells> = {
+  cells: shelfCells,
+  answers: {
+    "items.ask": {
+      two: {
+        set: () => [
+          { group: "x", id: "1", text: "Kem" },
+          { group: "x", id: "2", text: "Bình" },
+        ],
+      },
+    },
+    note: { hello: { set: () => "Xin chào" } },
+  },
+};
+
+test("a keyed board gets an ask on its watch, then the members of the variant from <key>.ask, with the fields of the part on each member", async () => {
+  const wire = easelWire({ url: "ws://app/rpc" });
+  const scope = await createScope({
+    tags: [wireLayers({ fixtures: [shelf], variants: { "items.ask": "two", note: "hello" } })],
+    capsules: [exits({ file: process.env.TINKER_EXITS }), wire, shelfBoard({ read: wire })],
+  }).ready;
+  closers.push(() => scope.close());
+
+  const read = scope.resolve(shelfBoard.items.where({ group: "g" }));
+  const texts = await new Promise<string[]>((done) => {
+    const take = () => {
+      const now = read.get();
+      if (now.length > 0) done(now.map((one) => `${one.group} ${one.text}`));
+    };
+    read.watch(take);
+    take();
+  });
+
+  expect(texts).toEqual(["g Kem", "g Bình"]);
+  expect(scope.resolve(shelfBoard.note).get()).toBe("Xin chào");
+});
+
+test("a board fixture finds the output of a keyed cell only at <key>.ask, and of a plain cell only at its key", async () => {
+  const scope = await appWith({ fixtures: [], variants: {} });
+  const find = (address: string) => scope.run(layerFind, { input: { fixtures: [shelf], address } });
+
+  expect(await find("items.ask")).toMatchObject({
+    output: { "~standard": expect.any(Object) },
+    variants: { two: { set: expect.any(Function) } },
+  });
+  expect(await find("note")).toMatchObject({
+    output: { "~standard": expect.any(Object) },
+    variants: { hello: { set: expect.any(Function) } },
+  });
+  expect(await find("items")).toBeNull();
+  expect(await find("note.ask")).toBeNull();
+  expect(await find("gone.ask")).toBeNull();
 });

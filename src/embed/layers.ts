@@ -32,6 +32,14 @@ export type Fixture<A extends { contracts: Readonly<Record<string, { output: unk
   };
 };
 
+type BoardAnswers<C> = {
+  [K in keyof C & string as C[K] extends { of: unknown } ? `${K}.ask` : K]?: Readonly<
+    Record<string, Variant<C[K] extends { initial: infer T } ? T : never>>
+  >;
+};
+
+export type BoardFixture<C> = { cells: C; answers: BoardAnswers<C> };
+
 export type Case = {
   route: string;
   answers: Readonly<Record<string, string>>;
@@ -69,10 +77,25 @@ const apiShape = z.custom<{ contracts: Readonly<Record<string, { output: unknown
     "contracts" in value,
 );
 
-export const fixtureShape = z.object({
-  api: apiShape,
-  answers: z.record(z.string(), variantsShape),
-});
+const cellShape = z.custom<{ mode: string; parse: unknown; keyed?: { parse?: unknown } }>(
+  (value) =>
+    (typeof value === "object" || typeof value === "function") &&
+    value !== null &&
+    "mode" in value &&
+    "parse" in value,
+);
+
+const zodSchema = z.custom<z.core.$ZodType>(
+  (value) => typeof value === "object" && value !== null && "_zod" in value,
+);
+
+export const fixtureShape = z.union([
+  z.object({ api: apiShape, answers: z.record(z.string(), variantsShape) }),
+  z.object({
+    cells: z.record(z.string(), cellShape),
+    answers: z.record(z.string(), variantsShape),
+  }),
+]);
 
 export const caseShape = z.object({
   route: z.string(),
@@ -88,15 +111,57 @@ const issueList = z.object({
   value: z.unknown().optional(),
 });
 
+export const layerCellSchema = operation({
+  label: "embed.layerCellSchema",
+  input: z.object({ cells: z.record(z.string(), cellShape), address: z.string() }),
+  run: (_, { input: { cells, address } }) => {
+    const keyed = address.endsWith(".ask");
+    const key = keyed ? address.slice(0, -".ask".length) : address;
+    const cell = Object.hasOwn(cells, key) ? cells[key] : undefined;
+    if (cell === undefined || (cell.mode === "keyed") !== keyed) return null;
+
+    return { keyed, schema: keyed ? cell.keyed?.parse : cell.parse };
+  },
+});
+
+export const layerCellOutput = operation({
+  label: "embed.layerCellOutput",
+  input: z.object({ cells: z.record(z.string(), cellShape), address: z.string() }),
+  depends: { layerCellSchema },
+  run: ({ layerCellSchema }, { input }) => {
+    const found = layerCellSchema.run({ input });
+    const parse = zodSchema.safeParse(found?.schema);
+    if (found === null || !parse.success) return null;
+
+    return found.keyed ? z.array(parse.data) : parse.data;
+  },
+});
+
+export const layerOutput = operation({
+  label: "embed.layerOutput",
+  input: z.object({ fixture: fixtureShape, address: z.string() }),
+  depends: { layerCellOutput },
+  run: ({ layerCellOutput }, { input: { fixture, address } }) => {
+    if ("cells" in fixture) {
+      return layerCellOutput.run({ input: { cells: fixture.cells, address } });
+    }
+
+    const contracts = fixture.api.contracts;
+    return Object.hasOwn(contracts, address) ? contracts[address]?.output : null;
+  },
+});
+
 export const layerFind = operation({
   label: "embed.layerFind",
   input: z.object({ fixtures: z.array(z.unknown()), address: z.string() }),
-  run: (_, { input: { fixtures, address } }) => {
+  depends: { layerOutput },
+  run: ({ layerOutput }, { input: { fixtures, address } }) => {
     for (const raw of fixtures) {
       const fixture = fixtureShape.safeParse(raw);
-      if (!fixture.success || !Object.hasOwn(fixture.data.api.contracts, address)) continue;
+      if (!fixture.success) continue;
 
-      const output = standardOutput.safeParse(fixture.data.api.contracts[address]?.output);
+      const found = layerOutput.run({ input: { fixture: fixture.data, address } });
+      const output = standardOutput.safeParse(found);
       if (!output.success) continue;
 
       return { output: output.data, variants: fixture.data.answers[address] ?? {} };

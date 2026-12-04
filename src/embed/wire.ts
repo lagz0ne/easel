@@ -79,11 +79,39 @@ export const wireReply = operation({
   },
 });
 
+const askShape = z.object({
+  read: z.enum(["of", "where"]),
+  part: z.union([z.string(), z.record(z.string(), z.union([z.string(), z.number()]))]),
+  window: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+});
+
+export const wireStamp = operation({
+  label: "embed.wireStamp",
+  input: z.object({ value: z.unknown(), ask: z.unknown() }),
+  run: (_, { input: { value, ask } }) => {
+    const asked = askShape.safeParse(ask);
+    if (!asked.success || typeof asked.data.part === "string" || !Array.isArray(value)) {
+      return value;
+    }
+
+    const part = asked.data.part;
+    return value.map((member) =>
+      typeof member === "object" && member !== null ? { ...member, ...part } : member,
+    );
+  },
+});
+
 export const wireCall = operation({
   label: "embed.wireCall",
   input: transport.callInput,
-  depends: { wireReply },
-  run: ({ wireReply }, { input }) => Promise.resolve(wireReply.run({ input: input.address })),
+  depends: { wireReply, wireStamp },
+  run: async ({ wireReply, wireStamp }, { input }) => {
+    const reply = wireReply.run({ input: input.address });
+    if (!reply.ok) return reply;
+
+    const value = wireStamp.run({ input: { value: reply.value, ask: input.value } });
+    return { ok: true as const, value };
+  },
 });
 
 export const wireWatch = operation({
@@ -91,7 +119,10 @@ export const wireWatch = operation({
   input: transport.watchInput,
   depends: { wireReply },
   run: async ({ wireReply }, { input }) => {
-    input.push(wireReply.run({ input: input.address }));
+    const ask = askShape.safeParse(input.value);
+    input.push(
+      ask.success ? { ok: true, value: ask.data } : wireReply.run({ input: input.address }),
+    );
     const { left } = input;
     if (left === undefined || left.aborted) return;
 

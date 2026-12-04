@@ -652,12 +652,15 @@ embed.insertAt value writes{}
 embed.layerAnswer answer writes{}
 embed.layerAnswer bad writes{}
 embed.layerAnswer fault writes{}
+embed.layerCellOutput value writes{}
+embed.layerCellSchema value writes{}
 embed.layerChain chain writes{}
 embed.layerChain loop writes{}
 embed.layerChain unknown writes{}
 embed.layerCheck answer writes{}
 embed.layerCheck bad writes{}
 embed.layerFind value writes{}
+embed.layerOutput value writes{}
 embed.layerStart bad writes{}
 embed.layerStart start writes{}
 embed.layersModule value writes{}
@@ -688,6 +691,7 @@ embed.wireReply missing writes{}
 embed.wireReply refused writes{}
 embed.wireReply value writes{}
 embed.wireReset value writes{}
+embed.wireStamp value writes{}
 embed.wireWatch value writes{}
 firstLink.call decode writes{}
 firstLink.call encode writes{}
