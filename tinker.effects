@@ -222,6 +222,7 @@ cli.designCopy value writes{}
 cli.designDiffInTree value writes{}
 cli.designGit value writes{}
 cli.designGitText value writes{}
+cli.designIds value writes{}
 cli.designMakePatch value writes{}
 cli.designPatch value writes{}
 cli.designPutCopy value writes{}
@@ -615,6 +616,15 @@ designProof.servedBuild failed writes{}
 designProof.servedBuild served writes{}
 designProof.toolAnswer answered writes{}
 designProof.toolAnswer failed writes{}
+embed.addIds value writes{}
+embed.declarationName value writes{}
+embed.declarationOf value writes{}
+embed.dropEarlyRpc value writes{}
+embed.graphViews value writes{}
+embed.injectStage injected writes{}
+embed.injectStage noCapsules writes{}
+embed.insertAt value writes{}
+embed.stampViews value writes{}
 firstLink.call decode writes{}
 firstLink.call encode writes{}
 firstLink.call failed writes{}

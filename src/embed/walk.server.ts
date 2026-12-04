@@ -1,0 +1,164 @@
+import { operation, resource } from "@tinkered/core";
+import {
+  type Declaration,
+  type ExportDefaultDeclarationKind,
+  type Program,
+  type Statement,
+  Visitor,
+} from "oxc-parser";
+import { z } from "zod";
+
+import { oxc } from "@/kit/oxc.server";
+
+export type HostOpening = { start: number; nameEnd: number; id: string | null };
+
+export type TopDeclaration = { start: number; end: number; name: string };
+
+const easelIdName = "data-easel-id";
+
+export const embedJsx = resource({
+  label: "embed.jsx",
+  target: "scope",
+  depends: { oxc },
+  factory: ({ oxc }) => ({
+    parse: (path: string, source: string) => {
+      const parsed = oxc.parseSync(path, source);
+      const first = parsed.errors[0];
+      if (first) throw new Error(`${path}: ${first.message}`);
+      return parsed.program;
+    },
+    hostOpenings: (program: Program) => {
+      const found: HostOpening[] = [];
+      new Visitor({
+        JSXOpeningElement: (node) => {
+          if (node.name.type !== "JSXIdentifier" || !/^[a-z]/.test(node.name.name)) return;
+          const mark = node.attributes.find(
+            (one) =>
+              one.type === "JSXAttribute" &&
+              one.name.type === "JSXIdentifier" &&
+              one.name.name === easelIdName,
+          );
+          const value =
+            mark?.type === "JSXAttribute" && mark.value?.type === "Literal" ? mark.value.value : "";
+          const id = mark === undefined ? null : String(value);
+          found.push({ start: node.start, nameEnd: node.name.end, id });
+        },
+      }).visit(program);
+      return found;
+    },
+  }),
+});
+
+const sourceFile = z.object({ path: z.string(), source: z.string() });
+
+export const declarationOf = operation({
+  label: "embed.declarationOf",
+  input: z.custom<Statement>(),
+  run: (_, { input: statement }) => {
+    const exported =
+      statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration";
+    return { inner: exported ? statement.declaration : statement };
+  },
+});
+
+export const declarationName = operation({
+  label: "embed.declarationName",
+  input: z.custom<Statement | Declaration | ExportDefaultDeclarationKind>(),
+  run: (_, { input: declaration }) => {
+    if (declaration.type === "FunctionDeclaration") return declaration.id?.name ?? null;
+    if (declaration.type !== "VariableDeclaration") return null;
+
+    const id = declaration.declarations[0]?.id;
+    return id?.type === "Identifier" ? id.name : null;
+  },
+});
+
+export const insertAt = operation({
+  label: "embed.insertAt",
+  input: z.object({ source: z.string(), inserts: z.array(z.tuple([z.number(), z.string()])) }),
+  run: (_, { input: { source, inserts } }) => {
+    const late = [...inserts].sort((a, b) => b[0] - a[0]);
+    return late.reduce((text, [at, add]) => text.slice(0, at) + add + text.slice(at), source);
+  },
+});
+
+export const addEaselIds = operation({
+  label: "embed.addIds",
+  input: sourceFile,
+  depends: { embedJsx, insertAt },
+  run: ({ embedJsx, insertAt }, { input: { path, source }, random }) => {
+    const program = embedJsx.parse(path, source);
+    const bare = embedJsx.hostOpenings(program).filter((opening) => opening.id === null);
+    const inserts = bare.map((opening): [number, string] => {
+      const id = Math.floor(random.next() * 2 ** 32)
+        .toString(16)
+        .padStart(8, "0");
+      return [opening.nameEnd, ` ${easelIdName}="${id}"`];
+    });
+    return { source: insertAt.run({ input: { source, inserts } }), added: bare.length };
+  },
+});
+
+export const stampViews = operation({
+  label: "embed.stampViews",
+  input: sourceFile.extend({ file: z.string() }),
+  depends: { embedJsx, insertAt, declarationOf, declarationName },
+  run: (
+    { embedJsx, insertAt, declarationOf, declarationName },
+    { input: { path, source, file } },
+  ) => {
+    const program = embedJsx.parse(path, source);
+    const tops = program.body.flatMap((statement): TopDeclaration[] => {
+      const { inner } = declarationOf.run({ input: statement });
+      const name = inner === null ? null : declarationName.run({ input: inner });
+      return name === null ? [] : [{ start: statement.start, end: statement.end, name }];
+    });
+
+    const inserts = embedJsx.hostOpenings(program).flatMap((opening): Array<[number, string]> => {
+      const top = tops.find((one) => one.start <= opening.start && opening.start < one.end);
+      if (opening.id === null || top === undefined) return [];
+      return [[opening.nameEnd, ` data-easel-view="${file}#${top.name}"`]];
+    });
+    return { source: insertAt.run({ input: { source, inserts } }), stamped: inserts.length };
+  },
+});
+
+const capsulesList = "capsules: [";
+
+export const injectStage = operation({
+  label: "embed.injectStage",
+  input: z.object({ source: z.string(), stage: z.string() }),
+  run: (_, { input: { source, stage } }) => {
+    const at = source.indexOf(capsulesList);
+    if (at < 0) return { kind: "noCapsules" as const };
+    const head = `import { easelStage } from ${JSON.stringify(stage)};\n`;
+    const tail = source.slice(at + capsulesList.length);
+    return {
+      kind: "injected" as const,
+      source: `${head}${source.slice(0, at)}${capsulesList}easelStage(), ${tail}`,
+    };
+  },
+});
+
+export const dropEarlyRpc = operation({
+  label: "embed.dropEarlyRpc",
+  input: z.string(),
+  run: (_, { input: html }) => html.replace(/<script>\s*window\.earlyRpc[\s\S]*?<\/script>\s*/, ""),
+});
+
+export const graphViews = operation({
+  label: "embed.graphViews",
+  input: z.string(),
+  run: (_, { input: graph }) => {
+    const views: Record<string, { reads: string[]; runs: string[] }> = {};
+    for (const line of graph.split("\n")) {
+      const found = /^view (\S+) reads\{([^}]*)\} runs\{([^}]*)\}/.exec(line);
+      if (found?.[1] === undefined) continue;
+      const [reads, runs] = [found[2] ?? "", found[3] ?? ""].map((part) =>
+        part.split(",").filter((one) => one.length > 0),
+      );
+      views[found[1]] = { reads: reads ?? [], runs: runs ?? [] };
+    }
+    return views;
+  },
+});

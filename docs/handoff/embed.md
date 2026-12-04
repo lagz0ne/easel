@@ -17,6 +17,9 @@ an easel Vite plugin, a governance capsule, answers made from the contracts in l
   `~/work/tmp/2026-12-04-embed-poc/create/apps/app/design/` (easel/copy.ts, ids.ts, vite-plugin.ts,
   runtime.ts, answer.ts, patch.ts, check.ts).
 - The top of `tasks/embed.md` and `SPEC-embed.md`.
+- T1 `easel copy` and `easel patch`: `src/cli/design.ts`, live in 4104d7e and 00783c7.
+- T2 `easel ids`, the view stamp, the stage capsule in the entry, `/rpc` closed: `src/embed/`
+  (`walk.server.ts` operations, `vite.server.ts` the Vite plugin, `stage.ts` the capsule).
 
 ## In flight
 
@@ -24,8 +27,10 @@ In the ledger: `mission ledger easel/embed --verify`.
 
 ## Next steps
 
-1. T1 `easel copy` and `easel patch` (SPEC-embed decisions 1 to 3), from the POC scripts.
-2. Then T2 to T9 in the order of `tasks/embed.md`.
+1. T3 answers from contracts in layers (SPEC-embed decisions 8 to 11). The stage capsule in
+   `src/embed/stage.ts` only records runs now. Read the 36 states of create-design in
+   `fake/*-states.ts` and send it the fixture format first.
+2. Then T4 to T9 in the order of `tasks/embed.md`.
 
 ## Waiting on the human
 
@@ -39,6 +44,13 @@ In the ledger: `mission ledger easel/embed --verify`.
 - The look check of easel judges the colors of create: the look must come from the app (T5).
 - `tinker.graph` has no line for a view with no reads and no runs (tinkered#91 A6).
 - `bun install` in a copy under `~/work/tmp`: use `--ignore-scripts`.
+- Each new operation needs its lines in `tinker.effects`. Run `tinker check --write` on offload and ship
+  `tinker.graph` and `tinker.effects` with the code (4104d7e made main red without them).
+- An answer with a field `kind` is an exit for `tinker check`. An oxc node has `kind`
+  (`const`, `let`, `module`): put it in a wrapper object.
+- `createScope()` with no capsules gives the handle at once; its `ready` resolves to nothing.
+- On vibea the budget of `cmds/index.html` can measure 237.0 KB (limit 237 KB); vibea2 and CI measure
+  236.4 KB.
 
 ## Start here
 

@@ -112,12 +112,13 @@ cli.deadline exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .t
 cli.deliveries exits{value} faults{?} reads{} writes{} calls{?,cli.channelInvalid,cli.channelUsage,cli.deliveriesText,cli.queueDeadline,cli.queueExitOf,cli.queueFault,cli.say} uses{} tree{if(cli.channelUsage) if(cli.channelInvalid) cli.queueDeadline ? if(cli.queueFault) if(cli.queueFault) ?:(cli.deliveriesText) cli.say cli.queueExitOf} own{5} depth{4} reach{13} weight{75}
 cli.deliveriesText exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(?:) .map(?: ?: ?: ?:(?:(?? ??)))} own{14} depth{3} reach{0} weight{14}
 cli.deny exits{value} faults{?} reads{} writes{} calls{?,cli.deadline,cli.exitOf,cli.faultExit,cli.say} uses{} tree{cli.deadline ? if(cli.faultExit) if(cli.faultExit) switch(case(cli.say) case(cli.say)) cli.exitOf} own{3} depth{3} reach{9} weight{48}
-cli.design exits{value} faults{} reads{} writes{} calls{cli.designCopy,cli.designPatch} uses{} tree{switch(case(cli.designCopy) case(cli.designPatch))} own{1} depth{3} reach{14} weight{51}
+cli.design exits{value} faults{} reads{} writes{} calls{cli.designCopy,cli.designIds,cli.designPatch} uses{} tree{switch(case(cli.designCopy) case(cli.designPatch) case(cli.designIds))} own{1} depth{3} reach{17} weight{64}
 cli.designAbsentPaths exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(.then .then) .filter} own{0} depth{2} reach{0} weight{0}
 cli.designCopy exits{value} faults{} reads{} writes{} calls{cli.designAbsentPaths,cli.designGit,cli.designUnsavedFiles,cli.designWriteCopy,cli.say} uses{} tree{cli.designGit if(cli.say) cli.designAbsentPaths if(cli.say) ?:(cli.designUnsavedFiles) if(cli.say) cli.designWriteCopy ?: cli.say} own{5} depth{3} reach{12} weight{31}
 cli.designDiffInTree exits{value} faults{} reads{} writes{} calls{cli.designGitText,cli.designPutCopy} uses{} tree{cli.designPutCopy .map cli.designGitText cli.designGitText cli.designGitText .filter} own{0} depth{2} reach{4} weight{5}
 cli.designGit exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 cli.designGitText exits{value} faults{} reads{} writes{} calls{cli.designGit} uses{} tree{cli.designGit if} own{1} depth{1} reach{1} weight{1}
+cli.designIds exits{value} faults{} reads{} writes{} calls{cli.say,embed.addIds} uses{} tree{.then .then if(cli.say) .filter(&&) .map for(embed.addIds if) cli.say} own{5} depth{2} reach{3} weight{9}
 cli.designMakePatch exits{value} faults{} reads{} writes{} calls{cli.designDiffInTree,cli.designGitText,cli.designRepo} uses{} tree{cli.designRepo cli.designGitText cli.designDiffInTree cli.designGitText} own{0} depth{2} reach{6} weight{5}
 cli.designPatch exits{value} faults{} reads{} writes{} calls{cli.designMakePatch,cli.designReadBase,cli.say} uses{} tree{cli.designReadBase if(cli.say) cli.designMakePatch .map cli.say} own{1} depth{2} reach{9} weight{9}
 cli.designPutCopy exits{value} faults{} reads{} writes{} calls{cli.designStripIds} uses{} tree{for cli.designStripIds} own{1} depth{2} reach{1} weight{4}
@@ -267,7 +268,7 @@ cli.requests exits{value} faults{?} reads{} writes{} calls{?,cli.queueBadLine,cl
 cli.resolveText exits{value} faults{} reads{} writes{} calls{} uses{} tree{switch(case case case case case)} own{1} depth{1} reach{0} weight{1}
 cli.revoke exits{value} faults{?} reads{} writes{} calls{?,cli.deadline,cli.exitOf,cli.faultExit,cli.say} uses{} tree{cli.deadline ? if(cli.faultExit) if(cli.faultExit) switch(case(cli.say) case(cli.say) case(cli.say)) cli.exitOf} own{3} depth{3} reach{9} weight{48}
 cli.rm exits{value} faults{?} reads{} writes{} calls{?,cli.framesDeadline,cli.framesExitOf,cli.framesFault,cli.say} uses{} tree{cli.framesDeadline ? if(cli.framesFault) if(cli.framesFault) switch(case(cli.say) case(cli.say) case(cli.say)) cli.framesExitOf} own{3} depth{3} reach{10} weight{51}
-cli.run exits{value} faults{} reads{} writes{} calls{cli.canvasRun,cli.design,cli.kitRun,cli.mcp,cli.open,cli.shell,cli.stage,cli.workRun} uses{} tree{if(cli.canvasRun) if(cli.workRun) if(cli.kitRun) if(cli.mcp) if(cli.open) if(cli.stage) if(cli.design) cli.shell} own{7} depth{9} reach{286} weight{3583}
+cli.run exits{value} faults{} reads{} writes{} calls{cli.canvasRun,cli.design,cli.kitRun,cli.mcp,cli.open,cli.shell,cli.stage,cli.workRun} uses{} tree{if(cli.canvasRun) if(cli.workRun) if(cli.kitRun) if(cli.mcp) if(cli.open) if(cli.stage) if(cli.design) cli.shell} own{7} depth{9} reach{289} weight{3602}
 cli.runStageApp exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?:} own{2} depth{1} reach{0} weight{2}
 cli.runTinkerCheck exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 cli.say exits{value} faults{} reads{} writes{} calls{} uses{} tree{if ?:} own{2} depth{1} reach{0} weight{2}
@@ -380,6 +381,14 @@ designProof.run exits{failed,findings,proven,signedOut} faults{} reads{} writes{
 designProof.scopeLine exits{value} faults{} reads{} writes{} calls{} uses{} tree{.filter .map(??)} own{0} depth{1} reach{0} weight{0}
 designProof.servedBuild exits{failed,served} faults{} reads{} writes{} calls{designProof.fetch} uses{} tree{designProof.fetch if} own{1} depth{1} reach{1} weight{3}
 designProof.toolAnswer exits{answered,failed} faults{} reads{} writes{} calls{designProof.fetch} uses{} tree{designProof.fetch || if} own{2} depth{1} reach{1} weight{4}
+embed.addIds exits{value} faults{} reads{} writes{} calls{embed.insertAt} uses{embed.jsx} tree{.filter .map embed.insertAt} own{0} depth{1} reach{1} weight{0}
+embed.declarationName exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??) if ?:} own{3} depth{1} reach{0} weight{3}
+embed.declarationOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| ?:} own{2} depth{1} reach{0} weight{2}
+embed.dropEarlyRpc exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
+embed.graphViews exits{value} faults{} reads{} writes{} calls{} uses{} tree{for(if ?? ?? .map(.filter) ?? ??)} own{3} depth{3} reach{0} weight{3}
+embed.injectStage exits{injected,noCapsules} faults{} reads{} writes{} calls{} uses{} tree{if} own{1} depth{1} reach{0} weight{1}
+embed.insertAt exits{value} faults{} reads{} writes{} calls{} uses{} tree{.sort .reduce} own{0} depth{1} reach{0} weight{0}
+embed.stampViews exits{value} faults{} reads{} writes{} calls{embed.declarationName,embed.declarationOf,embed.insertAt} uses{embed.jsx} tree{.flatMap(embed.declarationOf ?:(embed.declarationName) ?:) .flatMap(.find(&&) || if) embed.insertAt} own{8} depth{3} reach{3} weight{23}
 firstLink.call exits{decode,encode,failed,invalid,link,missing,refused,value} faults{?} reads{} writes{} calls{slot:firstLink.innerCall} uses{firstLink.givenLeft} tree{?:(slot:firstLink.innerCall)} own{1} depth{1} reach{1} weight{2}
 firstLink.watch exits{value} faults{?} reads{} writes{} calls{slot:firstLink.innerWatch} uses{firstLink.givenLeft} tree{if(slot:firstLink.innerWatch) .catch .then fn(.then) slot:firstLink.innerWatch} own{1} depth{2} reach{1} weight{1}
 firstPage.answer exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
@@ -1632,6 +1641,7 @@ capsule copy exports{format=copy.format,say=copy.say,texts=copy.texts} governs{}
 capsule designProof exports{designProofRun=designProof.run} governs{} config{home,output} hooks{}
 capsule dispatchServer exports{dispatchState=queue.dispatchState} governs{} config{agreement,base,fetch,githubTimeout,maxAttempts,natsTimeout,retryAfter,roundMs,silentAfterMs} hooks{start}
 capsule drawAheadServer exports{} governs{} config{} hooks{start}
+capsule easel.stage exports{stageRuns=embed.stageRuns} governs{*} config{} hooks{run}
 capsule firstLink exports{call=firstLink.call,watch=firstLink.watch} governs{} config{call,replies,watch} hooks{}
 capsule firstPage.server exports{answer=firstPage.answer} governs{} config{html,services} hooks{run,start}
 capsule frame.controlValues exports{} governs{} config{cells,changes} hooks{start}
@@ -1697,6 +1707,7 @@ hook accessDoor#start reads{} writes{} runs{} wraps{} uses{accessDoor.closeEnded
 hook accessServer#start reads{} writes{} runs{access.checkFile,access.checkMode,access.load} wraps{} uses{}
 hook dispatchServer#start reads{} writes{} runs{queue.makeDispatchTables,queue.makeStartTables} wraps{} uses{queue.dispatcher}
 hook drawAheadServer#start reads{} writes{} runs{} wraps{} uses{pictures.drawAhead.loop}
+hook easel.stage#run reads{} writes{embed.stageRuns.update} runs{} wraps{} uses{}
 hook firstPage.server#run reads{firstPage.serverSide.get} writes{} runs{} wraps{firstPage.answer} uses{}
 hook firstPage.server#start reads{} writes{firstPage.serverSide.set} runs{} wraps{} uses{?}
 hook frame.controlValues#start reads{?} writes{?} runs{} wraps{} uses{}
@@ -1730,5 +1741,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{247} lines{58771}
+outside tests files{248} lines{58941}
 outside vendor files{26} lines{3747}

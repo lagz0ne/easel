@@ -5,6 +5,8 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { operation, tag } from "@tinkered/core";
 import { z } from "zod";
 
+import { addEaselIds } from "@/embed/walk.server";
+
 import { exits } from "./exit";
 import { say } from "./output";
 
@@ -19,6 +21,7 @@ const appPath = z
 export const designCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("copy"), paths: z.array(appPath).min(1), force: z.boolean() }),
   z.object({ kind: z.literal("patch") }),
+  z.object({ kind: z.literal("ids") }),
 ]);
 
 export type DesignCommand = z.infer<typeof designCommand>;
@@ -259,16 +262,56 @@ export const designCopy = operation({
   },
 });
 
+export const designIds = operation({
+  label: "cli.designIds",
+  depends: { designHome, addEaselIds, say },
+  run: async ({ designHome, addEaselIds, say }) => {
+    const copy = join(resolve(designHome), "design", "copy");
+    const found = await stat(copy).then(
+      () => true,
+      () => false,
+    );
+    if (!found) {
+      const text = "no design/copy. Run easel copy first.";
+      say.run({ input: { json: { missing: "design/copy" }, text, error: true } });
+      return exits.no;
+    }
+
+    const entries = await readdir(copy, { withFileTypes: true, recursive: true });
+    const paths = entries
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".tsx"))
+      .map((entry) => join(entry.parentPath, entry.name));
+
+    let added = 0;
+    let files = 0;
+    for (const path of paths) {
+      const source = await Bun.file(path).text();
+      const out = addEaselIds.run({ input: { path, source } });
+      if (out.added === 0) continue;
+
+      await Bun.write(path, out.source);
+      added += out.added;
+      files += 1;
+    }
+
+    const text = `ids: ${added} elements in ${files} files`;
+    say.run({ input: { json: { added, files }, text } });
+    return exits.ok;
+  },
+});
+
 export const designRun = operation({
   label: "cli.design",
   input: designCommand,
-  depends: { designCopy, designPatch },
-  run: ({ designCopy, designPatch }, { input }) => {
+  depends: { designCopy, designPatch, designIds },
+  run: ({ designCopy, designPatch, designIds }, { input }) => {
     switch (input.kind) {
       case "copy":
         return designCopy.run({ input });
       case "patch":
         return designPatch.run();
+      case "ids":
+        return designIds.run();
     }
   },
 });

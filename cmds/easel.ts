@@ -133,6 +133,8 @@ const help = `easel: the canvas CLI. Every command takes --json (one JSON value 
                                                    design/base.json; it refuses when the copy has changes that no patch holds
   easel patch                                      write design/out.patch: the changes of design/copy/ on the base commit,
                                                    with no data-easel-id; apply it to src with git apply -3
+  easel ids                                        write data-easel-id="<8 hex>" on each host JSX element of design/copy/
+                                                   that has none; a second run adds none
   easel next [--canvas <k>] [--n <n>] [--wait <s>] [--lease <s>]
                                                    claim the oldest waiting request; prints it and its claim
   easel extend <claim> [--lease <s>]               start the lease again (30 to 3600 s, 300 when none)
@@ -994,6 +996,12 @@ const designInvocations = [
     .transform(({ values }): unknown => ({
       at: values.server,
       command: { kind: "design", act: { kind: "patch" } },
+    })),
+  z
+    .object({ positionals: z.tuple([z.literal("ids")]), values: z.strictObject(common) })
+    .transform(({ values }): unknown => ({
+      at: values.server,
+      command: { kind: "design", act: { kind: "ids" } },
     })),
 ] as const;
 

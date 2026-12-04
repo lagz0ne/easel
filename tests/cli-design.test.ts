@@ -185,6 +185,28 @@ test("easel copy refuses a path that the app does not have, and a folder outside
   );
 }, 60_000);
 
+test("easel ids writes ids on the host elements of the copy one time, and easel patch takes them out again", async () => {
+  const repo = await appRepo();
+  const a = await easel(repo);
+
+  expect(await a.run({ kind: "ids" })).toBe(1);
+  expect(a.err()).toBe("no design/copy. Run easel copy first.\n");
+
+  expect(await a.run(copySrc)).toBe(0);
+  a.out();
+  expect(await a.run({ kind: "ids" })).toBe(0);
+  expect(a.out()).toBe("ids: 4 elements in 1 files\n");
+  const marked = await Bun.file(join(repo, "design", "copy", "src", "a.tsx")).text();
+  expect(marked.match(/ data-easel-id="[0-9a-f]{8}"/g)).toHaveLength(4);
+
+  expect(await a.run({ kind: "ids" })).toBe(0);
+  expect(a.out()).toBe("ids: 0 elements in 0 files\n");
+  expect(await Bun.file(join(repo, "design", "copy", "src", "a.tsx")).text()).toBe(marked);
+
+  expect(await a.run({ kind: "patch" })).toBe(0);
+  expect(a.out()).toBe("patch: 0 files, 0 bytes\n");
+}, 60_000);
+
 type Cmd = typeof import("../cmds/easel");
 
 const easelCmd: Cmd = await import(new URL("../cmds/easel.ts", import.meta.url).href);
@@ -211,7 +233,7 @@ async function command(args: string[]) {
 
 test("the easel command reads copy <path>... --force and patch with no server; --help names them", async () => {
   const noServer = `${JSON.stringify({ usage: "no server: run `easel login <server> --name <name>`, or pass --server" })}\n`;
-  for (const args of [["copy", "src"], ["copy", "src", "tinker", "--force"], ["patch"]]) {
+  for (const args of [["copy", "src"], ["copy", "src", "tinker", "--force"], ["patch"], ["ids"]]) {
     const ran = await command([...args, "--json"]);
     expect(ran.code).not.toBe(64);
     expect(ran.out).not.toContain("no server");
@@ -225,4 +247,5 @@ test("the easel command reads copy <path>... --force and patch with no server; -
   const help = (await command(["--help"])).out;
   expect(help).toContain("  easel copy <path>... [--force]  ");
   expect(help).toContain("  easel patch  ");
+  expect(help).toContain("  easel ids  ");
 });
