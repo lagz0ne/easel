@@ -90,6 +90,8 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
       gives `easel/annotation-moved` and `easel/annotation-gone` in the line form of a stage; a frame draws an
       outline on each annotated element, the canvas lists the notes (8b1558d); a strict case lists the members
       that it does not name in a bar of the frame. The bin for `stages` comes with the package (T7).
-- [ ] T7 package and start: easel from `node_modules` in less than 5 s.
+- [x] T7 package and start: easel from `node_modules` in less than 5 s. `scripts/embed-pack.sh <dir>` makes
+      the `.tgz` (`easel/vite`, `easel/embed`, `easel`, `easel-annotations`; `@tinkered/core` a peer). On the
+      create copy: the canvas paints 1.6 to 2.4 s after the start; the first frame has content at 9 to 11 s.
 - [ ] T8 `scripts/embed-check.sh`.
 - [ ] T9 remote: `easel push` of snapshots to the main easel; annotations back by element id (POC P5).
