@@ -154,7 +154,7 @@ test("the answers module imports each fixture and case, and picks the case of ?e
   expect(code).toContain('const cases = { "empty": case0, "home": case1 };');
   expect(code).toContain('.get("easel-case") ?? "empty";');
   expect(code).toContain(
-    "export default { fixtures: [fixture0], variants: shown?.answers ?? {}, strict: shown?.strict === true, presets: shown?.presets ?? [] };",
+    "export default { fixtures: [fixture0], variants: shown?.answers ?? {}, strict: shown?.strict === true, presets: shown?.presets ?? [], act: shown?.act ?? [] };",
   );
 });
 

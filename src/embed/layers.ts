@@ -43,6 +43,13 @@ export type BoardFixture<C> = { cells: C; answers: BoardAnswers<C> };
 
 export type Viewport = `${number}x${number}`;
 
+export type ActStep = { click: string; on?: "wide" | "phone" };
+
+export const actStep = z.object({
+  click: z.string().min(1),
+  on: z.enum(["wide", "phone"]).optional(),
+});
+
 export type Case = {
   route: string;
   answers: Readonly<Record<string, string>>;
@@ -50,6 +57,7 @@ export type Case = {
   at?: string;
   widths?: readonly Viewport[];
   presets?: readonly Scope.Preset[];
+  act?: readonly ActStep[];
 };
 
 export type Layers = {
@@ -108,6 +116,7 @@ export const caseShape = z.object({
   answers: z.record(z.string(), z.string()),
   strict: z.boolean().optional(),
   at: z.iso.datetime({ offset: true }).optional(),
+  act: z.array(actStep).optional(),
   presets: z
     .array(z.custom<Scope.Preset>((value) => typeof value === "object" && value !== null))
     .optional(),
@@ -290,7 +299,7 @@ export const layersModule = operation({
       "    static now() { return at; }",
       "  };",
       "}",
-      `export default { fixtures: [${fixtures.map((_, index) => `fixture${index}`).join(", ")}], variants: shown?.answers ?? {}, strict: shown?.strict === true, presets: shown?.presets ?? [] };`,
+      `export default { fixtures: [${fixtures.map((_, index) => `fixture${index}`).join(", ")}], variants: shown?.answers ?? {}, strict: shown?.strict === true, presets: shown?.presets ?? [], act: shown?.act ?? [] };`,
       "",
     ];
     return lines.join("\n");

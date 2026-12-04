@@ -167,7 +167,7 @@ export const injectStage = operation({
     const inserts: Array<[number, string]> = [
       [0, head],
       ...scopeLists.run({ input: { source, at } }),
-      [at + capsulesList.length, "easelStage(), "],
+      [at + capsulesList.length, "easelStage({ act: easelLayers.act }), "],
     ];
     return { kind: "injected" as const, source: insertAt.run({ input: { source, inserts } }) };
   },

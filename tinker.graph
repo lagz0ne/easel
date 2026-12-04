@@ -391,6 +391,7 @@ designProof.run exits{failed,findings,proven,signedOut} faults{} reads{} writes{
 designProof.scopeLine exits{value} faults{} reads{} writes{} calls{} uses{} tree{.filter .map(??)} own{0} depth{1} reach{0} weight{0}
 designProof.servedBuild exits{failed,served} faults{} reads{} writes{} calls{designProof.fetch} uses{} tree{designProof.fetch if} own{1} depth{1} reach{1} weight{3}
 designProof.toolAnswer exits{answered,failed} faults{} reads{} writes{} calls{designProof.fetch} uses{} tree{designProof.fetch || if} own{2} depth{1} reach{1} weight{4}
+embed.actClick exits{clicked,missing} faults{} reads{} writes{} calls{} uses{} tree{for(&& if Promise)} own{4} depth{2} reach{0} weight{4}
 embed.addIds exits{value} faults{} reads{} writes{} calls{embed.insertAt} uses{embed.jsx} tree{.filter .map embed.insertAt} own{0} depth{1} reach{1} weight{0}
 embed.baseArray exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?: ?: ?: ?:(.from) .map} own{5} depth{2} reach{0} weight{5}
 embed.baseChance exits{value} faults{} reads{} writes{} calls{} uses{} tree{.reduce} own{0} depth{1} reach{0} weight{0}
@@ -424,6 +425,7 @@ embed.layerStart exits{bad,start} faults{} reads{} writes{} calls{embed.contract
 embed.layersModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map .map .map ?? .map} own{0} depth{1} reach{0} weight{0}
 embed.schemaOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??)} own{1} depth{1} reach{0} weight{1}
 embed.scopeLists exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?: if if} own{4} depth{1} reach{0} weight{4}
+embed.stageAct exits{value} faults{} reads{} writes{} calls{embed.actClick} uses{} tree{?: .filter(??) for(embed.actClick)} own{2} depth{3} reach{1} weight{9}
 embed.stageList exits{value} faults{} reads{} writes{} calls{} uses{embed.stageLog} tree{} own{0} depth{0} reach{0} weight{0}
 embed.stampViews exits{value} faults{} reads{} writes{} calls{embed.declarationName,embed.declarationOf,embed.insertAt} uses{embed.jsx} tree{.flatMap(embed.declarationOf ?:(embed.declarationName) ?:) .flatMap(.find(&&) || if) embed.insertAt} own{8} depth{3} reach{3} weight{23}
 embed.wireCall exits{decode,encode,failed,invalid,link,missing,refused,value} faults{} reads{} writes{} calls{embed.wireReply,embed.wireStamp} uses{} tree{embed.wireReply if embed.wireStamp} own{1} depth{4} reach{24} weight{187}
@@ -1684,7 +1686,7 @@ capsule copy exports{format=copy.format,say=copy.say,texts=copy.texts} governs{}
 capsule designProof exports{designProofRun=designProof.run} governs{} config{home,output} hooks{}
 capsule dispatchServer exports{dispatchState=queue.dispatchState} governs{} config{agreement,base,fetch,githubTimeout,maxAttempts,natsTimeout,retryAfter,roundMs,silentAfterMs} hooks{start}
 capsule drawAheadServer exports{} governs{} config{} hooks{start}
-capsule easel.stage exports{stageList=embed.stageList,stageLog=embed.stageLog} governs{*} config{} hooks{run}
+capsule easel.stage exports{stageAct=embed.stageAct,stageList=embed.stageList,stageLog=embed.stageLog} governs{*} config{act} hooks{run,start}
 capsule easel.wire exports{call=embed.wireCall,reset=embed.wireReset,watch=embed.wireWatch} governs{} config{codec,connect,headers,meta,renew,socket,url} hooks{}
 capsule firstLink exports{call=firstLink.call,watch=firstLink.watch} governs{} config{call,replies,watch} hooks{}
 capsule firstPage.server exports{answer=firstPage.answer} governs{} config{html,services} hooks{run,start}
@@ -1752,6 +1754,7 @@ hook accessServer#start reads{} writes{} runs{access.checkFile,access.checkMode,
 hook dispatchServer#start reads{} writes{} runs{queue.makeDispatchTables,queue.makeStartTables} wraps{} uses{queue.dispatcher}
 hook drawAheadServer#start reads{} writes{} runs{} wraps{} uses{pictures.drawAhead.loop}
 hook easel.stage#run reads{} writes{} runs{} wraps{} uses{embed.stageLog}
+hook easel.stage#start reads{} writes{} runs{embed.stageAct} wraps{} uses{}
 hook firstPage.server#run reads{firstPage.serverSide.get} writes{} runs{} wraps{firstPage.answer} uses{}
 hook firstPage.server#start reads{} writes{firstPage.serverSide.set} runs{} wraps{} uses{?}
 hook frame.controlValues#start reads{?} writes{?} runs{} wraps{} uses{}
@@ -1785,5 +1788,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{255} lines{59751}
+outside tests files{256} lines{59816}
 outside vendor files{26} lines{3747}
