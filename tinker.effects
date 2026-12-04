@@ -654,10 +654,12 @@ embed.declarationName value writes{}
 embed.declarationOf value writes{}
 embed.designLayers value writes{}
 embed.dropEarlyRpc value writes{}
+embed.elementOpenings value writes{}
 embed.graphViews value writes{}
 embed.injectStage injected writes{}
 embed.injectStage noCapsules writes{}
 embed.insertAt value writes{}
+embed.jsxRoot value writes{}
 embed.layerAnswer answer writes{}
 embed.layerAnswer bad writes{}
 embed.layerAnswer fault writes{}
@@ -676,6 +678,7 @@ embed.layersModule value writes{}
 embed.lookFindings judged writes{}
 embed.lookFindings off writes{}
 embed.missBanner hidden writes{}
+embed.packageImports value writes{}
 embed.schemaOf value writes{}
 embed.scopeLists value writes{}
 embed.stageList value writes{}

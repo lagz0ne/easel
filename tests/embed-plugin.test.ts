@@ -65,6 +65,38 @@ test("easel ids writes one data-easel-id on each host element, none on a compone
   expect(second).toEqual({ source: first.source, added: 0 });
 });
 
+const nav = [
+  'import { Link } from "@tanstack/react-router";',
+  'import * as Menu from "@radix-ui/react-menu";',
+  'import { Fragment } from "react";',
+  'import { Badge } from "./badge";',
+  'import { Shell } from "@/shell";',
+  "",
+  "export function Nav() {",
+  "  return (",
+  "    <Fragment>",
+  '      <Link to="/">Home</Link>',
+  "      <Menu.Item>Open</Menu.Item>",
+  "      <Badge />",
+  "      <Shell />",
+  "    </Fragment>",
+  "  );",
+  "}",
+  "",
+].join("\n");
+
+test("easel ids names an element of a component from a package, as a Link that makes an a, and no local component or react element", async () => {
+  const scope = await scopeWith();
+  const out = await scope.run(addEaselIds, { input: { path: "nav.tsx", source: nav } });
+
+  expect(out.added).toBe(2);
+  expect(out.source).toMatch(/<Link data-easel-id="[0-9a-f]{8}" to="\/">/);
+  expect(out.source).toMatch(/<Menu\.Item data-easel-id="[0-9a-f]{8}">/);
+  expect(out.source).toContain("<Fragment>");
+  expect(out.source).toContain("<Badge />");
+  expect(out.source).toContain("<Shell />");
+});
+
 test("a file that does not parse names its path", async () => {
   const scope = await scopeWith();
   const source = "export const A = () => <div>;";

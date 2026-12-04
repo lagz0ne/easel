@@ -5,6 +5,8 @@ import { operation, resource } from "@tinkered/core";
 import {
   type Declaration,
   type ExportDefaultDeclarationKind,
+  type JSXElementName,
+  type JSXMemberExpressionObject,
   type Program,
   type Statement,
   Visitor,
@@ -13,11 +15,18 @@ import { z } from "zod";
 
 import { oxc } from "@/kit/oxc.server";
 
-export type HostOpening = { start: number; nameEnd: number; id: string | null };
+export type HostOpening = {
+  start: number;
+  nameEnd: number;
+  id: string | null;
+  name: JSXElementName;
+};
 
 export type TopDeclaration = { start: number; end: number; name: string };
 
 const easelIdName = "data-easel-id";
+
+const localSource = /^(\.|\/|@\/|~\/|#)/;
 
 export const embedJsx = resource({
   label: "embed.jsx",
@@ -30,11 +39,10 @@ export const embedJsx = resource({
       if (first) throw new Error(`${path}: ${first.message}`);
       return parsed.program;
     },
-    hostOpenings: (program: Program) => {
+    openings: (program: Program) => {
       const found: HostOpening[] = [];
       new Visitor({
         JSXOpeningElement: (node) => {
-          if (node.name.type !== "JSXIdentifier" || !/^[a-z]/.test(node.name.name)) return;
           const mark = node.attributes.find(
             (one) =>
               one.type === "JSXAttribute" &&
@@ -43,13 +51,59 @@ export const embedJsx = resource({
           );
           const value =
             mark?.type === "JSXAttribute" && mark.value?.type === "Literal" ? mark.value.value : "";
+
           const id = mark === undefined ? null : String(value);
-          found.push({ start: node.start, nameEnd: node.name.end, id });
+          found.push({ start: node.start, nameEnd: node.name.end, id, name: node.name });
         },
       }).visit(program);
       return found;
     },
   }),
+});
+
+export const jsxRoot = operation({
+  label: "embed.jsxRoot",
+  input: z.custom<JSXElementName>(),
+  run: (_, { input: name }) => {
+    let at: JSXElementName | JSXMemberExpressionObject = name;
+    while (at.type === "JSXMemberExpression") {
+      at = at.object;
+    }
+
+    return at.type === "JSXIdentifier" ? at.name : "";
+  },
+});
+
+export const packageImports = operation({
+  label: "embed.packageImports",
+  input: z.custom<Program>(),
+  run: (_, { input: program }) =>
+    program.body.flatMap((statement) => {
+      if (statement.type !== "ImportDeclaration" || statement.importKind === "type") {
+        return [];
+      }
+
+      const source = statement.source.value;
+      if (localSource.test(source) || source === "react") {
+        return [];
+      }
+
+      return statement.specifiers.map((one) => one.local.name);
+    }),
+});
+
+export const elementOpenings = operation({
+  label: "embed.elementOpenings",
+  input: z.custom<Program>(),
+  depends: { embedJsx, jsxRoot, packageImports },
+  run: ({ embedJsx, jsxRoot, packageImports }, { input: program }) => {
+    const packaged = new Set(packageImports.run({ input: program }));
+    return embedJsx.openings(program).filter((opening) => {
+      const root = jsxRoot.run({ input: opening.name });
+      const host = opening.name.type === "JSXIdentifier" && /^[a-z]/.test(root);
+      return host || packaged.has(root);
+    });
+  },
 });
 
 const sourceFile = z.object({ path: z.string(), source: z.string() });
@@ -88,10 +142,10 @@ export const insertAt = operation({
 export const addEaselIds = operation({
   label: "embed.addIds",
   input: sourceFile,
-  depends: { embedJsx, insertAt },
-  run: ({ embedJsx, insertAt }, { input: { path, source }, random }) => {
+  depends: { embedJsx, insertAt, elementOpenings },
+  run: ({ embedJsx, insertAt, elementOpenings }, { input: { path, source }, random }) => {
     const program = embedJsx.parse(path, source);
-    const bare = embedJsx.hostOpenings(program).filter((opening) => opening.id === null);
+    const bare = elementOpenings.run({ input: program }).filter((opening) => opening.id === null);
     const inserts = bare.map((opening): [number, string] => {
       const id = Math.floor(random.next() * 2 ** 32)
         .toString(16)
@@ -119,11 +173,11 @@ const viewSource = sourceFile.extend({ file: z.string() });
 export const viewOpenings = operation({
   label: "embed.viewOpenings",
   input: viewSource,
-  depends: { embedJsx, topDeclarations },
-  run: ({ embedJsx, topDeclarations }, { input: { path, source, file } }) => {
+  depends: { embedJsx, topDeclarations, elementOpenings },
+  run: ({ embedJsx, topDeclarations, elementOpenings }, { input: { path, source, file } }) => {
     const program = embedJsx.parse(path, source);
     const tops = topDeclarations.run({ input: program });
-    return embedJsx.hostOpenings(program).flatMap((opening) => {
+    return elementOpenings.run({ input: program }).flatMap((opening) => {
       const top = tops.find((one) => one.start <= opening.start && opening.start < one.end);
       if (opening.id === null || top === undefined) {
         return [];
