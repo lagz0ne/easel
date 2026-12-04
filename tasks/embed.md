@@ -77,6 +77,13 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
       fault variant, `Case.strict`, `Case.at` (0d84073); the ask of a keyed board, board fixtures from
       `cells` (6c96fed).
 - [ ] T5 canvas: the easel UI at `/easel` in the Vite server of the app; a frame for each screen and case.
+  - [ ] T5a the page: the plugin serves `/easel`; a frame is an iframe of the route of a case with
+        `?easel-case=`, one for each viewport of `Case.widths` (default `1440x900`, `390x844`).
+  - [ ] T5b `Case.act`: clicks after load, for a wide or a phone viewport (create-design gap 1).
+  - [ ] T5c one look: the look check of a frame from the design tokens of the app.
+  - [ ] T5d live: an edit in the copy shows in a frame in less than 3 s (`agent-browser` on the copy of create).
+- [ ] T3f client cells: a case sets the value of a client data cell at start (create-design: signed in,
+      uploads).
 - [ ] T6 annotations: ids on the canvas, the stage in `tinker.json`.
 - [ ] T7 package and start: easel from `node_modules` in less than 5 s.
 - [ ] T8 `scripts/embed-check.sh`.

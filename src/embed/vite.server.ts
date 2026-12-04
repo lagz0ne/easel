@@ -4,6 +4,7 @@ import { dirname, join, relative } from "node:path";
 import { createScope } from "@tinkered/core";
 import type { Plugin } from "vite-plus";
 
+import { canvasModule, canvasPage, canvasPath, canvasScript } from "./canvas.server";
 import { layersModule } from "./layers";
 import { designLayers, dropEarlyRpc, graphViews, injectStage, stampViews } from "./walk.server";
 
@@ -15,30 +16,50 @@ const answersModule = "virtual:easel/answers";
 
 const transportModule = "@tinkered/bun/client";
 
+const canvasId = "\0virtual:easel/canvas";
+
 export function easel(options: EaselViteOptions): Plugin {
   const scope = createScope();
 
   const stage = join(import.meta.dirname, "stage.ts");
   const wire = join(import.meta.dirname, "wire.ts");
   const client = join(import.meta.dirname, "client.ts");
+  const canvas = join(import.meta.dirname, "canvas.tsx");
   const src = join(options.copy, "src");
 
   return {
     name: "easel",
     enforce: "pre",
-    config: () => ({ resolve: { dedupe: ["@tinkered/core", "@tinkered/react", "zod"] } }),
+    config: () => ({
+      resolve: { dedupe: ["@tinkered/core", "@tinkered/react", "zod", "react", "react-dom"] },
+    }),
     configureServer: (server) => {
       server.httpServer?.on("upgrade", (request, socket) => {
         if (request.url?.startsWith("/rpc")) socket.destroy();
+      });
+      server.middlewares.use(async (request, response, next) => {
+        const path = request.url?.split("?")[0];
+        if (path !== canvasPath && path !== `${canvasPath}/`) return next();
+
+        const page = scope.run(canvasPage);
+        const html = await server.transformIndexHtml(canvasPath, page);
+        response.setHeader("content-type", "text/html; charset=utf-8");
+        response.end(html);
       });
     },
     transformIndexHtml: (html) => scope.run(dropEarlyRpc, { input: html }),
     resolveId: (id, importer) => {
       if (id === graphModule || id === answersModule) return `\0${id}`;
+      if (id === canvasScript) return canvasId;
       if (id === transportModule && importer?.startsWith(options.copy)) return client;
       return null;
     },
     load: async (id) => {
+      if (id === canvasId) {
+        const files = await scope.run(designLayers, { input: dirname(options.copy) });
+        return scope.run(canvasModule, { input: { canvas, cases: files.cases } });
+      }
+
       if (id === `\0${answersModule}`) {
         const files = await scope.run(designLayers, { input: dirname(options.copy) });
         return scope.run(layersModule, { input: files });

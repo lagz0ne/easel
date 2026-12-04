@@ -638,6 +638,8 @@ embed.baseStep value writes{}
 embed.baseText value writes{}
 embed.baseType value writes{}
 embed.baseValue value writes{}
+embed.canvasModule value writes{}
+embed.canvasPage value writes{}
 embed.contractBase made writes{}
 embed.contractBase noSchema writes{}
 embed.contractBase unmade writes{}

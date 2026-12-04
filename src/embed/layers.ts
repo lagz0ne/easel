@@ -40,11 +40,14 @@ type BoardAnswers<C> = {
 
 export type BoardFixture<C> = { cells: C; answers: BoardAnswers<C> };
 
+export type Viewport = `${number}x${number}`;
+
 export type Case = {
   route: string;
   answers: Readonly<Record<string, string>>;
   strict?: boolean;
   at?: string;
+  widths?: readonly Viewport[];
 };
 
 export type Layers = {
@@ -102,6 +105,11 @@ export const caseShape = z.object({
   answers: z.record(z.string(), z.string()),
   strict: z.boolean().optional(),
   at: z.iso.datetime({ offset: true }).optional(),
+  widths: z
+    .array(
+      z.custom<Viewport>((value) => typeof value === "string" && /^[1-9]\d*x[1-9]\d*$/.test(value)),
+    )
+    .optional(),
 });
 
 const issueList = z.object({

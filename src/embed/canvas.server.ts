@@ -1,0 +1,44 @@
+import { operation } from "@tinkered/core";
+import { z } from "zod";
+
+export const canvasPath = "/easel";
+
+export const canvasScript = "/@easel/canvas";
+
+export const canvasPage = operation({
+  label: "embed.canvasPage",
+  run: () =>
+    [
+      "<!doctype html>",
+      '<html lang="en">',
+      "  <head>",
+      '    <meta charset="utf-8" />',
+      '    <meta name="viewport" content="width=device-width, initial-scale=1" />',
+      "    <title>easel</title>",
+      "  </head>",
+      '  <body style="margin: 0">',
+      '    <div id="easel"></div>',
+      `    <script type="module" src="${canvasScript}"></script>`,
+      "  </body>",
+      "</html>",
+      "",
+    ].join("\n"),
+});
+
+export const canvasModule = operation({
+  label: "embed.canvasModule",
+  input: z.object({ canvas: z.string(), cases: z.record(z.string(), z.string()) }),
+  run: (_, { input: { canvas, cases } }) => {
+    const names = Object.keys(cases).sort();
+    const lines = [
+      'import { createElement } from "react";',
+      'import { createRoot } from "react-dom/client";',
+      `import { EaselCanvas } from ${JSON.stringify(canvas)};`,
+      ...names.map((name, index) => `import case${index} from ${JSON.stringify(cases[name])};`),
+      `const cases = [${names.map((name, index) => `{ ...case${index}, name: ${JSON.stringify(name)} }`).join(", ")}];`,
+      'createRoot(document.getElementById("easel")).render(createElement(EaselCanvas, { cases }));',
+      "",
+    ];
+    return lines.join("\n");
+  },
+});

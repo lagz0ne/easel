@@ -99,8 +99,11 @@ address } }`. Prior art: MSW and Apollo `MockedProvider` answer at the network l
 
 ### The canvas
 
-14. The local easel server runs in the design part, with its data in `design/.easel/`. The Vite
-    plugin forwards `/easel` to it, so the canvas and the frames have one origin.
+14. The Vite plugin serves the canvas page at `/easel`, and the Vite server of the app compiles it. Its
+    data is in `design/.easel/`. The canvas and the frames have one origin. Prior art: the manager of
+    Storybook, Ladle and Histoire, beside a preview that the builder of the app compiles. A local easel
+    server behind `/easel` is not used: the live easel has no base path, and it keeps a frame as a
+    document, not as a route of an app.
 15. A frame is an iframe of the copy at its route with `?easel-case=<case>`. The capsule reads the
     case from the URL. An edit in the copy shows in less than 3 s, with no reload (POC: HMR).
 16. The look check of a frame uses the design tokens of the app, not the look of easel.

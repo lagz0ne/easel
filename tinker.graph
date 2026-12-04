@@ -403,6 +403,8 @@ embed.baseStep exits{value} faults{} reads{} writes{} calls{embed.baseArray,embe
 embed.baseText exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| ?: if || ?: .map if ??(.find)} own{6} depth{1} reach{0} weight{6}
 embed.baseType exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??(.find)) if ?:} own{3} depth{2} reach{0} weight{3}
 embed.baseValue exits{value} faults{} reads{} writes{} calls{embed.baseChance,embed.baseChoose,embed.baseResolve,embed.baseStep} uses{} tree{for(embed.baseResolve for(embed.baseChance embed.baseChoose if embed.baseResolve) embed.baseStep || if .map)} own{9} depth{4} reach{10} weight{116}
+embed.canvasModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map .map} own{0} depth{1} reach{0} weight{0}
+embed.canvasPage exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.contractBase exits{made,noSchema,unmade} faults{} reads{} writes{} calls{embed.baseValue,embed.schemaOf} uses{} tree{embed.schemaOf if embed.baseValue || if ?? .map(??) if} own{4} depth{4} reach{12} weight{122}
 embed.declarationName exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??) if ?:} own{3} depth{1} reach{0} weight{3}
 embed.declarationOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| ?:} own{2} depth{1} reach{0} weight{2}
@@ -1781,5 +1783,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{253} lines{59590}
+outside tests files{255} lines{59731}
 outside vendor files{26} lines{3747}
