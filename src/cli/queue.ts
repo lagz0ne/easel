@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 import { operation } from "@tinkered/core";
 import { z } from "zod";
@@ -21,6 +22,8 @@ import {
 } from "@/queue/contract";
 import type { QueueAddress, RequestAddress } from "@/queue/contract";
 
+import { designHome } from "./design";
+import { elementLine } from "./design-push";
 import { exits, faultExit } from "./exit";
 import { say } from "./output";
 import { callDeadline } from "./settings";
@@ -325,11 +328,31 @@ const callNext = operation({
   },
 });
 
+const nextSay = operation({
+  label: "cli.nextSay",
+  input: queueContracts["request.next"].output,
+  depends: { say, nextText, designHome, elementLine },
+  run: async ({ say, nextText, designHome, elementLine }, { input: answer }) => {
+    const text = nextText.run({ input: answer });
+    const home = resolve(designHome);
+    const element =
+      answer.kind === "claimed"
+        ? await elementLine.run({ input: { home, ...answer.request } })
+        : null;
+    if (element === null) {
+      say.run({ input: { json: answer, text } });
+      return;
+    }
+
+    say.run({ input: { json: { ...answer, element }, text: `${text}\n${element}` } });
+  },
+});
+
 export const next = operation({
   label: "cli.next",
   input: queueCommand.options[0],
-  depends: { say, usage, badLine, callNext, nextText, exitOf: queueExitOf },
-  run: async ({ say, usage, badLine, callNext, nextText, exitOf }, { input, clock }) => {
+  depends: { usage, badLine, callNext, nextSay, exitOf: queueExitOf },
+  run: async ({ usage, badLine, callNext, nextSay, exitOf }, { input, clock }) => {
     const flags = nextFlags.safeParse(input);
     if (!flags.success) return usage.run({ input: badLine.run({ input: flags.error.issues }) });
 
@@ -342,7 +365,7 @@ export const next = operation({
 
       const { answer } = sent;
       if (answer.kind === "claimed" || clock.currentTimeMillis() >= end) {
-        say.run({ input: { json: answer, text: nextText.run({ input: answer }) } });
+        await nextSay.run({ input: answer });
 
         return exitOf.run({ input: { address: "request.next", kind: answer.kind } });
       }

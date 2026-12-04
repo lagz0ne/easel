@@ -10,6 +10,7 @@ import { addEaselIds } from "@/embed/walk.server";
 import { designAnnotations } from "./design-annotations";
 import { fixtureCheck, fixtureCommand, fixtureList, fixtureNew } from "./design-fixtures";
 import { designLook, lookCommand } from "./design-look";
+import { designPush, pushCommand } from "./design-push";
 import { exits } from "./exit";
 import { say } from "./output";
 
@@ -28,6 +29,7 @@ export const designCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("fixture"), act: fixtureCommand }),
   z.object({ kind: z.literal("look"), act: lookCommand }),
   z.object({ kind: z.literal("annotations") }),
+  z.object({ kind: z.literal("push"), act: pushCommand }),
 ]);
 
 export type DesignCommand = z.infer<typeof designCommand>;
@@ -334,6 +336,7 @@ export const designRun = operation({
     designHome,
     designLook,
     designAnnotations,
+    designPush,
   },
   run: (deps, { input }) => {
     switch (input.kind) {
@@ -349,6 +352,8 @@ export const designRun = operation({
         return deps.designLook.run({ input: { home: resolve(deps.designHome), ...input.act } });
       case "annotations":
         return deps.designAnnotations.run({ input: resolve(deps.designHome) });
+      case "push":
+        return deps.designPush.run({ input: { home: resolve(deps.designHome), ...input.act } });
     }
   },
 });

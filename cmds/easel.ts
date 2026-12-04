@@ -145,8 +145,11 @@ const help = `easel: the canvas CLI. Every command takes --json (one JSON value 
   easel tokens check <file.html>... [--baseline]   judge snapshots of frames against the design tokens of the app; one
                                                    line for each finding that design/.easel/look-baseline.json does not
                                                    hold, and exit 1 when there is one; --baseline writes that file
+  easel push <canvas>                              put each changed snapshot of design/.easel/snapshots on the canvas,
+                                                   and keep the frame ids in design/.easel/pushed.json
   easel next [--canvas <k>] [--n <n>] [--wait <s>] [--lease <s>]
-                                                   claim the oldest waiting request; prints it and its claim
+                                                   claim the oldest waiting request; prints it and its claim, and
+                                                   the element under its point when easel push put its frame
   easel extend <claim> [--lease <s>]               start the lease again (30 to 3600 s, 300 when none)
   easel release <claim> --reason <text>            give the request back: it waits again, the try counts
   easel ask <claim> --text <q> [--html <file>] [--option <o>]...
@@ -1050,6 +1053,15 @@ const designInvocations = [
         kind: "design",
         act: { kind: "look", act: { files, baseline: values.baseline ?? false } },
       },
+    })),
+  z
+    .object({
+      positionals: z.tuple([z.literal("push"), z.string()]),
+      values: z.strictObject(common),
+    })
+    .transform(({ positionals: [, canvas], values }): unknown => ({
+      at: values.server,
+      command: { kind: "design", act: { kind: "push", act: { canvas } } },
     })),
   z
     .object({ positionals: z.tuple([z.literal("ids")]), values: z.strictObject(common) })

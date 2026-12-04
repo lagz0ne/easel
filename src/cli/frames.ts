@@ -688,7 +688,7 @@ const sentDoc = operation({
   },
 });
 
-const sendPut = operation({
+export const sendPut = operation({
   label: "cli.sendPut",
   input: z.object({
     command: z.object({

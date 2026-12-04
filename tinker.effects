@@ -217,6 +217,8 @@ cli.deliveries value writes{}
 cli.deliveriesText value writes{}
 cli.deny value writes{access.logins}
 cli.deny value writes{}
+cli.design value writes{frames.frames,frames.pages}
+cli.design value writes{frames.frames}
 cli.design value writes{}
 cli.designAbsentPaths value writes{}
 cli.designAnnotations value writes{}
@@ -229,6 +231,9 @@ cli.designIds value writes{}
 cli.designLook value writes{}
 cli.designMakePatch value writes{}
 cli.designPatch value writes{}
+cli.designPush value writes{frames.frames,frames.pages}
+cli.designPush value writes{frames.frames}
+cli.designPush value writes{}
 cli.designPutCopy value writes{}
 cli.designReadBase value writes{}
 cli.designRepo value writes{}
@@ -236,6 +241,7 @@ cli.designStripIds value writes{}
 cli.designUnsavedFiles value writes{}
 cli.designWriteCopy value writes{}
 cli.docOf value writes{}
+cli.elementLine value writes{}
 cli.endSession value writes{access.sessions}
 cli.endSession value writes{}
 cli.errorsCommand value writes{}
@@ -350,6 +356,7 @@ cli.moveUsage value writes{}
 cli.newToken value writes{}
 cli.next value writes{queue.requests}
 cli.next value writes{}
+cli.nextSay value writes{}
 cli.nextText value writes{}
 cli.no value writes{}
 cli.noCanvas value writes{}
@@ -398,12 +405,21 @@ cli.placeRun value writes{}
 cli.placeUsage value writes{}
 cli.placedText value writes{}
 cli.printed value writes{}
+cli.pushAll value writes{frames.frames,frames.pages}
+cli.pushAll value writes{frames.frames}
+cli.pushAll value writes{}
+cli.pushOne value writes{frames.frames,frames.pages}
+cli.pushOne value writes{frames.frames}
 cli.put value writes{frames.frames,frames.pages,frames.sections}
 cli.put value writes{frames.frames,frames.pages}
 cli.put value writes{frames.frames}
 cli.put value writes{}
 cli.putFindings value writes{}
 cli.putFlags value writes{}
+cli.putLine value writes{}
+cli.putSnapshot value writes{frames.frames,frames.pages}
+cli.putSnapshot value writes{frames.frames}
+cli.putSnapshot value writes{}
 cli.putText value writes{}
 cli.putUsage value writes{}
 cli.queue value writes{queue.messages,queue.requests}
@@ -426,7 +442,9 @@ cli.readDocument text writes{}
 cli.readDocument value writes{}
 cli.readFolder bad writes{}
 cli.readFolder files writes{}
+cli.readJson value writes{}
 cli.readPatch value writes{}
+cli.readPushed value writes{}
 cli.ready value writes{frames.frames}
 cli.ready value writes{}
 cli.refusal value writes{}
@@ -510,6 +528,8 @@ cli.shot value writes{}
 cli.shotFailure value writes{}
 cli.signedIn value writes{}
 cli.sinceAt value writes{}
+cli.snapshotBoxes value writes{}
+cli.snapshotFiles value writes{}
 cli.stage value writes{stage.frames,stage.pages}
 cli.stage value writes{}
 cli.stageApplyText value writes{}
@@ -562,6 +582,7 @@ cli.usersCommand value writes{access.logins}
 cli.usersCommand value writes{access.sessions}
 cli.usersCommand value writes{access.users}
 cli.usersCommand value writes{}
+cli.viewsOfCopy value writes{}
 cli.waitLogin value writes{}
 cli.waitOn value writes{}
 cli.waitOnce value writes{}
@@ -645,6 +666,8 @@ embed.baseStep value writes{}
 embed.baseText value writes{}
 embed.baseType value writes{}
 embed.baseValue value writes{}
+embed.boxAt found writes{}
+embed.boxAt none writes{}
 embed.canvasModule value writes{}
 embed.canvasPage value writes{}
 embed.contractBase made writes{}

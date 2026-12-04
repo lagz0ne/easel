@@ -113,7 +113,7 @@ cli.deadline exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .t
 cli.deliveries exits{value} faults{?} reads{} writes{} calls{?,cli.channelInvalid,cli.channelUsage,cli.deliveriesText,cli.queueDeadline,cli.queueExitOf,cli.queueFault,cli.say} uses{} tree{if(cli.channelUsage) if(cli.channelInvalid) cli.queueDeadline ? if(cli.queueFault) if(cli.queueFault) ?:(cli.deliveriesText) cli.say cli.queueExitOf} own{5} depth{4} reach{13} weight{75}
 cli.deliveriesText exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(?:) .map(?: ?: ?: ?:(?:(?? ??)))} own{14} depth{3} reach{0} weight{14}
 cli.deny exits{value} faults{?} reads{} writes{} calls{?,cli.deadline,cli.exitOf,cli.faultExit,cli.say} uses{} tree{cli.deadline ? if(cli.faultExit) if(cli.faultExit) switch(case(cli.say) case(cli.say)) cli.exitOf} own{3} depth{3} reach{9} weight{48}
-cli.design exits{value} faults{} reads{} writes{} calls{cli.designAnnotations,cli.designCopy,cli.designFixture,cli.designIds,cli.designLook,cli.designPatch} uses{} tree{switch(case(cli.designCopy) case(cli.designPatch) case(cli.designIds) case(cli.designFixture) case(cli.designLook) case(cli.designAnnotations))} own{1} depth{10} reach{108} weight{1634}
+cli.design exits{value} faults{} reads{} writes{} calls{cli.designAnnotations,cli.designCopy,cli.designFixture,cli.designIds,cli.designLook,cli.designPatch,cli.designPush} uses{} tree{switch(case(cli.designCopy) case(cli.designPatch) case(cli.designIds) case(cli.designFixture) case(cli.designLook) case(cli.designAnnotations) case(cli.designPush))} own{1} depth{10} reach{126} weight{1805}
 cli.designAbsentPaths exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(.then .then) .filter} own{0} depth{2} reach{0} weight{0}
 cli.designAnnotations exits{value} faults{} reads{} writes{} calls{cli.copyIdViews,cli.say,embed.annotationFindings} uses{} tree{if(cli.say) .then .then if(?? cli.say) .then .then if(cli.say) cli.copyIdViews embed.annotationFindings if(cli.say) .flatMap cli.say} own{4} depth{4} reach{10} weight{68}
 cli.designCopy exits{value} faults{} reads{} writes{} calls{cli.designAbsentPaths,cli.designGit,cli.designUnsavedFiles,cli.designWriteCopy,cli.say} uses{} tree{cli.designGit if(cli.say) cli.designAbsentPaths if(cli.say) ?:(cli.designUnsavedFiles) if(cli.say) cli.designWriteCopy ?: cli.say} own{5} depth{3} reach{12} weight{31}
@@ -125,6 +125,7 @@ cli.designIds exits{value} faults{} reads{} writes{} calls{cli.say,embed.addIds}
 cli.designLook exits{value} faults{} reads{} writes{} calls{cli.lookBaselineRead,cli.lookFile,cli.say} uses{} tree{?:(cli.lookBaselineRead) for(cli.lookFile) if(.flatMap cli.say) .reduce .flatMap cli.say ?:} own{4} depth{9} reach{49} weight{648}
 cli.designMakePatch exits{value} faults{} reads{} writes{} calls{cli.designDiffInTree,cli.designGitText,cli.designRepo} uses{} tree{cli.designRepo cli.designGitText cli.designDiffInTree cli.designGitText} own{0} depth{2} reach{6} weight{5}
 cli.designPatch exits{value} faults{} reads{} writes{} calls{cli.designMakePatch,cli.designReadBase,cli.say} uses{} tree{cli.designReadBase if(cli.say) cli.designMakePatch .map cli.say} own{1} depth{2} reach{9} weight{9}
+cli.designPush exits{value} faults{} reads{} writes{} calls{cli.pushAll,cli.readPushed,cli.say,cli.snapshotFiles} uses{} tree{cli.snapshotFiles if(cli.say) cli.readPushed ?: cli.pushAll if .filter cli.say ?:} own{4} depth{4} reach{18} weight{117}
 cli.designPutCopy exits{value} faults{} reads{} writes{} calls{cli.designStripIds} uses{} tree{for cli.designStripIds} own{1} depth{2} reach{1} weight{4}
 cli.designReadBase exits{value} faults{} reads{} writes{} calls{} uses{} tree{if} own{1} depth{1} reach{0} weight{1}
 cli.designRepo exits{value} faults{} reads{} writes{} calls{cli.designGitText} uses{} tree{cli.designGitText cli.designGitText} own{0} depth{1} reach{2} weight{1}
@@ -132,6 +133,7 @@ cli.designStripIds exits{value} faults{} reads{} writes{} calls{} uses{} tree{.f
 cli.designUnsavedFiles exits{value} faults{} reads{} writes{} calls{cli.designMakePatch,cli.designReadBase} uses{} tree{cli.designReadBase if cli.designMakePatch && ?:} own{3} depth{2} reach{8} weight{9}
 cli.designWriteCopy exits{value} faults{} reads{} writes{} calls{} uses{} tree{for} own{1} depth{1} reach{0} weight{1}
 cli.docOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{if if ?:} own{3} depth{1} reach{0} weight{3}
+cli.elementLine exits{value} faults{} reads{} writes{} calls{cli.readPushed,cli.snapshotBoxes,cli.viewsOfCopy,embed.boxAt} uses{} tree{cli.readPushed .find || if cli.snapshotBoxes if embed.boxAt if cli.viewsOfCopy ??} own{4} depth{4} reach{13} weight{68}
 cli.endSession exits{value} faults{?} reads{} writes{} calls{?,cli.deadline,cli.exitOf,cli.faultExit,cli.say} uses{} tree{cli.deadline ? if(cli.faultExit) if(cli.faultExit) switch(case(cli.say) case(cli.say)) cli.exitOf} own{3} depth{3} reach{9} weight{48}
 cli.errorsCommand exits{value} faults{} reads{} writes{} calls{cli.errorsHandOff,cli.errorsLs,cli.errorsResolve,cli.errorsShow,cli.errorsTick} uses{} tree{switch(case(cli.errorsLs) case(cli.errorsShow) case(cli.errorsResolve) case(cli.errorsHandOff) case(cli.errorsTick))} own{1} depth{4} reach{17} weight{117}
 cli.errorsHandOff exits{value} faults{?} reads{} writes{} calls{?,cli.deadline,cli.exitOf,cli.faultExit,cli.say} uses{} tree{cli.deadline ? if(cli.faultExit) if(cli.faultExit) cli.say cli.exitOf} own{2} depth{3} reach{9} weight{44}
@@ -221,7 +223,8 @@ cli.move exits{value} faults{?} reads{} writes{} calls{?,cli.framesDeadline,cli.
 cli.moveText exits{value} faults{} reads{} writes{} calls{cli.changedText,cli.placedText} uses{} tree{switch(case case case(?:) case(cli.changedText) case(cli.placedText) case)} own{3} depth{2} reach{2} weight{5}
 cli.moveUsage exits{value} faults{} reads{} writes{} calls{cli.placeUsage} uses{} tree{.some if cli.placeUsage} own{1} depth{1} reach{1} weight{5}
 cli.newToken exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
-cli.next exits{value} faults{} reads{} writes{} calls{cli.callNext,cli.nextText,cli.queueBadLine,cli.queueExitOf,cli.queueUsage,cli.say} uses{} tree{if(cli.queueUsage cli.queueBadLine) for(cli.callNext if || if(cli.say cli.nextText cli.queueExitOf))} own{7} depth{6} reach{19} weight{169}
+cli.next exits{value} faults{} reads{} writes{} calls{cli.callNext,cli.nextSay,cli.queueBadLine,cli.queueExitOf,cli.queueUsage} uses{} tree{if(cli.queueUsage cli.queueBadLine) for(cli.callNext if || if(cli.nextSay cli.queueExitOf))} own{7} depth{7} reach{34} weight{350}
+cli.nextSay exits{value} faults{} reads{} writes{} calls{cli.elementLine,cli.nextText,cli.say} uses{} tree{cli.nextText ?:(cli.elementLine) if(cli.say) cli.say} own{2} depth{5} reach{21} weight{148}
 cli.nextText exits{value} faults{} reads{} writes{} calls{cli.claimedText} uses{} tree{switch(case(cli.claimedText) case)} own{1} depth{4} reach{5} weight{41}
 cli.no exits{value} faults{} reads{} writes{} calls{cli.exitOf,cli.say} uses{} tree{cli.say cli.exitOf} own{0} depth{1} reach{2} weight{4}
 cli.noCanvas exits{value} faults{} reads{} writes{} calls{cli.say} uses{} tree{cli.say} own{0} depth{1} reach{1} weight{2}
@@ -254,12 +257,16 @@ cli.placeRun exits{value} faults{} reads{} writes{} calls{cli.layout,cli.move,cl
 cli.placeUsage exits{value} faults{} reads{} writes{} calls{} uses{} tree{.filter if && || ?:} own{4} depth{1} reach{0} weight{4}
 cli.placedText exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 cli.printed exits{value} faults{} reads{} writes{} calls{cli.exitOf,cli.say} uses{} tree{if(cli.say) cli.say cli.exitOf} own{1} depth{1} reach{2} weight{5}
+cli.pushAll exits{value} faults{} reads{} writes{} calls{cli.pushOne} uses{} tree{for(?? if cli.pushOne if if)} own{7} depth{4} reach{14} weight{114}
+cli.pushOne exits{value} faults{} reads{} writes{} calls{cli.putLine,cli.putSnapshot} uses{} tree{cli.putSnapshot && ?:(cli.putSnapshot) if cli.putLine} own{3} depth{3} reach{13} weight{65}
 cli.put exits{value} faults{} reads{} writes{} calls{cli.framesExitOf,cli.framesUsage,cli.layoutFindings,cli.loadDoc,cli.putFindings,cli.putFlags,cli.putText,cli.putUsage,cli.say,cli.sendPut} uses{} tree{cli.putUsage if(cli.framesUsage) cli.putFlags if(cli.framesUsage) cli.loadDoc if(cli.framesUsage) cli.sendPut if cli.putText cli.say cli.putFindings if(cli.layoutFindings) cli.framesExitOf} own{5} depth{4} reach{32} weight{143}
 cli.putFindings exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| if for(?:(??)) if} own{6} depth{2} reach{0} weight{6}
 cli.putFlags exits{value} faults{} reads{} writes{} calls{} uses{} tree{if} own{1} depth{1} reach{0} weight{1}
+cli.putLine exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| if if} own{3} depth{1} reach{0} weight{3}
+cli.putSnapshot exits{value} faults{} reads{} writes{} calls{cli.sendPut} uses{} tree{?: cli.sendPut if} own{2} depth{3} reach{11} weight{59}
 cli.putText exits{value} faults{} reads{} writes{} calls{cli.foundText,cli.refusedText} uses{} tree{if(cli.foundText) cli.refusedText} own{1} depth{4} reach{9} weight{33}
 cli.putUsage exits{value} faults{} reads{} writes{} calls{cli.placeUsage} uses{} tree{if && if .some && if &&(.some) if cli.placeUsage} own{7} depth{1} reach{1} weight{11}
-cli.queue exits{value} faults{} reads{} writes{} calls{cli.holder,cli.next,cli.raise,cli.requests,cli.userAct} uses{} tree{if(cli.next) if(cli.raise) if(cli.requests) || if(cli.userAct) cli.holder} own{5} depth{7} reach{39} weight{249}
+cli.queue exits{value} faults{} reads{} writes{} calls{cli.holder,cli.next,cli.raise,cli.requests,cli.userAct} uses{} tree{if(cli.next) if(cli.raise) if(cli.requests) || if(cli.userAct) cli.holder} own{5} depth{8} reach{54} weight{468}
 cli.queueBadLine exits{value} faults{} reads{} writes{} calls{} uses{} tree{?:} own{1} depth{1} reach{0} weight{1}
 cli.queueDeadline exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .then} own{0} depth{1} reach{0} weight{0}
 cli.queueExitOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{.some ?:} own{1} depth{1} reach{0} weight{1}
@@ -271,7 +278,9 @@ cli.raise exits{value} faults{} reads{} writes{} calls{cli.queueExitOf,cli.queue
 cli.raisedText exits{value} faults{} reads{} writes{} calls{cli.queueRefusalText} uses{} tree{switch(case case case(cli.queueRefusalText))} own{1} depth{2} reach{1} weight{4}
 cli.readDocument exits{bad,files,image,text,value} faults{} reads{} writes{} calls{cli.readFolder} uses{} tree{if(?:) if(cli.readFolder) if catch} own{6} depth{3} reach{1} weight{12}
 cli.readFolder exits{bad,files} faults{} reads{} writes{} calls{} uses{} tree{.map .filter .filter(.some(||)) .map if ?: ??} own{3} depth{2} reach{0} weight{3}
+cli.readJson exits{value} faults{} reads{} writes{} calls{} uses{} tree{if .then .then} own{1} depth{1} reach{0} weight{1}
 cli.readPatch exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(?:) catch} own{4} depth{2} reach{0} weight{4}
+cli.readPushed exits{value} faults{} reads{} writes{} calls{cli.readJson} uses{} tree{cli.readJson ?:} own{1} depth{1} reach{1} weight{2}
 cli.ready exits{value} faults{?} reads{} writes{} calls{?,cli.framesDeadline,cli.framesExitOf,cli.framesFault,cli.say,cli.unsettledLines,cli.unsettledText} uses{} tree{cli.framesDeadline ? if(cli.framesFault) if(cli.framesFault) switch(case(cli.say) case(cli.say) case(cli.say cli.unsettledText cli.unsettledLines) case(cli.say) case(cli.say)) cli.framesExitOf} own{3} depth{3} reach{12} weight{61}
 cli.refusal exits{value} faults{} reads{} writes{} calls{cli.hosts.entry,cli.hosts.save} uses{} tree{if if cli.hosts.entry cli.hosts.save} own{2} depth{1} reach{3} weight{6}
 cli.refusedText exits{value} faults{} reads{} writes{} calls{cli.badImageText,cli.changedText,cli.goneText,cli.placedText,cli.tooBigText} uses{} tree{switch(case case(cli.goneText) case(cli.tooBigText) case(cli.badImageText) case(cli.changedText) case(cli.placedText) case)} own{1} depth{4} reach{5} weight{19}
@@ -283,7 +292,7 @@ cli.requests exits{value} faults{?} reads{} writes{} calls{?,cli.queueBadLine,cl
 cli.resolveText exits{value} faults{} reads{} writes{} calls{} uses{} tree{switch(case case case case case)} own{1} depth{1} reach{0} weight{1}
 cli.revoke exits{value} faults{?} reads{} writes{} calls{?,cli.deadline,cli.exitOf,cli.faultExit,cli.say} uses{} tree{cli.deadline ? if(cli.faultExit) if(cli.faultExit) switch(case(cli.say) case(cli.say) case(cli.say)) cli.exitOf} own{3} depth{3} reach{9} weight{48}
 cli.rm exits{value} faults{?} reads{} writes{} calls{?,cli.framesDeadline,cli.framesExitOf,cli.framesFault,cli.say} uses{} tree{cli.framesDeadline ? if(cli.framesFault) if(cli.framesFault) switch(case(cli.say) case(cli.say) case(cli.say)) cli.framesExitOf} own{3} depth{3} reach{10} weight{51}
-cli.run exits{value} faults{} reads{} writes{} calls{cli.canvasRun,cli.design,cli.kitRun,cli.mcp,cli.open,cli.shell,cli.stage,cli.workRun} uses{} tree{if(cli.canvasRun) if(cli.workRun) if(cli.kitRun) if(cli.mcp) if(cli.open) if(cli.stage) if(cli.design) cli.shell} own{7} depth{11} reach{380} weight{5466}
+cli.run exits{value} faults{} reads{} writes{} calls{cli.canvasRun,cli.design,cli.kitRun,cli.mcp,cli.open,cli.shell,cli.stage,cli.workRun} uses{} tree{if(cli.canvasRun) if(cli.workRun) if(cli.kitRun) if(cli.mcp) if(cli.open) if(cli.stage) if(cli.design) cli.shell} own{7} depth{11} reach{393} weight{5625}
 cli.runStageApp exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?:} own{2} depth{1} reach{0} weight{2}
 cli.runTinkerCheck exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 cli.say exits{value} faults{} reads{} writes{} calls{} uses{} tree{if ?:} own{2} depth{1} reach{0} weight{2}
@@ -307,6 +316,8 @@ cli.shot exits{value} faults{?} reads{} writes{} calls{?,cli.fetchPicture,cli.fr
 cli.shotFailure exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| if if if} own{4} depth{1} reach{0} weight{4}
 cli.signedIn exits{value} faults{} reads{} writes{} calls{cli.exitOf,cli.hosts.save,cli.say} uses{} tree{cli.hosts.save cli.say cli.exitOf} own{0} depth{1} reach{4} weight{7}
 cli.sinceAt exits{value} faults{} reads{} writes{} calls{} uses{} tree{||(||) if} own{3} depth{1} reach{0} weight{3}
+cli.snapshotBoxes exits{value} faults{} reads{} writes{} calls{cli.readJson} uses{} tree{cli.readJson ?:} own{1} depth{1} reach{1} weight{2}
+cli.snapshotFiles exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .then .filter for(if(??))} own{3} depth{2} reach{0} weight{3}
 cli.stage exits{value} faults{} reads{} writes{} calls{cli.stageCheck,cli.stagePut} uses{} tree{switch(case(cli.stageCheck) case(cli.stagePut))} own{1} depth{7} reach{15} weight{78}
 cli.stageApplyText exits{value} faults{} reads{} writes{} calls{stage.writeText} uses{} tree{switch(case(stage.writeText) case case case case case case)} own{1} depth{1} reach{1} weight{2}
 cli.stageCheck exits{value} faults{} reads{} writes{} calls{cli.runStageApp,cli.runTinkerCheck,cli.say,cli.stageLastKeys} uses{} tree{cli.runTinkerCheck if(cli.say) ?:(cli.stageLastKeys) cli.runStageApp cli.say ?:} own{3} depth{1} reach{4} weight{9}
@@ -346,12 +357,13 @@ cli.userCall exits{value} faults{} reads{} writes{} calls{} uses{} tree{if ?:} o
 cli.userText exits{value} faults{} reads{} writes{} calls{cli.queueRefusalText} uses{} tree{switch(case case case case case(cli.queueRefusalText) case)} own{1} depth{2} reach{1} weight{4}
 cli.users exits{value} faults{?} reads{} writes{} calls{?,cli.deadline,cli.exitOf,cli.faultExit,cli.say} uses{} tree{cli.deadline ? if(cli.faultExit) if(cli.faultExit) .map ?: .map(|| ?:) ?: .map cli.say cli.exitOf} own{7} depth{3} reach{9} weight{49}
 cli.usersCommand exits{value} faults{} reads{} writes{} calls{cli.addUser,cli.approve,cli.deny,cli.endSession,cli.rename,cli.revoke,cli.users} uses{} tree{switch(case(cli.users) case(cli.addUser) case(cli.approve) case(cli.deny) case(cli.revoke) case(cli.endSession) case(cli.rename))} own{1} depth{4} reach{18} weight{128}
+cli.viewsOfCopy exits{value} faults{} reads{} writes{} calls{cli.copyIdViews} uses{} tree{.then .then if cli.copyIdViews} own{1} depth{4} reach{8} weight{59}
 cli.waitLogin exits{value} faults{} reads{} writes{} calls{cli.hosts.entry,cli.say,cli.waitOn} uses{} tree{cli.hosts.entry if(cli.say) cli.waitOn} own{1} depth{5} reach{18} weight{108}
 cli.waitOn exits{value} faults{} reads{} writes{} calls{cli.sayPending,cli.waitOnce} uses{} tree{cli.sayPending for(cli.waitOnce if)} own{3} depth{5} reach{17} weight{117}
 cli.waitOnce exits{value} faults{decode,encode,failed,invalid,link,missing,refused} reads{} writes{} calls{access.login/login.wait,cli.deadline,cli.faultExit,cli.waited} uses{} tree{cli.deadline access.login/login.wait if(?: && ?: if(cli.faultExit)) cli.waited ?:} own{9} depth{4} reach{15} weight{82}
 cli.waited exits{value} faults{} reads{} writes{} calls{cli.forget,cli.no,cli.printed,cli.signedIn} uses{} tree{switch(case(?:(cli.printed cli.signedIn)) case case(cli.forget cli.no) case(cli.forget cli.no) case)} own{3} depth{3} reach{8} weight{34}
 cli.whoami exits{value} faults{decode,encode,failed,invalid,link,missing,refused} reads{} writes{} calls{access.user/users.me,cli.deadline,cli.exitOf,cli.faultExit,cli.say} uses{} tree{cli.deadline access.user/users.me if(cli.faultExit) if(cli.faultExit) ?: cli.say cli.exitOf} own{3} depth{3} reach{10} weight{45}
-cli.workRun exits{value} faults{} reads{} writes{} calls{cli.channel,cli.queue,cli.starts} uses{} tree{switch(case(cli.queue) case(cli.channel) case(cli.starts))} own{1} depth{8} reach{65} weight{672}
+cli.workRun exits{value} faults{} reads{} writes{} calls{cli.channel,cli.queue,cli.starts} uses{} tree{switch(case(cli.queue) case(cli.channel) case(cli.starts))} own{1} depth{9} reach{80} weight{929}
 cli.writeFolder exits{value} faults{} reads{} writes{} calls{} uses{} tree{for} own{1} depth{1} reach{0} weight{1}
 cli.writtenOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{if if if} own{3} depth{1} reach{0} weight{3}
 comment.add.do exits{added,gone} faults{} reads{issues.list.of} writes{issues.comments.set} calls{issues.inTeam} uses{} tree{||(issues.inTeam) if} own{2} depth{1} reach{1} weight{2}
@@ -411,6 +423,7 @@ embed.baseStep exits{value} faults{} reads{} writes{} calls{embed.baseArray,embe
 embed.baseText exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| ?: if || ?: .map if ??(.find)} own{6} depth{1} reach{0} weight{6}
 embed.baseType exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??(.find)) if ?:} own{3} depth{2} reach{0} weight{3}
 embed.baseValue exits{value} faults{} reads{} writes{} calls{embed.baseChance,embed.baseChoose,embed.baseResolve,embed.baseStep} uses{} tree{for(embed.baseResolve for(embed.baseChance embed.baseChoose if embed.baseResolve) embed.baseStep || if .map)} own{9} depth{4} reach{10} weight{116}
+embed.boxAt exits{found,none} faults{} reads{} writes{} calls{} uses{} tree{.filter(&&) .toSorted if} own{2} depth{1} reach{0} weight{2}
 embed.canvasModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: .map .map} own{1} depth{1} reach{0} weight{1}
 embed.canvasPage exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.contractBase exits{made,noSchema,unmade} faults{} reads{} writes{} calls{embed.baseValue,embed.schemaOf} uses{} tree{embed.schemaOf if embed.baseValue || if ?? .map(??) if} own{4} depth{4} reach{12} weight{121}
@@ -1805,5 +1818,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{261} lines{60264}
+outside tests files{262} lines{60437}
 outside vendor files{26} lines{3747}
