@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { exits } from "@tinkered/cli/test";
 import { createScope, data, remoteData, rpc } from "@tinkered/core";
+import { preset } from "@tinkered/core/testing";
 import { afterEach, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
@@ -116,7 +117,7 @@ test("a case with at fixes the clock of the page: Date.now and new Date give tha
   closers.push(() => Reflect.set(globalThis, "Date", RealDate));
   const shown = (await import(modulePath)).default;
 
-  expect(shown).toEqual({ fixtures: [], variants: {}, strict: true });
+  expect(shown).toEqual({ fixtures: [], variants: {}, strict: true, presets: [] });
   expect(Date.now()).toBe(RealDate.parse("2026-12-04T12:00:00.000Z"));
   expect(new Date().toISOString()).toBe("2026-12-04T12:00:00.000Z");
   expect(new Date("2020-01-01T00:00:00.000Z").getUTCFullYear()).toBe(2020);
@@ -187,4 +188,17 @@ test("a board fixture finds the output of a keyed cell only at <key>.ask, and of
   expect(await find("items")).toBeNull();
   expect(await find("note.ask")).toBeNull();
   expect(await find("gone.ask")).toBeNull();
+});
+
+const token = data({ label: "test.gaps.token", initial: "" });
+
+test("a case preset gives a client cell its value at start, as a signed-in token", async () => {
+  const home: Case = { route: "/", answers: {}, presets: [preset(token, "stage")] };
+  const scope = await createScope({
+    presets: [...(home.presets ?? [])],
+    capsules: [exits({ file: process.env.TINKER_EXITS })],
+  }).ready;
+  closers.push(() => scope.close());
+
+  expect(scope.controller(token).get()).toBe("stage");
 });

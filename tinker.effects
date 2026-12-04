@@ -667,6 +667,7 @@ embed.layerStart bad writes{}
 embed.layerStart start writes{}
 embed.layersModule value writes{}
 embed.schemaOf value writes{}
+embed.scopeLists value writes{}
 embed.stageList value writes{}
 embed.stampViews value writes{}
 embed.wireCall decode writes{}

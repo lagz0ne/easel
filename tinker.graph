@@ -411,7 +411,7 @@ embed.declarationOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{|
 embed.designLayers exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(.then(.filter .map) .then) .map} own{0} depth{3} reach{0} weight{0}
 embed.dropEarlyRpc exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.graphViews exits{value} faults{} reads{} writes{} calls{} uses{} tree{for(if ?? ?? .map(.filter) ?? ??)} own{3} depth{3} reach{0} weight{3}
-embed.injectStage exits{injected,noCapsules} faults{} reads{} writes{} calls{embed.insertAt} uses{} tree{if ?: embed.insertAt} own{2} depth{1} reach{1} weight{2}
+embed.injectStage exits{injected,noCapsules} faults{} reads{} writes{} calls{embed.insertAt,embed.scopeLists} uses{} tree{if embed.scopeLists embed.insertAt} own{1} depth{1} reach{2} weight{5}
 embed.insertAt exits{value} faults{} reads{} writes{} calls{} uses{} tree{.sort .reduce} own{0} depth{1} reach{0} weight{0}
 embed.layerAnswer exits{answer,bad,fault} faults{} reads{} writes{} calls{embed.layerChain,embed.layerCheck,embed.layerStart} uses{} tree{&& if embed.layerChain if embed.layerStart if .reduce(&& ?:) embed.layerCheck} own{7} depth{4} reach{16} weight{142}
 embed.layerCellOutput exits{value} faults{} reads{} writes{} calls{embed.layerCellSchema} uses{} tree{embed.layerCellSchema || if ?:} own{3} depth{1} reach{1} weight{8}
@@ -423,6 +423,7 @@ embed.layerOutput exits{value} faults{} reads{} writes{} calls{embed.layerCellOu
 embed.layerStart exits{bad,start} faults{} reads{} writes{} calls{embed.contractBase} uses{} tree{embed.contractBase if && if ?:} own{4} depth{4} reach{13} weight{125}
 embed.layersModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map .map .map ?? .map} own{0} depth{1} reach{0} weight{0}
 embed.schemaOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??)} own{1} depth{1} reach{0} weight{1}
+embed.scopeLists exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?: if if} own{4} depth{1} reach{0} weight{4}
 embed.stageList exits{value} faults{} reads{} writes{} calls{} uses{embed.stageLog} tree{} own{0} depth{0} reach{0} weight{0}
 embed.stampViews exits{value} faults{} reads{} writes{} calls{embed.declarationName,embed.declarationOf,embed.insertAt} uses{embed.jsx} tree{.flatMap(embed.declarationOf ?:(embed.declarationName) ?:) .flatMap(.find(&&) || if) embed.insertAt} own{8} depth{3} reach{3} weight{23}
 embed.wireCall exits{decode,encode,failed,invalid,link,missing,refused,value} faults{} reads{} writes{} calls{embed.wireReply,embed.wireStamp} uses{} tree{embed.wireReply if embed.wireStamp} own{1} depth{4} reach{24} weight{187}
@@ -1784,5 +1785,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{255} lines{59735}
+outside tests files{255} lines{59751}
 outside vendor files{26} lines{3747}

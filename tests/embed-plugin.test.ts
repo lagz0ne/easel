@@ -104,7 +104,7 @@ test("the view stamp names the declaration of each element with an id, as the vi
   });
 });
 
-test("the stage goes first in the capsules of the entry, the answers go in its tags, and an entry with no capsules list is refused", async () => {
+test("the stage goes first in the capsules of the entry, the answers go in its tags, the presets of the case go in its presets, and an entry with no capsules list is refused", async () => {
   const scope = await scopeWith();
   const paths = {
     stage: "/easel/stage.ts",
@@ -121,13 +121,19 @@ test("the stage goes first in the capsules of the entry, the answers go in its t
   const bare = "const scope = createScope({ capsules: [app()] });\n";
   expect(await scope.run(injectStage, { input: { source: bare, ...paths } })).toEqual({
     kind: "injected",
-    source: `${head}const scope = createScope({ tags: [wireLayers(easelLayers)], capsules: [easelStage(), app()] });\n`,
+    source: `${head}const scope = createScope({ tags: [wireLayers(easelLayers)], presets: [...easelLayers.presets], capsules: [easelStage(), app()] });\n`,
   });
 
   const tagged = "const scope = createScope({ tags: [lang(1)], capsules: [app()] });\n";
   expect(await scope.run(injectStage, { input: { source: tagged, ...paths } })).toEqual({
     kind: "injected",
-    source: `${head}const scope = createScope({ tags: [wireLayers(easelLayers), lang(1)], capsules: [easelStage(), app()] });\n`,
+    source: `${head}const scope = createScope({ tags: [wireLayers(easelLayers), lang(1)], presets: [...easelLayers.presets], capsules: [easelStage(), app()] });\n`,
+  });
+
+  const preset = "const scope = createScope({ presets: [token(1)], capsules: [app()] });\n";
+  expect(await scope.run(injectStage, { input: { source: preset, ...paths } })).toEqual({
+    kind: "injected",
+    source: `${head}const scope = createScope({ presets: [...easelLayers.presets, token(1)], tags: [wireLayers(easelLayers)], capsules: [easelStage(), app()] });\n`,
   });
 
   expect(await scope.run(injectStage, { input: { source: "export {};\n", ...paths } })).toEqual({

@@ -1,4 +1,5 @@
 import { operation } from "@tinkered/core";
+import type { Scope } from "@tinkered/core";
 import { z } from "zod";
 
 import { contractBase } from "./base";
@@ -48,12 +49,14 @@ export type Case = {
   strict?: boolean;
   at?: string;
   widths?: readonly Viewport[];
+  presets?: readonly Scope.Preset[];
 };
 
 export type Layers = {
   fixtures: readonly unknown[];
   variants: Readonly<Record<string, string>>;
   strict?: boolean;
+  presets?: readonly Scope.Preset[];
 };
 
 const standardOutput = z.custom<{
@@ -105,6 +108,9 @@ export const caseShape = z.object({
   answers: z.record(z.string(), z.string()),
   strict: z.boolean().optional(),
   at: z.iso.datetime({ offset: true }).optional(),
+  presets: z
+    .array(z.custom<Scope.Preset>((value) => typeof value === "object" && value !== null))
+    .optional(),
   widths: z
     .array(
       z.custom<Viewport>((value) => typeof value === "string" && /^[1-9]\d*x[1-9]\d*$/.test(value)),
@@ -284,7 +290,7 @@ export const layersModule = operation({
       "    static now() { return at; }",
       "  };",
       "}",
-      `export default { fixtures: [${fixtures.map((_, index) => `fixture${index}`).join(", ")}], variants: shown?.answers ?? {}, strict: shown?.strict === true };`,
+      `export default { fixtures: [${fixtures.map((_, index) => `fixture${index}`).join(", ")}], variants: shown?.answers ?? {}, strict: shown?.strict === true, presets: shown?.presets ?? [] };`,
       "",
     ];
     return lines.join("\n");

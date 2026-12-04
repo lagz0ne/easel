@@ -130,11 +130,31 @@ const capsulesList = "capsules: [";
 
 const tagsList = "tags: [";
 
+const presetsList = "presets: [";
+
+export const scopeLists = operation({
+  label: "embed.scopeLists",
+  input: z.object({ source: z.string(), at: z.number() }),
+  run: (_, { input: { source, at } }) => {
+    const tags = source.indexOf(tagsList);
+    const presets = source.indexOf(presetsList);
+    const fresh = [
+      tags < 0 ? `${tagsList}wireLayers(easelLayers)], ` : "",
+      presets < 0 ? `${presetsList}...easelLayers.presets], ` : "",
+    ].join("");
+
+    const inserts: Array<[number, string]> = [[at, fresh]];
+    if (tags >= 0) inserts.push([tags + tagsList.length, "wireLayers(easelLayers), "]);
+    if (presets >= 0) inserts.push([presets + presetsList.length, "...easelLayers.presets, "]);
+    return inserts;
+  },
+});
+
 export const injectStage = operation({
   label: "embed.injectStage",
   input: z.object({ source: z.string(), stage: z.string(), wire: z.string(), answers: z.string() }),
-  depends: { insertAt },
-  run: ({ insertAt }, { input: { source, stage, wire, answers } }) => {
+  depends: { insertAt, scopeLists },
+  run: ({ insertAt, scopeLists }, { input: { source, stage, wire, answers } }) => {
     const at = source.indexOf(capsulesList);
     if (at < 0) return { kind: "noCapsules" as const };
 
@@ -144,14 +164,9 @@ export const injectStage = operation({
       `import easelLayers from ${JSON.stringify(answers)};`,
       "",
     ].join("\n");
-    const tags = source.indexOf(tagsList);
-    const tagAt: [number, string] =
-      tags < 0
-        ? [at, `${tagsList}wireLayers(easelLayers)], `]
-        : [tags + tagsList.length, "wireLayers(easelLayers), "];
     const inserts: Array<[number, string]> = [
       [0, head],
-      tagAt,
+      ...scopeLists.run({ input: { source, at } }),
       [at + capsulesList.length, "easelStage(), "],
     ];
     return { kind: "injected" as const, source: insertAt.run({ input: { source, inserts } }) };
