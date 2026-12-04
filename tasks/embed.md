@@ -61,8 +61,10 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
 ## Touching
 
 - `SPEC-embed.md`, `tasks/embed.md`, `docs/handoff/embed.md`
-- `src/cli/design.ts`, `src/cli/design-fixtures.ts`, `src/embed/`
-- `tests/cli-design.test.ts`, `tests/cli-design-fixtures.test.ts`, `tests/embed-*.test.ts`
+- `src/cli/design.ts`, `src/cli/design-*.ts`, `src/embed/`
+- `src/cli/frames.ts` (`sendPut` is exported) and `src/cli/queue.ts` (`easel next` prints the element)
+- `scripts/embed-pack.sh`, `scripts/embed-check.sh`, `scripts/embed-remote.sh`
+- `tests/cli-design*.test.ts`, `tests/embed-*.test.ts`, `tests/browser/embed-*.test.tsx`
 - `cmds/easel.ts` and `src/cli/index.ts`: the lines of the design commands only
 
 ## Plan
@@ -94,5 +96,9 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
       the `.tgz` (`easel/vite`, `easel/embed`, `easel`, `easel-annotations`; `@tinkered/core` a peer). On the
       create copy: the canvas paints 1.6 to 2.4 s after the start; the first frame has content at 9 to 11 s.
 - [x] T8 `scripts/embed-check.sh` (e8eaedb): a fresh `git clone --shared` of create, the pack, each success check.
-      Run 3: each PASS but the graph share of names (82%, the person decides) and remote (T9).
-- [ ] T9 remote: `easel push` of snapshots to the main easel; annotations back by element id (POC P5).
+      Run 6: each PASS but the graph share of names (82%, the person decides).
+- [x] T9 remote (31cb29f, 3ffd53c, T9c): each frame of a case saves a snapshot (DOM, own CSS and assets inline,
+      easel ids) and the boxes of its ids in `design/.easel/snapshots/`; `easel push <canvas>` puts each changed
+      one; `easel next` prints the element id and the view under the point of a request.
+      `scripts/embed-remote.sh` (run 6): 37 snapshots for 37 frames, 37 put in 10.5 s, a second push puts 0,
+      0 links to the dev server, a request of a viewer comes back as its element id and view.

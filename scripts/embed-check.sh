@@ -23,7 +23,7 @@ done
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 [ -n "$base" ] || base="$(git -C "$create" rev-parse HEAD~5)"
-work="$(work new embed-check | tail -n 1)"
+work="$(work new "embed-check-$(date +%H%M%S)" | tail -n 1)"
 failed=0
 pass() { echo "PASS $1: $2"; }
 fail() { echo "FAIL $1: $2"; failed=1; }
@@ -163,6 +163,11 @@ for src in $frames; do
   sleep 1
   seen="$(ab eval "$(cat "$work/frame.js")" | bun -e 'console.log(JSON.parse(await Bun.stdin.text()))')"
   ab console >"$work/console/$n.log" 2>&1
+  shown="${src##*easel-case=}"
+  for _ in $(seq 1 80); do
+    [ -f "$app/design/.easel/snapshots/${shown%%&*}@1440x900.html" ] && break
+    sleep 0.1
+  done
   echo "{\"n\":$n,\"src\":\"$src\",\"seen\":$seen}" >>"$work/frames.jsonl"
 done
 bun -e '
@@ -222,6 +227,6 @@ live_ms=$(( $(date +%s%3N) - edit_start ))
 cp "$work/home.tsx.orig" "$home_tsx"
 check live "$([ "$live" = yes ] && [ "$live_ms" -lt 3000 ] && echo yes)" "an edit of the copy shows in $live_ms ms with no reload"
 
-echo "SKIP remote: easel push is T9"
+"$root/scripts/embed-remote.sh" "$app" "$port" "$all" | grep -E '^(PASS|FAIL) remote' || failed=1
 echo "evidence: $work"
 exit "$failed"

@@ -116,15 +116,21 @@ address } }`. Prior art: MSW and Apollo `MockedProvider` answer at the network l
 
 ### Remote
 
-18. `easel push <canvas>` makes a snapshot of each changed frame with snapdom and its `html-export`
-    plugin, in the browser of the local canvas, and puts it on the main easel with `easel put`.
-    The snapshot keeps the element ids and a `<meta name="easel-base">` (POC P5, P6: 259 KB for the
-    home page of create, 0 pixel difference to Chrome at 6% tolerance).
-19. The runner claims the requests of its canvas with `easel next`. It finds the element under the
-    point of the request on the snapshot, and gives the element id and the view id.
-20. The picture of a frame comes from snapdom in the browser: 227 ms first, 26 ms again, 51 KB for
-    the home page. The server needs no Chromium for it.
-21. The runner only calls out, as `easel mcp` does. A live relay from the main easel to the local
+18. Each frame of a case makes its own snapshot when its page is quiet (800 ms with no change), and
+    again after each change: a copy of the DOM with no scripts, the rules of its own style sheets
+    inline, and its easel ids. It also records the box of each easel id. It sends both to the
+    plugin over the HMR channel of Vite (`easel:snapshot`), with no `fetch` in the page (rule
+    `tinker/one-wire`). The plugin puts each asset of the dev server inline as a data URL, adds
+    `<meta name="easel-base">`, and writes `design/.easel/snapshots/<case>@<W>x<H>.html` and `.json`.
+    The way of POC P5 won over snapdom (P6): the same pixels, and no new dependency.
+19. `easel push <canvas>` puts each snapshot that changed since `design/.easel/pushed.json` as a
+    frame of its size, and keeps its frame id, version and hash there. A frame that a person
+    deleted comes back as a new frame; a frame that a person changed gives `stale`.
+20. `easel next` finds the box under the point of a request on a pushed frame (the smallest box
+    that holds the point), and prints `the element: <id> in <view> (<case>@<size>, base <commit>)`.
+    The view comes from the easel ids of `design/copy` now, so a moved element names its new view.
+21. The runner only calls out, as `easel mcp` does. A request of a viewer waits for `easel agree`
+    of an owner, as each request of a viewer does. A live relay from the main easel to the local
     Vite server (way B) is not in this delta.
 
 ### The package
@@ -171,7 +177,8 @@ The "Success" part of [tasks/embed.md](tasks/embed.md).
 1. The base value: a small walker over `z.toJSONSchema` of easel, or `json-schema-faker`.
    Pick: the walker. A base must be the same at each run, and the walker has no dependency.
 2. `easel push` from an agent with no open canvas: a headless browser (Playwright, which create
-   has), or a push only from the canvas page. Pick: Playwright, because agents run with no window.
+   has), or a push only from the canvas page. Decided: the frames make their snapshots when the
+   canvas page is open (`agent-browser` for an agent), and `easel push` reads the files.
 3. The `renders{}` edges and `tinker graph --json` (lagz0ne/tinkered#91). Pick: ask for them, and
    keep the walk up the DOM until they ship.
 

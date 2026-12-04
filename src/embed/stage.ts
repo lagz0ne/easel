@@ -39,6 +39,8 @@ export const snapshotPost = tag<(body: SnapshotPost) => Promise<boolean>>({
 
 export const snapshotQuietMs = 800;
 
+export const snapshotMaxMs = 3000;
+
 const pageChanges = { subtree: true, childList: true, attributes: true, characterData: true };
 
 export const snapshotRounds = 500;
@@ -122,6 +124,10 @@ export const pageHtml = operation({
     for (const node of root.querySelectorAll(dropped)) {
       node.remove();
     }
+    for (const node of root.querySelectorAll("[data-vite-dev-id]")) {
+      node.removeAttribute("data-vite-dev-id");
+    }
+
     const sheets = [...document.styleSheets].filter(
       (sheet) => sheet.href !== null && new URL(sheet.href).origin === location.origin,
     );
@@ -173,28 +179,39 @@ export const snapshotSend = operation({
 
 export const pageQuiet = operation({
   label: "embed.pageQuiet",
-  input: z.object({ quietMs: z.number(), change: z.boolean() }),
-  run: async (_, { input: { quietMs, change } }) => {
+  input: z.object({ quietMs: z.number(), maxMs: z.number(), change: z.boolean() }),
+  run: async (_, { input: { quietMs, maxMs, change } }) => {
     const quiet = Promise.withResolvers<void>();
-    const state = { timer: change ? undefined : setTimeout(quiet.resolve, quietMs) };
+    const state = {
+      timer: change ? undefined : setTimeout(quiet.resolve, quietMs),
+      cap: change ? undefined : setTimeout(quiet.resolve, maxMs),
+    };
     const observer = new MutationObserver(() => {
       clearTimeout(state.timer);
       state.timer = setTimeout(quiet.resolve, quietMs);
+      state.cap ??= setTimeout(quiet.resolve, maxMs);
     });
 
     observer.observe(document.documentElement, pageChanges);
     await quiet.promise;
 
     observer.disconnect();
+    clearTimeout(state.timer);
+    clearTimeout(state.cap);
     return { kind: "quiet" as const };
   },
 });
 
 export const snapshotWatch = operation({
   label: "embed.snapshotWatch",
-  input: z.object({ search: z.string(), quietMs: z.number(), rounds: z.number() }),
+  input: z.object({
+    search: z.string(),
+    quietMs: z.number(),
+    maxMs: z.number(),
+    rounds: z.number(),
+  }),
   depends: { pageQuiet, snapshotSend },
-  run: async ({ pageQuiet, snapshotSend }, { input: { search, quietMs, rounds } }) => {
+  run: async ({ pageQuiet, snapshotSend }, { input: { search, quietMs, maxMs, rounds } }) => {
     const one = { case: new URLSearchParams(search).get("easel-case") ?? "" };
     if (one.case === "") {
       return { kind: "off" as const, sent: 0 };
@@ -207,7 +224,7 @@ export const snapshotWatch = operation({
     counter.observe(document.documentElement, pageChanges);
 
     for (let round = 0; round < rounds; round += 1) {
-      await pageQuiet.run({ input: { quietMs, change: seen.changes === seen.sentAt } });
+      await pageQuiet.run({ input: { quietMs, maxMs, change: seen.changes === seen.sentAt } });
 
       const mark = seen.changes;
       const ready = document.querySelector("[data-easel-id]") !== null;
@@ -252,7 +269,12 @@ export const easelStage = capsule({
 
       const search = String(globalThis.location?.search);
       if (search.includes("easel-case=")) {
-        const watch = { search, quietMs: snapshotQuietMs, rounds: snapshotRounds };
+        const watch = {
+          search,
+          quietMs: snapshotQuietMs,
+          maxMs: snapshotMaxMs,
+          rounds: snapshotRounds,
+        };
         void event.run(snapshotWatch, { input: watch }, frameSnapshots);
       }
 

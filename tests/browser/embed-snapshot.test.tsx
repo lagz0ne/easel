@@ -31,6 +31,7 @@ function frame() {
   main.innerHTML = '<h1 data-easel-id="aaaa0002" style="margin:0;height:40px">Projects</h1>';
 
   const style = document.head.appendChild(document.createElement("style"));
+  style.dataset.viteDevId = "/home/dev/app/src/main.css";
   style.textContent = 'main { background: url("/icon.svg"); }';
 
   const script = document.body.appendChild(document.createElement("script"));
@@ -72,6 +73,7 @@ test("a snapshot of a frame has no scripts, puts the rules of its own style shee
   const html = posts.map((one) => one.html).join("");
   expect(html).toContain('data-easel-id="aaaa0002"');
   expect(html).not.toContain("not in the snapshot");
+  expect(html).not.toContain("/home/dev/app");
   expect(html).toContain('url("/icon.svg")');
   expect(html).toContain("h1 { color: rgb(1, 2, 3); }");
   expect(html).not.toContain('rel="stylesheet"');
@@ -92,12 +94,12 @@ test("a page that is not a frame of a case sends no snapshot", async () => {
   const { scope, posts } = await stage();
 
   expect(await scope.run(snapshotSend, { input: { case: "" } })).toEqual({ kind: "skipped" });
-  expect(await scope.run(snapshotWatch, { input: { search: "", quietMs: 10, rounds: 3 } })).toEqual(
-    {
-      kind: "off",
-      sent: 0,
-    },
-  );
+  expect(
+    await scope.run(snapshotWatch, { input: { search: "", quietMs: 10, maxMs: 100, rounds: 3 } }),
+  ).toEqual({
+    kind: "off",
+    sent: 0,
+  });
   expect(posts).toHaveLength(0);
 });
 
@@ -106,7 +108,7 @@ test("the stage sends a snapshot when the page is quiet, and again after each ch
   const main = frame();
 
   const watch = scope.run(snapshotWatch, {
-    input: { search: "?easel-case=home", quietMs: 50, rounds: 2 },
+    input: { search: "?easel-case=home", quietMs: 50, maxMs: 1_000, rounds: 2 },
   });
   await expect.poll(() => posts.length, { timeout: watchWindowMs }).toBe(1);
   main.querySelector("h1")?.append(" and more");
@@ -119,7 +121,7 @@ test("the stage sends no snapshot before the page has an element with an easel i
   const { scope, posts } = await stage();
 
   const watch = scope.run(snapshotWatch, {
-    input: { search: "?easel-case=home", quietMs: 50, rounds: 2 },
+    input: { search: "?easel-case=home", quietMs: 50, maxMs: 1_000, rounds: 2 },
   });
   const quietRounds = async () =>
     (await scope.run(stageList)).filter((one) => one.label === "embed.pageQuiet").length;
@@ -129,6 +131,20 @@ test("the stage sends no snapshot before the page has an element with an easel i
 
   expect(await watch).toEqual({ kind: "done", sent: 1 });
   expect(posts[0]?.html).toContain('data-easel-id="aaaa0001"');
+});
+
+test("a page that never rests gets a snapshot when the longest wait ends", async () => {
+  const { scope, posts } = await stage();
+  const main = frame();
+  const ticker = setInterval(() => main.setAttribute("data-tick", String(Date.now())), 20);
+  onTestFinished(() => clearInterval(ticker));
+
+  const watch = scope.run(snapshotWatch, {
+    input: { search: "?easel-case=home", quietMs: 100, maxMs: 300, rounds: 1 },
+  });
+
+  expect(await watch).toEqual({ kind: "done", sent: 1 });
+  expect(posts).toHaveLength(1);
 });
 
 test("a refused post answers refused", async () => {
