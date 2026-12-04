@@ -10,22 +10,35 @@ export type EaselViteOptions = { app: string; copy: string; entry: string };
 
 const graphModule = "virtual:easel/graph";
 
+const answersModule = "virtual:easel/answers";
+
+const transportModule = "@tinkered/bun/client";
+
 export function easel(options: EaselViteOptions): Plugin {
   const scope = createScope();
+
   const stage = join(import.meta.dirname, "stage.ts");
+  const wire = join(import.meta.dirname, "wire.ts");
+  const client = join(import.meta.dirname, "client.ts");
   const src = join(options.copy, "src");
+
   return {
     name: "easel",
     enforce: "pre",
-    config: () => ({ resolve: { dedupe: ["@tinkered/core", "@tinkered/react"] } }),
+    config: () => ({ resolve: { dedupe: ["@tinkered/core", "@tinkered/react", "zod"] } }),
     configureServer: (server) => {
       server.httpServer?.on("upgrade", (request, socket) => {
         if (request.url?.startsWith("/rpc")) socket.destroy();
       });
     },
     transformIndexHtml: (html) => scope.run(dropEarlyRpc, { input: html }),
-    resolveId: (id) => (id === graphModule ? `\0${graphModule}` : null),
+    resolveId: (id, importer) => {
+      if (id === graphModule || id === answersModule) return `\0${id}`;
+      if (id === transportModule && importer?.startsWith(options.copy)) return client;
+      return null;
+    },
     load: async (id) => {
+      if (id === `\0${answersModule}`) return "export default {};";
       if (id !== `\0${graphModule}`) return null;
       const graph = await readFile(join(options.app, "tinker.graph"), "utf8");
       const views = await scope.run(graphViews, { input: graph });
@@ -35,7 +48,9 @@ export function easel(options: EaselViteOptions): Plugin {
       const file = id.split("?")[0] ?? id;
 
       if (file === options.entry) {
-        const out = await scope.run(injectStage, { input: { source: code, stage } });
+        const out = await scope.run(injectStage, {
+          input: { source: code, stage, wire, answers: answersModule },
+        });
         if (out.kind === "noCapsules") {
           const text = `easel: no "capsules: [" in ${file}. Name the entry that makes the scope of the client.`;
           throw new Error(text);

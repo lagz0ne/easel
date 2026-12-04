@@ -625,6 +625,12 @@ embed.injectStage injected writes{}
 embed.injectStage noCapsules writes{}
 embed.insertAt value writes{}
 embed.stampViews value writes{}
+embed.wireCall missing writes{}
+embed.wireCall value writes{}
+embed.wireReply missing writes{}
+embed.wireReply value writes{}
+embed.wireReset value writes{}
+embed.wireWatch value writes{}
 firstLink.call decode writes{}
 firstLink.call encode writes{}
 firstLink.call failed writes{}

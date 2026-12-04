@@ -125,18 +125,33 @@ export const stampViews = operation({
 
 const capsulesList = "capsules: [";
 
+const tagsList = "tags: [";
+
 export const injectStage = operation({
   label: "embed.injectStage",
-  input: z.object({ source: z.string(), stage: z.string() }),
-  run: (_, { input: { source, stage } }) => {
+  input: z.object({ source: z.string(), stage: z.string(), wire: z.string(), answers: z.string() }),
+  depends: { insertAt },
+  run: ({ insertAt }, { input: { source, stage, wire, answers } }) => {
     const at = source.indexOf(capsulesList);
     if (at < 0) return { kind: "noCapsules" as const };
-    const head = `import { easelStage } from ${JSON.stringify(stage)};\n`;
-    const tail = source.slice(at + capsulesList.length);
-    return {
-      kind: "injected" as const,
-      source: `${head}${source.slice(0, at)}${capsulesList}easelStage(), ${tail}`,
-    };
+
+    const head = [
+      `import { easelStage } from ${JSON.stringify(stage)};`,
+      `import { wireAnswers } from ${JSON.stringify(wire)};`,
+      `import easelAnswers from ${JSON.stringify(answers)};`,
+      "",
+    ].join("\n");
+    const tags = source.indexOf(tagsList);
+    const tagAt: [number, string] =
+      tags < 0
+        ? [at, `${tagsList}wireAnswers(easelAnswers)], `]
+        : [tags + tagsList.length, "wireAnswers(easelAnswers), "];
+    const inserts: Array<[number, string]> = [
+      [0, head],
+      tagAt,
+      [at + capsulesList.length, "easelStage(), "],
+    ];
+    return { kind: "injected" as const, source: insertAt.run({ input: { source, inserts } }) };
   },
 });
 

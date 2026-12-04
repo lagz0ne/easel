@@ -104,20 +104,33 @@ test("the view stamp names the declaration of each element with an id, as the vi
   });
 });
 
-test("the stage goes first in the capsules of the entry, and an entry with no capsules list is refused", async () => {
+test("the stage goes first in the capsules of the entry, the answers go in its tags, and an entry with no capsules list is refused", async () => {
   const scope = await scopeWith();
-  const entry = "const scope = createScope({ capsules: [app()] });\n";
+  const paths = {
+    stage: "/easel/stage.ts",
+    wire: "/easel/wire.ts",
+    answers: "virtual:easel/answers",
+  };
+  const head = [
+    'import { easelStage } from "/easel/stage.ts";',
+    'import { wireAnswers } from "/easel/wire.ts";',
+    'import easelAnswers from "virtual:easel/answers";',
+    "",
+  ].join("\n");
 
-  expect(
-    await scope.run(injectStage, { input: { source: entry, stage: "/easel/stage.ts" } }),
-  ).toEqual({
+  const bare = "const scope = createScope({ capsules: [app()] });\n";
+  expect(await scope.run(injectStage, { input: { source: bare, ...paths } })).toEqual({
     kind: "injected",
-    source:
-      'import { easelStage } from "/easel/stage.ts";\nconst scope = createScope({ capsules: [easelStage(), app()] });\n',
+    source: `${head}const scope = createScope({ tags: [wireAnswers(easelAnswers)], capsules: [easelStage(), app()] });\n`,
   });
-  expect(
-    await scope.run(injectStage, { input: { source: "export {};\n", stage: "/s.ts" } }),
-  ).toEqual({
+
+  const tagged = "const scope = createScope({ tags: [lang(1)], capsules: [app()] });\n";
+  expect(await scope.run(injectStage, { input: { source: tagged, ...paths } })).toEqual({
+    kind: "injected",
+    source: `${head}const scope = createScope({ tags: [wireAnswers(easelAnswers), lang(1)], capsules: [easelStage(), app()] });\n`,
+  });
+
+  expect(await scope.run(injectStage, { input: { source: "export {};\n", ...paths } })).toEqual({
     kind: "noCapsules",
   });
 });
@@ -157,9 +170,10 @@ async function copyOfApp() {
   await Bun.write(
     join(copy, "cmds", "browser.tsx"),
     [
+      'import { ws } from "@tinkered/bun/client";',
       'import graph from "virtual:easel/graph";',
       'import { Card } from "../src/card";',
-      'Reflect.set(globalThis, "start", { capsules: [], graph, Card });',
+      'Reflect.set(globalThis, "start", { capsules: [ws.client({ url: "ws://app/rpc" })], graph, Card });',
       "",
     ].join("\n"),
   );
@@ -180,7 +194,11 @@ test("the Vite plugin builds the copy with the view stamp, the stage in the entr
     logLevel: "silent",
     configFile: false,
     plugins: [easel({ app, copy, entry: join(copy, "cmds", "browser.tsx") })],
-    build: { write: false, minify: false, rollupOptions: { external: [/^react/, /^@tinkered\//] } },
+    build: {
+      write: false,
+      minify: false,
+      rollupOptions: { external: [/^react/, /^@tinkered\/(core|react)/, /^zod/] },
+    },
   });
   if (Array.isArray(built) || !("output" in built)) throw new Error("one build output expected");
 
@@ -190,6 +208,8 @@ test("the Vite plugin builds the copy with the view stamp, the stage in the entr
   const all = files.join("\n");
   expect(all).toContain('"data-easel-view": "src/card.tsx#Card"');
   expect(all).toContain("easelStage()");
+  expect(all).toContain("wireAnswers(");
+  expect(all).toContain('label: "easel.wire"');
   expect(all).toContain('"src/card.tsx#Card"');
   expect(all).not.toContain("earlyRpc");
 }, 60_000);

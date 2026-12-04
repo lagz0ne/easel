@@ -386,9 +386,13 @@ embed.declarationName exits{value} faults{} reads{} writes{} calls{} uses{} tree
 embed.declarationOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| ?:} own{2} depth{1} reach{0} weight{2}
 embed.dropEarlyRpc exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.graphViews exits{value} faults{} reads{} writes{} calls{} uses{} tree{for(if ?? ?? .map(.filter) ?? ??)} own{3} depth{3} reach{0} weight{3}
-embed.injectStage exits{injected,noCapsules} faults{} reads{} writes{} calls{} uses{} tree{if} own{1} depth{1} reach{0} weight{1}
+embed.injectStage exits{injected,noCapsules} faults{} reads{} writes{} calls{embed.insertAt} uses{} tree{if ?: embed.insertAt} own{2} depth{1} reach{1} weight{2}
 embed.insertAt exits{value} faults{} reads{} writes{} calls{} uses{} tree{.sort .reduce} own{0} depth{1} reach{0} weight{0}
 embed.stampViews exits{value} faults{} reads{} writes{} calls{embed.declarationName,embed.declarationOf,embed.insertAt} uses{embed.jsx} tree{.flatMap(embed.declarationOf ?:(embed.declarationName) ?:) .flatMap(.find(&&) || if) embed.insertAt} own{8} depth{3} reach{3} weight{23}
+embed.wireCall exits{missing,value} faults{} reads{} writes{} calls{embed.wireReply} uses{} tree{embed.wireReply} own{0} depth{1} reach{1} weight{1}
+embed.wireReply exits{missing,value} faults{} reads{} writes{} calls{} uses{} tree{if} own{1} depth{1} reach{0} weight{1}
+embed.wireReset exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
+embed.wireWatch exits{value} faults{} reads{} writes{} calls{embed.wireReply} uses{} tree{embed.wireReply || if Promise(.addEventListener)} own{2} depth{2} reach{1} weight{3}
 firstLink.call exits{decode,encode,failed,invalid,link,missing,refused,value} faults{?} reads{} writes{} calls{slot:firstLink.innerCall} uses{firstLink.givenLeft} tree{?:(slot:firstLink.innerCall)} own{1} depth{1} reach{1} weight{2}
 firstLink.watch exits{value} faults{?} reads{} writes{} calls{slot:firstLink.innerWatch} uses{firstLink.givenLeft} tree{if(slot:firstLink.innerWatch) .catch .then fn(.then) slot:firstLink.innerWatch} own{1} depth{2} reach{1} weight{1}
 firstPage.answer exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
@@ -1642,6 +1646,7 @@ capsule designProof exports{designProofRun=designProof.run} governs{} config{hom
 capsule dispatchServer exports{dispatchState=queue.dispatchState} governs{} config{agreement,base,fetch,githubTimeout,maxAttempts,natsTimeout,retryAfter,roundMs,silentAfterMs} hooks{start}
 capsule drawAheadServer exports{} governs{} config{} hooks{start}
 capsule easel.stage exports{stageRuns=embed.stageRuns} governs{*} config{} hooks{run}
+capsule easel.wire exports{call=embed.wireCall,reset=embed.wireReset,watch=embed.wireWatch} governs{} config{codec,connect,headers,meta,renew,socket,url} hooks{}
 capsule firstLink exports{call=firstLink.call,watch=firstLink.watch} governs{} config{call,replies,watch} hooks{}
 capsule firstPage.server exports{answer=firstPage.answer} governs{} config{html,services} hooks{run,start}
 capsule frame.controlValues exports{} governs{} config{cells,changes} hooks{start}
@@ -1741,5 +1746,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{248} lines{58971}
+outside tests files{249} lines{59046}
 outside vendor files{26} lines{3747}

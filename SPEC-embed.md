@@ -75,11 +75,15 @@ After this delta:
 7. `design/vite.config.ts` uses the app's own Vite plugins, then the easel plugin. The plugin installs
    the capsule as the first capsule of the client entry, drops the early `/rpc` socket of
    `index.html`, and closes each `/rpc` upgrade. A socket that waits blocks the HMR socket of Vite.
-8. The capsule has `governance: true`. Its `run` hook answers each contract member by identity
-   (`event.is(member)`) from the case of the frame. It records each run. A member with no answer gets
-   the fault `easel/no-answer`, with the member address.
-9. Watches (`remoteData`) get answers too. The POC answered only runs, and `bugNews` gave the fault
-   `link` every 5 s.
+8. The answers come through the wire of Tinker, not through a hook. The plugin gives each import of
+   `@tinkered/bun/client` in the copy the easel wire: a `ws.client` capsule with the same exports
+   (`call`, `watch`). The wire answers each address from the case of the frame. The rpc capsules of
+   the app stay as they are, so their check of each value against the contract runs too. An address
+   with no answer gets the reply `{ ok: false, kind: "missing", payload: { easel: "no-answer",
+address } }`. Prior art: MSW and Apollo `MockedProvider` answer at the network link, not in the
+   code of the app. (Changed on 2026-12-04 by the lead: the POC run hook did not see watches.)
+9. Watches (`remoteData`) get their answers from the same wire: `watch` pushes the answer one time
+   and holds until the signal stops. The governance capsule `easel.stage` only records each run.
 
 ### Answers in layers
 
