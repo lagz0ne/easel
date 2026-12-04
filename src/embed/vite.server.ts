@@ -8,7 +8,14 @@ import { canvasModule, canvasPage, canvasPath, canvasScript } from "./canvas.ser
 import { layersModule } from "./layers";
 import { saveSnapshot } from "./snapshot.server";
 import { snapshotEvent } from "./stage";
-import { designLayers, dropEarlyRpc, graphViews, injectStage, stampViews } from "./walk.server";
+import {
+  designChange,
+  designLayers,
+  dropEarlyRpc,
+  graphViews,
+  injectStage,
+  stampViews,
+} from "./walk.server";
 
 export type EaselViteOptions = { app: string; copy: string; entry: string };
 
@@ -36,6 +43,27 @@ export function easel(options: EaselViteOptions): Plugin {
       resolve: { dedupe: ["@tinkered/core", "@tinkered/react", "zod", "react", "react-dom"] },
     }),
     configureServer: (server) => {
+      const design = dirname(options.copy);
+
+      const layersChanged = (path: string) => {
+        if (scope.run(designChange, { input: { design, path } }).kind === "other") return;
+
+        for (const id of [`\0${answersModule}`, canvasId]) {
+          const loaded = server.moduleGraph.getModuleById(id);
+          if (loaded) server.moduleGraph.invalidateModule(loaded);
+        }
+
+        server.ws.send({ type: "full-reload" });
+      };
+
+      server.watcher.add([
+        join(design, "fixtures"),
+        join(design, "cases"),
+        join(design, "annotations.json"),
+      ]);
+      server.watcher.on("add", layersChanged);
+      server.watcher.on("unlink", layersChanged);
+
       server.httpServer?.on("upgrade", (request, socket) => {
         if (request.url?.startsWith("/rpc")) socket.destroy();
       });

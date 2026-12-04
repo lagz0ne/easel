@@ -9,6 +9,9 @@ import { afterEach, expect, test } from "vite-plus/test";
 
 import { canvasModule, canvasPage } from "@/embed/canvas.server";
 import { easel } from "@/embed/vite.server";
+import { designChange } from "@/embed/walk.server";
+
+import { until } from "./support/wait";
 
 const closers: Array<() => unknown> = [];
 
@@ -86,3 +89,53 @@ test("the Vite server of the app gives the canvas page at /easel and the canvas 
   const other = await fetch(new URL("/easel-not", origin));
   expect(other.headers.get("content-type")).not.toBe("text/html; charset=utf-8");
 }, 60_000);
+
+test("a case file added to design/cases shows on the canvas with no restart of the Vite server", async () => {
+  const app = mkdtempSync(join(tmpdir(), "easel-canvas-"));
+  closers.push(() => rmSync(app, { recursive: true, force: true }));
+  const copy = join(app, "design", "copy");
+  await Bun.write(join(copy, "cmds", "index.html"), "<!doctype html><div id=app></div>\n");
+  const caseText = 'export default { route: "/", answers: {} };\n';
+  await Bun.write(join(app, "design", "cases", "home.ts"), caseText);
+  const server = await createServer({
+    root: join(copy, "cmds"),
+    logLevel: "silent",
+    configFile: false,
+    server: { port: 0, host: "127.0.0.1", ws: false },
+    plugins: [easel({ app, copy, entry: join(copy, "cmds", "browser.tsx") })],
+  });
+  closers.push(() => server.close());
+  await server.listen();
+
+  const shown = await server.moduleGraph.ensureEntryFromUrl("/@easel/canvas");
+  shown.transformResult = { code: "the canvas before the new case", map: null };
+
+  await Bun.write(join(app, "design", "cases", "later.ts"), caseText);
+
+  await until(
+    "the canvas module to go stale",
+    () => shown.transformResult === null,
+    () => shown.transformResult,
+  );
+
+  expect(shown.transformResult).toBeNull();
+}, 60_000);
+
+test("only a file of design/fixtures, design/cases or design/annotations.json changes the layers", async () => {
+  const scope = await scopeOf();
+  const design = "/app/design";
+
+  expect(scope.run(designChange, { input: { design, path: "/app/design/fixtures/a.ts" } })).toEqual(
+    {
+      kind: "layers",
+    },
+  );
+  expect(
+    scope.run(designChange, { input: { design, path: "/app/design/annotations.json" } }),
+  ).toEqual({ kind: "layers" });
+  expect(
+    scope.run(designChange, { input: { design, path: "/app/design/copy/src/a.tsx" } }),
+  ).toEqual({
+    kind: "other",
+  });
+});

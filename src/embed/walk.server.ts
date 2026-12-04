@@ -303,3 +303,17 @@ export const designLayers = operation({
     return { fixtures, cases: Object.fromEntries(named), annotations };
   },
 });
+
+export const designChange = operation({
+  label: "embed.designChange",
+  input: z.object({ design: z.string(), path: z.string() }),
+  run: (_, { input: { design, path } }) => {
+    const parts = [join(design, "fixtures"), join(design, "cases")];
+    const layer = parts.some((part) => path.startsWith(`${part}/`));
+    if (layer || path === join(design, "annotations.json")) {
+      return { kind: "layers" as const };
+    }
+
+    return { kind: "other" as const };
+  },
+});

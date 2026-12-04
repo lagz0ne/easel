@@ -676,6 +676,8 @@ embed.contractBase noSchema writes{}
 embed.contractBase unmade writes{}
 embed.declarationName value writes{}
 embed.declarationOf value writes{}
+embed.designChange layers writes{}
+embed.designChange other writes{}
 embed.designLayers value writes{}
 embed.dropEarlyRpc value writes{}
 embed.elementOpenings value writes{}

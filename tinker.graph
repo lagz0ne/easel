@@ -430,6 +430,7 @@ embed.canvasPage exits{value} faults{} reads{} writes{} calls{} uses{} tree{} ow
 embed.contractBase exits{made,noSchema,unmade} faults{} reads{} writes{} calls{embed.baseValue,embed.schemaOf} uses{} tree{embed.schemaOf if embed.baseValue || if ?? .map(??) if} own{4} depth{4} reach{12} weight{121}
 embed.declarationName exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??) if ?:} own{3} depth{1} reach{0} weight{3}
 embed.declarationOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| ?:} own{2} depth{1} reach{0} weight{2}
+embed.designChange exits{layers,other} faults{} reads{} writes{} calls{} uses{} tree{.some || if} own{2} depth{1} reach{0} weight{2}
 embed.designLayers exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(.then(.filter .map) .then) .map .then .then} own{0} depth{3} reach{0} weight{0}
 embed.dropEarlyRpc exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.elementOpenings exits{value} faults{} reads{} writes{} calls{embed.jsxRoot,embed.packageImports} uses{embed.jsx} tree{embed.packageImports .filter(embed.jsxRoot && ||)} own{2} depth{2} reach{2} weight{13}
@@ -1827,5 +1828,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{264} lines{60664}
+outside tests files{264} lines{60718}
 outside vendor files{26} lines{3747}

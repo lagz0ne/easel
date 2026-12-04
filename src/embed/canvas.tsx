@@ -60,8 +60,8 @@ export function EaselCanvas({
       <h1>easel: {cases.length} cases</h1>
       {annotations.length > 0 ? (
         <ol className="easel-notes" aria-label="annotations">
-          {annotations.map((note) => (
-            <li key={note.id}>
+          {annotations.map((note, place) => (
+            <li key={`${String(place)} ${note.id}`}>
               <code>{note.id}</code> {note.view}: {note.text}
             </li>
           ))}

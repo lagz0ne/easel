@@ -48,6 +48,18 @@ test("the stage of a frame draws an outline on each element that an annotation n
   expect(getComputedStyle(other).outlineStyle).toBe("none");
 });
 
+test("an outline shows also on an element whose own style removes the outline", async () => {
+  const rule = document.head.appendChild(document.createElement("style"));
+  rule.textContent = ".plain { outline: none; }";
+  onTestFinished(() => rule.remove());
+  const named = element("0a1b2c3e");
+  named.className = "plain";
+
+  await stageWith(["0a1b2c3e"]);
+
+  expect(outlineColor(named).width).toBe("2px");
+});
+
 test("a mark takes only easel ids, so a list with none of them draws nothing", async () => {
   const scope = await stageWith([]);
 

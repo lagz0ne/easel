@@ -105,7 +105,7 @@ export const markStyle = operation({
     const style = document.createElement("style");
     style.dataset.easelMarks = "";
     const targets = ids.map((id) => `[data-easel-id="${id}"]`).join(", ");
-    style.textContent = `${targets} { outline: 2px solid ${markColor}; outline-offset: 2px; }`;
+    style.textContent = `${targets} { outline: 2px solid ${markColor} !important; outline-offset: 2px !important; }`;
     head.append(style);
     return { kind: "marked" as const, count: ids.length };
   },
