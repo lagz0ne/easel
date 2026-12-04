@@ -38,18 +38,20 @@ an easel Vite plugin, a governance capsule, answers made from the contracts in l
   the old finding keys (`<rule> <what>`), so a frame shows only new ones. On create projects-01: 69 keys,
   0 new, and 1 for a raw color (`~/work/tmp/2026-12-04-embed-t5/tokens-check.txt`).
 
+- T9 31cb29f, 3ffd53c, 4273715: each frame of a case saves its snapshot (a DOM copy, own CSS and dev assets
+  inline, easel ids, no `data-vite-dev-id`) and the boxes of its ids in `design/.easel/snapshots/`, over the HMR
+  channel of Vite (`easel:snapshot`; no `fetch` in the page). `easel push <canvas>` puts each changed one and keeps
+  `design/.easel/pushed.json`. `easel next` prints `the element: <id> in <view> (...)`. `scripts/embed-remote.sh`
+  proves it on a local `easel serve` (run 6: 37 of 37, 10.5 s, a request comes back by element id).
+
 ## In flight
 
 In the ledger: `mission ledger easel/embed --verify`.
 
 ## Next steps
 
-1. T9: `easel push <canvas>` (SPEC-embed 18 to 21). Each frame makes a snapdom snapshot (html-export)
-   with the boxes of its ids after its act; the plugin saves it in `design/.easel/snapshots/`. The CLI
-   puts each changed one and keeps `design/.easel/pushed.json` (frame id, version, hash). `easel next`
-   finds the box under the point of a request and prints the element id and the view. Test it on a
-   local `easel serve`; ask the person before a push to the live easel.
-2. Then the report: `scripts/embed-check.sh` output, each Success check with its evidence.
+1. The report to the person: `scripts/embed-check.sh` run 6 (`~/work/tmp/2026-12-04-embed-check-run6.log`), each
+   Success check with its evidence. Then "Done" when the graph leg is decided and its check passes.
 
 ## Waiting on the human
 
@@ -85,6 +87,10 @@ In the ledger: `mission ledger easel/embed --verify`.
 - `createScope()` with no capsules gives the handle at once; its `ready` resolves to nothing.
 - On vibea the budget of `cmds/index.html` can measure 237.0 KB (limit 237 KB); vibea2 and CI measure
   236.4 KB.
+
+- A request of a viewer waits for `easel agree <canvas> <n>` of an owner before `easel next` can claim it.
+- `work new <slug>` fails when the folder exists: the check scripts add the time to the slug.
+- A frame of the POC design that a strict case breaks shows the error page of create: the snapshot shows it too.
 
 ## Start here
 
