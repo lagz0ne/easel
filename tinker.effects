@@ -655,6 +655,7 @@ designProof.toolAnswer failed writes{}
 embed.addIds value writes{}
 embed.annotationFindings value writes{}
 embed.appKit value writes{}
+embed.assetData value writes{}
 embed.baseArray value writes{}
 embed.baseChance value writes{}
 embed.baseChoose value writes{}
@@ -681,6 +682,7 @@ embed.elementOpenings value writes{}
 embed.graphViews value writes{}
 embed.injectStage injected writes{}
 embed.injectStage noCapsules writes{}
+embed.inlineAssets value writes{}
 embed.insertAt value writes{}
 embed.jsxRoot value writes{}
 embed.layerAnswer answer writes{}
@@ -702,8 +704,12 @@ embed.lookFindings judged writes{}
 embed.lookFindings off writes{}
 embed.missBanner hidden writes{}
 embed.packageImports value writes{}
+embed.saveSnapshot bad writes{}
+embed.saveSnapshot same writes{}
+embed.saveSnapshot saved writes{}
 embed.schemaOf value writes{}
 embed.scopeLists value writes{}
+embed.snapshotBase value writes{}
 embed.stageList value writes{}
 embed.stampViews value writes{}
 embed.topDeclarations value writes{}

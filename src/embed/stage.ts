@@ -14,6 +14,35 @@ export const stageMarks = tag<readonly string[]>({ label: "embed.stageMarks", de
 
 export const markColor = "#f59e0b";
 
+export type SnapshotPost = {
+  case: string;
+  size: string;
+  html: string;
+  boxes: { id: string; x: number; y: number; w: number; h: number }[];
+};
+
+export const snapshotEvent = "easel:snapshot";
+
+export const snapshotPost = tag<(body: SnapshotPost) => Promise<boolean>>({
+  label: "embed.snapshotPost",
+  default: async (body) => {
+    const hot: unknown = import.meta.hot;
+    const send = typeof hot === "object" && hot !== null ? Reflect.get(hot, "send") : null;
+    if (typeof send !== "function") {
+      return false;
+    }
+
+    Reflect.apply(send, hot, [snapshotEvent, body]);
+    return true;
+  },
+});
+
+export const snapshotQuietMs = 800;
+
+const pageChanges = { subtree: true, childList: true, attributes: true, characterData: true };
+
+export const snapshotRounds = 500;
+
 const easelId = /^[0-9a-f]{8}$/;
 
 export const stageLog = resource({
@@ -24,6 +53,12 @@ export const stageLog = resource({
 const keptRuns = { role: "state", explain: "Each run that the easel stage saw, in order" } as const;
 
 const caseClicks = { role: "worker", explain: "Clicks the steps of the case after start" } as const;
+
+const frameSnapshots = {
+  role: "worker",
+  explain:
+    "Saves a snapshot of the frame and the boxes of its easel ids each time the page is quiet",
+} as const;
 
 const annotationMarks = {
   role: "worker",
@@ -74,6 +109,119 @@ export const markStyle = operation({
   },
 });
 
+export const pageHtml = operation({
+  label: "embed.pageHtml",
+  run: () => {
+    const root = document.documentElement.cloneNode(true);
+    if (!(root instanceof HTMLElement)) {
+      return "";
+    }
+
+    const dropped =
+      "script, link[rel=modulepreload], link[rel=preload], style[data-easel-marks], aside[data-easel-unnamed]";
+    for (const node of root.querySelectorAll(dropped)) {
+      node.remove();
+    }
+    const sheets = [...document.styleSheets].filter(
+      (sheet) => sheet.href !== null && new URL(sheet.href).origin === location.origin,
+    );
+    for (const link of root.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) {
+      const sheet = sheets.find((one) => one.href === link.href);
+      if (sheet !== undefined) {
+        const style = document.createElement("style");
+        style.textContent = [...sheet.cssRules].map((rule) => rule.cssText).join("\n");
+        link.replaceWith(style);
+      }
+    }
+
+    return `<!doctype html>\n${root.outerHTML}`;
+  },
+});
+
+export const pageBoxes = operation({
+  label: "embed.pageBoxes",
+  run: () =>
+    [...document.querySelectorAll<HTMLElement>("[data-easel-id]")].flatMap((element) => {
+      const box = element.getBoundingClientRect();
+      const id = element.dataset.easelId ?? "";
+      if (!easelId.test(id) || box.width === 0 || box.height === 0) {
+        return [];
+      }
+
+      const x = Math.round(box.left + scrollX);
+      const y = Math.round(box.top + scrollY);
+      return [{ id, x, y, w: Math.round(box.width), h: Math.round(box.height) }];
+    }),
+});
+
+export const snapshotSend = operation({
+  label: "embed.snapshotSend",
+  input: z.object({ case: z.string() }),
+  depends: { pageHtml, pageBoxes, snapshotPost },
+  run: async ({ pageHtml, pageBoxes, snapshotPost }, { input }) => {
+    if (input.case === "" || globalThis.document === undefined) {
+      return { kind: "skipped" as const };
+    }
+
+    const size = `${innerWidth}x${innerHeight}`;
+    const boxes = pageBoxes.run();
+    const body = { case: input.case, size, html: pageHtml.run(), boxes };
+    const saved = await snapshotPost(body);
+    return saved ? { kind: "sent" as const, boxes: boxes.length } : { kind: "refused" as const };
+  },
+});
+
+export const pageQuiet = operation({
+  label: "embed.pageQuiet",
+  input: z.object({ quietMs: z.number(), change: z.boolean() }),
+  run: async (_, { input: { quietMs, change } }) => {
+    const quiet = Promise.withResolvers<void>();
+    const state = { timer: change ? undefined : setTimeout(quiet.resolve, quietMs) };
+    const observer = new MutationObserver(() => {
+      clearTimeout(state.timer);
+      state.timer = setTimeout(quiet.resolve, quietMs);
+    });
+
+    observer.observe(document.documentElement, pageChanges);
+    await quiet.promise;
+
+    observer.disconnect();
+    return { kind: "quiet" as const };
+  },
+});
+
+export const snapshotWatch = operation({
+  label: "embed.snapshotWatch",
+  input: z.object({ search: z.string(), quietMs: z.number(), rounds: z.number() }),
+  depends: { pageQuiet, snapshotSend },
+  run: async ({ pageQuiet, snapshotSend }, { input: { search, quietMs, rounds } }) => {
+    const one = { case: new URLSearchParams(search).get("easel-case") ?? "" };
+    if (one.case === "") {
+      return { kind: "off" as const, sent: 0 };
+    }
+
+    const seen = { changes: 0, sentAt: -1, sent: 0 };
+    const counter = new MutationObserver(() => {
+      seen.changes += 1;
+    });
+    counter.observe(document.documentElement, pageChanges);
+
+    for (let round = 0; round < rounds; round += 1) {
+      await pageQuiet.run({ input: { quietMs, change: seen.changes === seen.sentAt } });
+
+      const mark = seen.changes;
+      const ready = document.querySelector("[data-easel-id]") !== null;
+      const out = ready ? await snapshotSend.run({ input: one }) : { kind: "waiting" as const };
+
+      seen.sentAt = mark;
+      seen.sent += out.kind === "sent" ? 1 : 0;
+    }
+
+    counter.disconnect();
+    return { kind: "done" as const, sent: seen.sent };
+  },
+});
+
 export const stageAct = operation({
   label: "embed.stageAct",
   input: z.object({ steps: z.array(actStep), width: z.number(), waitMs: z.number() }),
@@ -91,7 +239,7 @@ export const stageAct = operation({
 export const easelStage = capsule({
   label: "easel.stage",
   config: { act: stageSteps.optional, marks: stageMarks.optional },
-  exports: { stageLog, stageList, stageAct, markStyle },
+  exports: { stageLog, stageList, stageAct, markStyle, snapshotSend, snapshotWatch },
   governance: true,
   hooks: {
     async start(event) {
@@ -100,6 +248,12 @@ export const easelStage = capsule({
       const ids = marks.present ? [...marks.value] : [];
       if (ids.length > 0) {
         await event.run(markStyle, { input: ids }, annotationMarks);
+      }
+
+      const search = String(globalThis.location?.search);
+      if (search.includes("easel-case=")) {
+        const watch = { search, quietMs: snapshotQuietMs, rounds: snapshotRounds };
+        void event.run(snapshotWatch, { input: watch }, frameSnapshots);
       }
 
       const act = event.config.act;

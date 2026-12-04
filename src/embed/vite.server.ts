@@ -6,6 +6,8 @@ import type { Plugin } from "vite-plus";
 
 import { canvasModule, canvasPage, canvasPath, canvasScript } from "./canvas.server";
 import { layersModule } from "./layers";
+import { saveSnapshot } from "./snapshot.server";
+import { snapshotEvent } from "./stage";
 import { designLayers, dropEarlyRpc, graphViews, injectStage, stampViews } from "./walk.server";
 
 export type EaselViteOptions = { app: string; copy: string; entry: string };
@@ -36,6 +38,14 @@ export function easel(options: EaselViteOptions): Plugin {
     configureServer: (server) => {
       server.httpServer?.on("upgrade", (request, socket) => {
         if (request.url?.startsWith("/rpc")) socket.destroy();
+      });
+      server.ws.on(snapshotEvent, async (body: unknown) => {
+        const origin =
+          server.resolvedUrls?.local[0] ?? `http://127.0.0.1:${server.config.server.port}/`;
+        const out = await scope.run(saveSnapshot, { input: { app: options.app, origin, body } });
+        if (out.kind === "bad") {
+          server.config.logger.warn(`easel: a snapshot was refused: ${out.why}`);
+        }
       });
       server.middlewares.use(async (request, response, next) => {
         const path = request.url?.split("?")[0];

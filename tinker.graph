@@ -412,6 +412,7 @@ embed.actClick exits{clicked,missing} faults{} reads{} writes{} calls{} uses{} t
 embed.addIds exits{value} faults{} reads{} writes{} calls{embed.elementOpenings,embed.insertAt} uses{embed.jsx} tree{embed.elementOpenings .filter .map embed.insertAt} own{0} depth{2} reach{4} weight{13}
 embed.annotationFindings exits{value} faults{} reads{} writes{} calls{} uses{} tree{.flatMap(.findIndex if if)} own{4} depth{2} reach{0} weight{4}
 embed.appKit exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(??) for(&& if) for} own{5} depth{2} reach{0} weight{5}
+embed.assetData exits{value} faults{} reads{} writes{} calls{} uses{} tree{if .catch || if ??} own{3} depth{1} reach{0} weight{3}
 embed.baseArray exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?: ?: ?: ?:(.from) .map} own{5} depth{2} reach{0} weight{5}
 embed.baseChance exits{value} faults{} reads{} writes{} calls{} uses{} tree{.reduce} own{0} depth{1} reach{0} weight{0}
 embed.baseChoose exits{value} faults{} reads{} writes{} calls{} uses{} tree{?? if(.filter ?: ??) if .map} own{4} depth{2} reach{0} weight{4}
@@ -434,6 +435,7 @@ embed.dropEarlyRpc exits{value} faults{} reads{} writes{} calls{} uses{} tree{} 
 embed.elementOpenings exits{value} faults{} reads{} writes{} calls{embed.jsxRoot,embed.packageImports} uses{embed.jsx} tree{embed.packageImports .filter(embed.jsxRoot && ||)} own{2} depth{2} reach{2} weight{13}
 embed.graphViews exits{value} faults{} reads{} writes{} calls{} uses{} tree{for(if ?? ?? .map(.filter) ?? ??)} own{3} depth{3} reach{0} weight{3}
 embed.injectStage exits{injected,noCapsules} faults{} reads{} writes{} calls{embed.insertAt,embed.scopeLists} uses{} tree{if embed.scopeLists embed.insertAt} own{1} depth{1} reach{2} weight{5}
+embed.inlineAssets exits{value} faults{} reads{} writes{} calls{embed.assetData} uses{} tree{.map(??) .filter(&&) for(embed.assetData) .replace(|| ?:)} own{5} depth{2} reach{1} weight{11}
 embed.insertAt exits{value} faults{} reads{} writes{} calls{} uses{} tree{.sort .reduce} own{0} depth{1} reach{0} weight{0}
 embed.jsxRoot exits{value} faults{} reads{} writes{} calls{} uses{} tree{while ?:} own{2} depth{1} reach{0} weight{2}
 embed.layerAnswer exits{answer,bad,fault} faults{} reads{} writes{} calls{embed.layerChain,embed.layerCheck,embed.layerStart} uses{} tree{&& if embed.layerChain if embed.layerStart if .reduce(&& ?:) embed.layerCheck} own{7} depth{4} reach{16} weight{142}
@@ -449,8 +451,15 @@ embed.lookFindings exits{judged,off} faults{} reads{} writes{} calls{embed.appKi
 embed.markStyle exits{marked,unmarked} faults{} reads{} writes{} calls{} uses{} tree{.filter || if .map} own{2} depth{1} reach{0} weight{2}
 embed.missBanner exits{hidden,shown} faults{} reads{} writes{} calls{} uses{} tree{|| if ??} own{2} depth{1} reach{0} weight{2}
 embed.packageImports exits{value} faults{} reads{} writes{} calls{} uses{} tree{.flatMap(|| if || if .map)} own{6} depth{2} reach{0} weight{6}
+embed.pageBoxes exits{value} faults{} reads{} writes{} calls{} uses{} tree{.flatMap(?? || if)} own{3} depth{2} reach{0} weight{3}
+embed.pageHtml exits{value} faults{} reads{} writes{} calls{} uses{} tree{if for .filter(&&) for(.find if(.map))} own{6} depth{3} reach{0} weight{6}
+embed.pageQuiet exits{quiet} faults{} reads{} writes{} calls{} uses{} tree{?: MutationObserver} own{1} depth{1} reach{0} weight{1}
+embed.saveSnapshot exits{bad,same,saved} faults{} reads{} writes{} calls{embed.inlineAssets,embed.snapshotBase} uses{} tree{if(??) embed.snapshotBase embed.inlineAssets .replace .catch if} own{2} depth{2} reach{3} weight{14}
 embed.schemaOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??)} own{1} depth{1} reach{0} weight{1}
 embed.scopeLists exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?: if if} own{4} depth{1} reach{0} weight{4}
+embed.snapshotBase exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .catch ?:} own{1} depth{1} reach{0} weight{1}
+embed.snapshotSend exits{refused,sent,skipped} faults{} reads{} writes{} calls{embed.pageBoxes,embed.pageHtml} uses{} tree{|| if embed.pageBoxes embed.pageHtml ?:} own{3} depth{3} reach{2} weight{12}
+embed.snapshotWatch exits{done,off} faults{} reads{} writes{} calls{embed.pageQuiet,embed.snapshotSend} uses{} tree{?? if MutationObserver for(embed.pageQuiet ?:(embed.snapshotSend) ?:)} own{6} depth{5} reach{4} weight{41}
 embed.stageAct exits{value} faults{} reads{} writes{} calls{embed.actClick} uses{} tree{?: .filter(??) for(embed.actClick)} own{2} depth{3} reach{1} weight{9}
 embed.stageList exits{value} faults{} reads{} writes{} calls{} uses{embed.stageLog} tree{} own{0} depth{0} reach{0} weight{0}
 embed.stampViews exits{value} faults{} reads{} writes{} calls{embed.insertAt,embed.viewOpenings} uses{} tree{embed.viewOpenings .map embed.insertAt} own{0} depth{3} reach{8} weight{36}
@@ -1715,7 +1724,7 @@ capsule copy exports{format=copy.format,say=copy.say,texts=copy.texts} governs{}
 capsule designProof exports{designProofRun=designProof.run} governs{} config{home,output} hooks{}
 capsule dispatchServer exports{dispatchState=queue.dispatchState} governs{} config{agreement,base,fetch,githubTimeout,maxAttempts,natsTimeout,retryAfter,roundMs,silentAfterMs} hooks{start}
 capsule drawAheadServer exports{} governs{} config{} hooks{start}
-capsule easel.stage exports{markStyle=embed.markStyle,stageAct=embed.stageAct,stageList=embed.stageList,stageLog=embed.stageLog} governs{*} config{act,marks} hooks{run,start}
+capsule easel.stage exports{markStyle=embed.markStyle,snapshotSend=embed.snapshotSend,snapshotWatch=embed.snapshotWatch,stageAct=embed.stageAct,stageList=embed.stageList,stageLog=embed.stageLog} governs{*} config{act,marks} hooks{run,start}
 capsule easel.wire exports{call=embed.wireCall,reset=embed.wireReset,watch=embed.wireWatch} governs{} config{codec,connect,headers,meta,renew,socket,url} hooks{}
 capsule firstLink exports{call=firstLink.call,watch=firstLink.watch} governs{} config{call,replies,watch} hooks{}
 capsule firstPage.server exports{answer=firstPage.answer} governs{} config{html,services} hooks{run,start}
@@ -1783,7 +1792,7 @@ hook accessServer#start reads{} writes{} runs{access.checkFile,access.checkMode,
 hook dispatchServer#start reads{} writes{} runs{queue.makeDispatchTables,queue.makeStartTables} wraps{} uses{queue.dispatcher}
 hook drawAheadServer#start reads{} writes{} runs{} wraps{} uses{pictures.drawAhead.loop}
 hook easel.stage#run reads{} writes{} runs{} wraps{} uses{embed.stageLog}
-hook easel.stage#start reads{} writes{} runs{embed.markStyle,embed.stageAct} wraps{} uses{}
+hook easel.stage#start reads{} writes{} runs{embed.markStyle,embed.snapshotWatch,embed.stageAct} wraps{} uses{}
 hook firstPage.server#run reads{firstPage.serverSide.get} writes{} runs{} wraps{firstPage.answer} uses{}
 hook firstPage.server#start reads{} writes{firstPage.serverSide.set} runs{} wraps{} uses{?}
 hook frame.controlValues#start reads{?} writes{?} runs{} wraps{} uses{}
@@ -1818,5 +1827,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{262} lines{60437}
+outside tests files{264} lines{60651}
 outside vendor files{26} lines{3747}
