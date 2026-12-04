@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { addEaselIds } from "@/embed/walk.server";
 
+import { designAnnotations } from "./design-annotations";
 import { fixtureCheck, fixtureCommand, fixtureList, fixtureNew } from "./design-fixtures";
 import { designLook, lookCommand } from "./design-look";
 import { exits } from "./exit";
@@ -26,6 +27,7 @@ export const designCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("ids") }),
   z.object({ kind: z.literal("fixture"), act: fixtureCommand }),
   z.object({ kind: z.literal("look"), act: lookCommand }),
+  z.object({ kind: z.literal("annotations") }),
 ]);
 
 export type DesignCommand = z.infer<typeof designCommand>;
@@ -324,7 +326,15 @@ export const designFixture = operation({
 export const designRun = operation({
   label: "cli.design",
   input: designCommand,
-  depends: { designCopy, designPatch, designIds, designFixture, designHome, designLook },
+  depends: {
+    designCopy,
+    designPatch,
+    designIds,
+    designFixture,
+    designHome,
+    designLook,
+    designAnnotations,
+  },
   run: (deps, { input }) => {
     switch (input.kind) {
       case "copy":
@@ -337,6 +347,8 @@ export const designRun = operation({
         return deps.designFixture.run({ input: input.act });
       case "look":
         return deps.designLook.run({ input: { home: resolve(deps.designHome), ...input.act } });
+      case "annotations":
+        return deps.designAnnotations.run({ input: resolve(deps.designHome) });
     }
   },
 });

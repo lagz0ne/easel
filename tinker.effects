@@ -211,6 +211,7 @@ cli.channelSetCall value writes{}
 cli.channelSetText value writes{}
 cli.channelUsage value writes{}
 cli.claimedText value writes{}
+cli.copyIdViews value writes{}
 cli.deadline value writes{}
 cli.deliveries value writes{}
 cli.deliveriesText value writes{}
@@ -218,6 +219,7 @@ cli.deny value writes{access.logins}
 cli.deny value writes{}
 cli.design value writes{}
 cli.designAbsentPaths value writes{}
+cli.designAnnotations value writes{}
 cli.designCopy value writes{}
 cli.designDiffInTree value writes{}
 cli.designFixture value writes{}
@@ -630,6 +632,7 @@ designProof.servedBuild served writes{}
 designProof.toolAnswer answered writes{}
 designProof.toolAnswer failed writes{}
 embed.addIds value writes{}
+embed.annotationFindings value writes{}
 embed.appKit value writes{}
 embed.baseArray value writes{}
 embed.baseChance value writes{}
@@ -676,6 +679,8 @@ embed.schemaOf value writes{}
 embed.scopeLists value writes{}
 embed.stageList value writes{}
 embed.stampViews value writes{}
+embed.topDeclarations value writes{}
+embed.viewOpenings value writes{}
 embed.wireCall decode writes{}
 embed.wireCall encode writes{}
 embed.wireCall failed writes{}

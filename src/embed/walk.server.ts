@@ -102,27 +102,48 @@ export const addEaselIds = operation({
   },
 });
 
-export const stampViews = operation({
-  label: "embed.stampViews",
-  input: sourceFile.extend({ file: z.string() }),
-  depends: { embedJsx, insertAt, declarationOf, declarationName },
-  run: (
-    { embedJsx, insertAt, declarationOf, declarationName },
-    { input: { path, source, file } },
-  ) => {
-    const program = embedJsx.parse(path, source);
-    const tops = program.body.flatMap((statement): TopDeclaration[] => {
+export const topDeclarations = operation({
+  label: "embed.topDeclarations",
+  input: z.custom<Program>(),
+  depends: { declarationOf, declarationName },
+  run: ({ declarationOf, declarationName }, { input: program }) =>
+    program.body.flatMap((statement): TopDeclaration[] => {
       const { inner } = declarationOf.run({ input: statement });
       const name = inner === null ? null : declarationName.run({ input: inner });
       return name === null ? [] : [{ start: statement.start, end: statement.end, name }];
-    });
+    }),
+});
 
-    const inserts = embedJsx.hostOpenings(program).flatMap((opening): Array<[number, string]> => {
+const viewSource = sourceFile.extend({ file: z.string() });
+
+export const viewOpenings = operation({
+  label: "embed.viewOpenings",
+  input: viewSource,
+  depends: { embedJsx, topDeclarations },
+  run: ({ embedJsx, topDeclarations }, { input: { path, source, file } }) => {
+    const program = embedJsx.parse(path, source);
+    const tops = topDeclarations.run({ input: program });
+    return embedJsx.hostOpenings(program).flatMap((opening) => {
       const top = tops.find((one) => one.start <= opening.start && opening.start < one.end);
-      if (opening.id === null || top === undefined) return [];
-      return [[opening.nameEnd, ` data-easel-view="${file}#${top.name}"`]];
+      if (opening.id === null || top === undefined) {
+        return [];
+      }
+
+      return [{ nameEnd: opening.nameEnd, id: opening.id, view: `${file}#${top.name}` }];
     });
-    return { source: insertAt.run({ input: { source, inserts } }), stamped: inserts.length };
+  },
+});
+
+export const stampViews = operation({
+  label: "embed.stampViews",
+  input: viewSource,
+  depends: { insertAt, viewOpenings },
+  run: ({ insertAt, viewOpenings }, { input }) => {
+    const inserts = viewOpenings
+      .run({ input })
+      .map((opening): [number, string] => [opening.nameEnd, ` data-easel-view="${opening.view}"`]);
+    const source = insertAt.run({ input: { source: input.source, inserts } });
+    return { source, stamped: inserts.length };
   },
 });
 
