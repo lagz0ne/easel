@@ -396,15 +396,22 @@ embed.baseValue exits{value} faults{} reads{} writes{} calls{embed.baseChance,em
 embed.contractBase exits{made,noSchema,unmade} faults{} reads{} writes{} calls{embed.baseValue} uses{} tree{if embed.baseValue || if ?? .map(??) if} own{4} depth{4} reach{11} weight{120}
 embed.declarationName exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??) if ?:} own{3} depth{1} reach{0} weight{3}
 embed.declarationOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| ?:} own{2} depth{1} reach{0} weight{2}
+embed.designLayers exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(.then(.filter .map) .then) .map} own{0} depth{3} reach{0} weight{0}
 embed.dropEarlyRpc exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.graphViews exits{value} faults{} reads{} writes{} calls{} uses{} tree{for(if ?? ?? .map(.filter) ?? ??)} own{3} depth{3} reach{0} weight{3}
 embed.injectStage exits{injected,noCapsules} faults{} reads{} writes{} calls{embed.insertAt} uses{} tree{if ?: embed.insertAt} own{2} depth{1} reach{1} weight{2}
 embed.insertAt exits{value} faults{} reads{} writes{} calls{} uses{} tree{.sort .reduce} own{0} depth{1} reach{0} weight{0}
+embed.layerAnswer exits{answer,bad} faults{} reads{} writes{} calls{embed.layerChain,embed.layerCheck,embed.layerStart} uses{} tree{embed.layerChain if embed.layerStart if .reduce(??) embed.layerCheck} own{2} depth{4} reach{15} weight{134}
+embed.layerChain exits{chain,loop,unknown} faults{} reads{} writes{} calls{} uses{} tree{for(if if ??)} own{5} depth{2} reach{0} weight{5}
+embed.layerCheck exits{answer,bad} faults{} reads{} writes{} calls{} uses{} tree{?:(??) .map(??) || if} own{3} depth{1} reach{0} weight{3}
+embed.layerFind exits{value} faults{} reads{} writes{} calls{} uses{} tree{for(|| if if ??)} own{6} depth{2} reach{0} weight{6}
+embed.layerStart exits{bad,start} faults{} reads{} writes{} calls{embed.contractBase} uses{} tree{embed.contractBase if && if ?:} own{4} depth{4} reach{12} weight{124}
+embed.layersModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map .map .map ?? .map} own{0} depth{1} reach{0} weight{0}
 embed.stampViews exits{value} faults{} reads{} writes{} calls{embed.declarationName,embed.declarationOf,embed.insertAt} uses{embed.jsx} tree{.flatMap(embed.declarationOf ?:(embed.declarationName) ?:) .flatMap(.find(&&) || if) embed.insertAt} own{8} depth{3} reach{3} weight{23}
-embed.wireCall exits{missing,value} faults{} reads{} writes{} calls{embed.wireReply} uses{} tree{embed.wireReply} own{0} depth{1} reach{1} weight{1}
-embed.wireReply exits{missing,value} faults{} reads{} writes{} calls{} uses{} tree{if} own{1} depth{1} reach{0} weight{1}
+embed.wireCall exits{missing,value} faults{} reads{} writes{} calls{embed.wireReply} uses{} tree{embed.wireReply} own{0} depth{5} reach{18} weight{209}
+embed.wireReply exits{missing,value} faults{} reads{} writes{} calls{embed.layerAnswer,embed.layerFind} uses{} tree{if embed.layerFind ?? ?:(embed.layerAnswer) if ?:} own{4} depth{5} reach{17} weight{209}
 embed.wireReset exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
-embed.wireWatch exits{value} faults{} reads{} writes{} calls{embed.wireReply} uses{} tree{embed.wireReply || if Promise(.addEventListener)} own{2} depth{2} reach{1} weight{3}
+embed.wireWatch exits{value} faults{} reads{} writes{} calls{embed.wireReply} uses{} tree{embed.wireReply || if Promise(.addEventListener)} own{2} depth{5} reach{18} weight{211}
 firstLink.call exits{decode,encode,failed,invalid,link,missing,refused,value} faults{?} reads{} writes{} calls{slot:firstLink.innerCall} uses{firstLink.givenLeft} tree{?:(slot:firstLink.innerCall)} own{1} depth{1} reach{1} weight{2}
 firstLink.watch exits{value} faults{?} reads{} writes{} calls{slot:firstLink.innerWatch} uses{firstLink.givenLeft} tree{if(slot:firstLink.innerWatch) .catch .then fn(.then) slot:firstLink.innerWatch} own{1} depth{2} reach{1} weight{1}
 firstPage.answer exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
@@ -1758,5 +1765,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{250} lines{59132}
+outside tests files{251} lines{59286}
 outside vendor files{26} lines{3747}

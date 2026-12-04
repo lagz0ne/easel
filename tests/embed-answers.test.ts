@@ -79,6 +79,7 @@ test("a value that the walk cannot make gives one line for each issue, and a sch
     kind: "unmade",
     address: "build.sha",
     issues: [expect.stringMatching(/^sha /)],
+    draft: expect.anything(),
   });
 
   const bare = { "~standard": { validate: (value: unknown) => ({ value }) } };
@@ -97,5 +98,6 @@ test("a value that the walk cannot make gives one line for each issue, and a sch
     kind: "unmade",
     address: "a.late",
     issues: ["the output schema checks values async"],
+    draft: expect.anything(),
   });
 });

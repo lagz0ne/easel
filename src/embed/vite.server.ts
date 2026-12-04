@@ -1,10 +1,11 @@
 import { readFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 
 import { createScope } from "@tinkered/core";
 import type { Plugin } from "vite-plus";
 
-import { dropEarlyRpc, graphViews, injectStage, stampViews } from "./walk.server";
+import { layersModule } from "./layers";
+import { designLayers, dropEarlyRpc, graphViews, injectStage, stampViews } from "./walk.server";
 
 export type EaselViteOptions = { app: string; copy: string; entry: string };
 
@@ -38,7 +39,11 @@ export function easel(options: EaselViteOptions): Plugin {
       return null;
     },
     load: async (id) => {
-      if (id === `\0${answersModule}`) return "export default {};";
+      if (id === `\0${answersModule}`) {
+        const files = await scope.run(designLayers, { input: dirname(options.copy) });
+        return scope.run(layersModule, { input: files });
+      }
+
       if (id !== `\0${graphModule}`) return null;
       const graph = await readFile(join(options.app, "tinker.graph"), "utf8");
       const views = await scope.run(graphViews, { input: graph });

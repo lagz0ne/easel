@@ -27,9 +27,12 @@ In the ledger: `mission ledger easel/embed --verify`.
 
 ## Next steps
 
-1. T3 answers from contracts in layers (SPEC-embed decisions 8 to 11). The stage capsule in
-   `src/embed/stage.ts` only records runs now. Read the 36 states of create-design in
-   `fake/*-states.ts` and send it the fixture format first.
+1. T4 `easel fixture new|list|check`. T3 is done: the wire (`src/embed/wire.ts`), the base
+   (`src/embed/base.ts`), the layers (`src/embed/layers.ts`). A fixture file is
+   `design/fixtures/<area>.ts` with `{ api, answers } satisfies Fixture<typeof api>`. A case file is
+   `design/cases/<screen>.ts` with `{ route, answers: { "<address>": "<variant>" } } satisfies Case`.
+   `easel fixture check` loads each fixture and case in Bun and prints the bad lines of each member
+   (`layerAnswer` gives them). create-design has the format (message of 06:04 UTC).
 2. Then T4 to T9 in the order of `tasks/embed.md`.
 
 ## Waiting on the human

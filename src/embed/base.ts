@@ -269,13 +269,14 @@ export const contractBase = operation({
         kind: "unmade" as const,
         address,
         issues: ["the output schema checks values async"],
+        draft: made,
       };
     }
 
     const issues = (checked.data.issues ?? []).map((issue) =>
       `${(issue.path ?? []).join(".")} ${issue.message}`.trim(),
     );
-    if (issues.length > 0) return { kind: "unmade" as const, address, issues };
+    if (issues.length > 0) return { kind: "unmade" as const, address, issues, draft: made };
 
     return { kind: "made" as const, address, value: checked.data.value };
   },

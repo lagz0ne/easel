@@ -1,3 +1,6 @@
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
+
 import { operation, resource } from "@tinkered/core";
 import {
   type Declaration,
@@ -137,15 +140,15 @@ export const injectStage = operation({
 
     const head = [
       `import { easelStage } from ${JSON.stringify(stage)};`,
-      `import { wireAnswers } from ${JSON.stringify(wire)};`,
-      `import easelAnswers from ${JSON.stringify(answers)};`,
+      `import { wireLayers } from ${JSON.stringify(wire)};`,
+      `import easelLayers from ${JSON.stringify(answers)};`,
       "",
     ].join("\n");
     const tags = source.indexOf(tagsList);
     const tagAt: [number, string] =
       tags < 0
-        ? [at, `${tagsList}wireAnswers(easelAnswers)], `]
-        : [tags + tagsList.length, "wireAnswers(easelAnswers), "];
+        ? [at, `${tagsList}wireLayers(easelLayers)], `]
+        : [tags + tagsList.length, "wireLayers(easelLayers), "];
     const inserts: Array<[number, string]> = [
       [0, head],
       tagAt,
@@ -175,5 +178,27 @@ export const graphViews = operation({
       views[found[1]] = { reads: reads ?? [], runs: runs ?? [] };
     }
     return views;
+  },
+});
+
+export const designLayers = operation({
+  label: "embed.designLayers",
+  input: z.string(),
+  run: async (_, { input: design }) => {
+    const [fixtures = [], cases = []] = await Promise.all(
+      ["fixtures", "cases"].map((part) =>
+        readdir(join(design, part)).then(
+          (names) =>
+            names
+              .filter((name) => name.endsWith(".ts"))
+              .sort()
+              .map((name) => join(design, part, name)),
+          () => [],
+        ),
+      ),
+    );
+
+    const named = cases.map((path) => [path.slice(path.lastIndexOf("/") + 1, -".ts".length), path]);
+    return { fixtures, cases: Object.fromEntries(named) };
   },
 });

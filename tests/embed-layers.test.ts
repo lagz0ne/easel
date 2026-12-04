@@ -1,0 +1,176 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { exits } from "@tinkered/cli/test";
+import { createScope, rpc } from "@tinkered/core";
+import { afterEach, expect, test } from "vite-plus/test";
+import { z } from "zod";
+
+import { layerAnswer, layerChain, layersModule } from "@/embed/layers";
+import type { Case, Fixture } from "@/embed/layers";
+import { designLayers } from "@/embed/walk.server";
+import { easelWire, wireLayers } from "@/embed/wire";
+
+const closers: Array<() => unknown> = [];
+
+afterEach(async () => {
+  for (const close of closers.splice(0).reverse()) await close();
+});
+
+const cardApi = rpc({
+  "card.list": {
+    input: z.object({}),
+    output: z.object({
+      cards: z.array(z.object({ title: z.string().min(1) })),
+      sha: z.string().regex(/^[0-9a-f]{8}$/),
+    }),
+  },
+});
+
+const cards: Fixture<typeof cardApi> = {
+  api: cardApi,
+  answers: {
+    "card.list": {
+      fixed: { set: (base) => ({ ...base, sha: "0a1b2c3d" }) },
+      three: {
+        from: "fixed",
+        set: (value) => ({
+          ...value,
+          cards: [{ title: "Bình" }, { title: "Tai nghe" }, { title: "Kem" }],
+        }),
+      },
+      none: { from: "three", set: (value) => ({ ...value, cards: [] }) },
+      broken: { from: "fixed", set: (value) => ({ ...value, cards: [{ title: "" }] }) },
+      round: { from: "again", set: (value) => value },
+      again: { from: "round", set: (value) => value },
+    },
+  },
+};
+
+const output = cardApi.contracts["card.list"].output;
+
+const variants = cards.answers["card.list"] ?? {};
+
+async function scopeOf(fixtures: unknown[] = [], chosen: Readonly<Record<string, string>> = {}) {
+  const wire = easelWire({ url: "ws://app/rpc" });
+  const scope = await createScope({
+    tags: [wireLayers({ fixtures, variants: chosen })],
+    capsules: [exits({ file: process.env.TINKER_EXITS }), wire, cardApi({ remote: wire })],
+  }).ready;
+  closers.push(() => scope.close());
+
+  return scope;
+}
+
+test("a variant starts from the base or from another variant, so the layers compound", async () => {
+  const scope = await scopeOf();
+  const note = z.object({ text: z.string() });
+  expect(
+    await scope.run(layerAnswer, {
+      rawInput: { address: "note.get", output: note, variants: {}, name: "base" },
+    }),
+  ).toEqual({ kind: "answer", value: { text: expect.any(String) } });
+
+  const ask = (name: string) =>
+    scope.run(layerAnswer, { rawInput: { address: "card.list", output, variants, name } });
+
+  expect(await ask("fixed")).toMatchObject({ kind: "answer", value: { sha: "0a1b2c3d" } });
+  expect(await ask("three")).toMatchObject({
+    kind: "answer",
+    value: { sha: "0a1b2c3d", cards: [{ title: "Bình" }, { title: "Tai nghe" }, { title: "Kem" }] },
+  });
+  expect(await ask("none")).toMatchObject({
+    kind: "answer",
+    value: { sha: "0a1b2c3d", cards: [] },
+  });
+});
+
+test("a layer that breaks the contract, a loop, an unknown variant and a base that the walk cannot make each give a bad answer with its lines", async () => {
+  const scope = await scopeOf();
+  const ask = (name: string) =>
+    scope.run(layerAnswer, { rawInput: { address: "card.list", output, variants, name } });
+
+  expect(await ask("broken")).toEqual({
+    kind: "bad",
+    address: "card.list",
+    issues: [expect.stringMatching(/^broken cards\.0\.title /)],
+  });
+  expect(await ask("round")).toEqual({
+    kind: "bad",
+    address: "card.list",
+    issues: ["variant round: loop"],
+  });
+  expect(await ask("gone")).toEqual({
+    kind: "bad",
+    address: "card.list",
+    issues: ["variant gone: unknown"],
+  });
+  expect(await ask("base")).toEqual({
+    kind: "bad",
+    address: "card.list",
+    issues: [expect.stringMatching(/^sha /)],
+  });
+
+  const bare = { "~standard": { validate: (value: unknown) => ({ value }) } };
+  expect(
+    await scope.run(layerAnswer, {
+      input: { address: "a.bare", output: bare, variants: {}, name: "base" },
+    }),
+  ).toEqual({
+    kind: "bad",
+    address: "a.bare",
+    issues: ["no JSON schema"],
+  });
+
+  expect(await scope.run(layerChain, { rawInput: { variants, name: "none" } })).toEqual({
+    kind: "chain",
+    names: ["fixed", "three", "none"],
+  });
+});
+
+test("the wire answers a member from the variant that the case names, and a bad layer fails with its lines", async () => {
+  const good = await scopeOf([cards], { "card.list": "three" });
+  expect(await good.run(cardApi["card.list"], { input: {} })).toMatchObject({
+    cards: [{ title: "Bình" }, { title: "Tai nghe" }, { title: "Kem" }],
+  });
+
+  const bad = await scopeOf([cards], { "card.list": "broken" });
+  const failed = await bad.settle(cardApi["card.list"], { input: {} });
+  expect(failed.status).toBe("failed");
+  expect(JSON.stringify(failed.status === "failed" ? failed.error : null)).toContain("bad-answer");
+});
+
+test("the answers module imports each fixture and case, and picks the case of ?easel-case", async () => {
+  const scope = await scopeOf();
+  const code = await scope.run(layersModule, {
+    input: {
+      fixtures: ["/d/fixtures/cards.ts"],
+      cases: { home: "/d/cases/home.ts", empty: "/d/cases/empty.ts" },
+    },
+  });
+
+  expect(code).toContain('import fixture0 from "/d/fixtures/cards.ts";');
+  expect(code).toContain('const cases = { "empty": case0, "home": case1 };');
+  expect(code).toContain('.get("easel-case") ?? "empty";');
+  expect(code).toContain(
+    "export default { fixtures: [fixture0], variants: cases[chosen]?.answers ?? {} };",
+  );
+});
+
+test("the design part lists its fixtures and cases, and a design part with none gives empty lists", async () => {
+  const scope = await scopeOf();
+  const design = mkdtempSync(join(tmpdir(), "easel-layers-"));
+  closers.push(() => rmSync(design, { recursive: true, force: true }));
+
+  expect(await scope.run(designLayers, { input: design })).toEqual({ fixtures: [], cases: {} });
+
+  const home: Case = { route: "/", answers: { "card.list": "three" } };
+  await Bun.write(join(design, "fixtures", "cards.ts"), "export default {};\n");
+  await Bun.write(join(design, "cases", "home.ts"), `export default ${JSON.stringify(home)};\n`);
+  await Bun.write(join(design, "cases", "notes.md"), "not a case\n");
+  expect(await scope.run(designLayers, { input: design })).toEqual({
+    fixtures: [join(design, "fixtures", "cards.ts")],
+    cases: { home: join(design, "cases", "home.ts") },
+  });
+});

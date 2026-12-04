@@ -69,7 +69,7 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
 - [ ] T0 spec: `SPEC-embed.md`. The layout of `design/`, the id rules, the layers of a fixture, the CLI.
 - [x] T1 copy and patch: `easel copy`, `easel patch` (POC P1). 4104d7e, 00783c7.
 - [x] T2 Vite plugin: the id walker, the view stamp, the capsule in the entry, `/rpc` closed (POC P2, P3).
-- [ ] T3 answers from contracts: a value from each output schema, layers that compound, the check at
+- [x] T3 answers from contracts: a value from each output schema, layers that compound, the check at
       load, runs and watches.
 - [ ] T4 fixture tools: `easel fixture new|list|check`.
 - [ ] T5 canvas: the easel UI at `/easel` in the Vite server of the app; a frame for each screen and case.

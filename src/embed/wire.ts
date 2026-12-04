@@ -1,9 +1,17 @@
 import { capsule, operation, tag, transport } from "@tinkered/core";
 import { z } from "zod";
 
+import { layerAnswer, layerFind } from "./layers";
+import type { Layers } from "./layers";
+
 export type WireAnswers = Readonly<Record<string, unknown>>;
 
 export const wireAnswers = tag<WireAnswers>({ label: "embed.wireAnswers", default: {} });
+
+export const wireLayers = tag<Layers>({
+  label: "embed.wireLayers",
+  default: { fixtures: [], variants: {} },
+});
 
 const wireUrl = tag<string>({ label: "embed.wireUrl" });
 const wireMeta = tag<transport.MetaOp>({ label: "embed.wireMeta" });
@@ -16,17 +24,22 @@ const wireHeaders = tag<Readonly<Record<string, string>>>({ label: "embed.wireHe
 export const wireReply = operation({
   label: "embed.wireReply",
   input: z.string(),
-  depends: { wireAnswers },
-  run: ({ wireAnswers }, { input: address }) => {
-    if (!Object.hasOwn(wireAnswers, address)) {
-      return {
-        ok: false as const,
-        kind: "missing" as const,
-        payload: { easel: "no-answer", address },
-      };
+  depends: { wireAnswers, wireLayers, layerFind, layerAnswer },
+  run: (deps, { input: address }) => {
+    if (Object.hasOwn(deps.wireAnswers, address)) {
+      return { ok: true as const, value: deps.wireAnswers[address] };
     }
 
-    return { ok: true as const, value: wireAnswers[address] };
+    const { fixtures, variants } = deps.wireLayers;
+    const found = deps.layerFind.run({ input: { fixtures: [...fixtures], address } });
+    const name = variants[address] ?? "base";
+    const answered =
+      found === null ? null : deps.layerAnswer.run({ input: { address, name, ...found } });
+    if (answered?.kind === "answer") return { ok: true as const, value: answered.value };
+
+    const payload =
+      answered === null ? { easel: "no-answer", address } : { easel: "bad-answer", ...answered };
+    return { ok: false as const, kind: "missing" as const, payload };
   },
 });
 
