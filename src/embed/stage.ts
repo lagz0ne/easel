@@ -1,20 +1,32 @@
-import { capsule, data } from "@tinkered/core";
+import { capsule, operation, resource } from "@tinkered/core";
+import { z } from "zod";
 
 export type StageRun = { label: string };
 
-export const stageRuns = data<StageRun[]>({ label: "embed.stageRuns", initial: [] });
+export const stageLog = resource({
+  label: "embed.stageLog",
+  factory: () => ({ runs: new Array<StageRun>() }),
+});
 
 const keptRuns = { role: "state", explain: "Each run that the easel stage saw, in order" } as const;
 
+const labelled = z.object({ label: z.string() });
+
+export const stageList = operation({
+  label: "embed.stageList",
+  depends: { stageLog },
+  run: ({ stageLog }) => [...stageLog.runs],
+});
+
 export const easelStage = capsule({
   label: "easel.stage",
-  exports: { stageRuns },
+  exports: { stageLog, stageList },
   governance: true,
   hooks: {
     run(event) {
-      const { target } = event;
-      const label = "label" in target && typeof target.label === "string" ? target.label : "inline";
-      event.load(stageRuns, keptRuns).update((list) => [...list, { label }]);
+      const unit = labelled.safeParse(Reflect.get(event, "target") ?? Reflect.get(event, "op"));
+      const label = unit.success ? unit.data.label : "inline";
+      void event.load(stageLog, keptRuns).then((log) => log.runs.push({ label }));
       return event.next();
     },
   },

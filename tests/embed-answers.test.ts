@@ -112,3 +112,14 @@ test("a contract in zod/mini, with no Standard JSON Schema, gets its base throug
     value: { title: expect.any(String), count: expect.any(Number) },
   });
 });
+
+test("a classic zod list of zod/mini members with a part that JSON schema cannot show still gets a base, as the board cells of an app give", async () => {
+  const scope = await scopeOf();
+  const member = mini.object({ person: mini.string(), seen: mini.custom<unknown>(() => true) });
+  const output = z.array(member);
+
+  expect(await scope.run(contractBase, { input: { address: "news.ask", output } })).toMatchObject({
+    kind: "made",
+    value: expect.any(Array),
+  });
+});

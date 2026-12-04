@@ -261,11 +261,9 @@ export const schemaOf = operation({
   label: "embed.schemaOf",
   input: standardOutput,
   run: (_, { input: output }) => {
-    const converter = output["~standard"].jsonSchema;
-    if (converter !== undefined) return converter.output({ target: "draft-2020-12" });
-
     const core = zodCore.safeParse(output);
-    if (!core.success) return null;
+    const converter = output["~standard"].jsonSchema;
+    if (!core.success) return converter?.output({ target: "draft-2020-12" }) ?? null;
 
     const root = toJSONSchema(core.data, {
       target: "draft-2020-12",

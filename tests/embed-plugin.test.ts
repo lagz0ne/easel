@@ -7,7 +7,7 @@ import { createScope, operation } from "@tinkered/core";
 import { build } from "vite-plus";
 import { afterEach, expect, test } from "vite-plus/test";
 
-import { easelStage, stageRuns } from "@/embed/stage";
+import { easelStage, stageList } from "@/embed/stage";
 import { easel } from "@/embed/vite.server";
 import {
   addEaselIds,
@@ -143,17 +143,14 @@ test("the early /rpc socket of index.html goes, and the rest stays", async () =>
   expect(await scope.run(dropEarlyRpc, { input: "<head></head>" })).toBe("<head></head>");
 });
 
-test("the easel stage sees each run of the scope, in order", async () => {
+test("the easel stage sees each run of the scope, in order, and keeps them out of the cells, so a run inside a read writes nothing", async () => {
   const stage = easelStage();
   const scope = await scopeWith(stage);
   const greet = operation({ label: "test.greet", run: () => "hi" });
 
   expect(await scope.run(greet)).toBe("hi");
   expect(await scope.run(greet)).toBe("hi");
-  expect(scope.controller(stageRuns).get()).toEqual([
-    { label: "test.greet" },
-    { label: "test.greet" },
-  ]);
+  expect(await scope.run(stageList)).toEqual([{ label: "test.greet" }, { label: "test.greet" }]);
 });
 
 async function copyOfApp() {
