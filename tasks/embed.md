@@ -93,5 +93,6 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
 - [x] T7 package and start: easel from `node_modules` in less than 5 s. `scripts/embed-pack.sh <dir>` makes
       the `.tgz` (`easel/vite`, `easel/embed`, `easel`, `easel-annotations`; `@tinkered/core` a peer). On the
       create copy: the canvas paints 1.6 to 2.4 s after the start; the first frame has content at 9 to 11 s.
-- [ ] T8 `scripts/embed-check.sh`.
+- [x] T8 `scripts/embed-check.sh` (e8eaedb): a fresh `git clone --shared` of create, the pack, each success check.
+      Run 3: each PASS but the graph share of names (82%, the person decides) and remote (T9).
 - [ ] T9 remote: `easel push` of snapshots to the main easel; annotations back by element id (POC P5).

@@ -27,6 +27,12 @@ an easel Vite plugin, a governance capsule, answers made from the contracts in l
 - T5 the canvas: ac00746, 480a629 (the page at `/easel`, a frame for each width of `Case.widths`),
   5762a0d (`Case.act`: clicks after start, `on: "wide" | "phone"`, the phone is under 768 px), T5d (an
   edit in the copy shows in 0.8 to 1.2 s, no reload). T3f f07d9e2: `Case.presets` gives client cells.
+- T6 ca94042, 8b1558d, e289a0f: `easel annotations check` (moved, gone; a `tinker.json` stage through
+  the bin `easel-annotations`), an outline on each annotated element, the notes on the canvas, a bar
+  for the members that a strict case does not name.
+- T7 c7869b4: `scripts/embed-pack.sh <dir>` makes the `.tgz`; the plugin and the CLI are bundled with
+  their own core; the client files use the app's core (a peer).
+- T8 e8eaedb: `scripts/embed-check.sh`; `easel ids` also names elements of components from packages.
 - T5c 4715f86: `easel tokens check <file.html>... [--baseline]` judges a snapshot with a kit from the app
   (look = the `--` tokens of its `<style>`, css = that text). `design/.easel/look-baseline.json` keeps
   the old finding keys (`<rule> <what>`), so a frame shows only new ones. On create projects-01: 69 keys,
@@ -38,15 +44,17 @@ In the ledger: `mission ledger easel/embed --verify`.
 
 ## Next steps
 
-1. T6: the stage lists the members that a strict case does not name; ids on the canvas; the stage in
-   `tinker.json`. A strict case of create shows the error page until it names `account.status` "in".
-2. T7: `easel fixture new` writes `import type { Fixture } from "easel/embed"`, so export `easel/embed`.
-   The plugin graph must have no `@/` alias: today the app's Vite needs `--configLoader native`.
-3. Then T8 and T9 in the order of `tasks/embed.md`.
+1. T9: `easel push <canvas>` (SPEC-embed 18 to 21). Each frame makes a snapdom snapshot (html-export)
+   with the boxes of its ids after its act; the plugin saves it in `design/.easel/snapshots/`. The CLI
+   puts each changed one and keeps `design/.easel/pushed.json` (frame id, version, hash). `easel next`
+   finds the box under the point of a request and prints the element id and the view. Test it on a
+   local `easel serve`; ask the person before a push to the live easel.
+2. Then the report: `scripts/embed-check.sh` output, each Success check with its evidence.
 
 ## Waiting on the human
 
-- Nothing.
+- The graph share of names (road leg `graph`): 82% of named elements reach a view of
+  `tinker.graph`, Success wants 90%. Pick A: a view with no line has no cells and no ops.
 
 ## Traps
 
@@ -63,6 +71,12 @@ In the ledger: `mission ledger easel/embed --verify`.
 - The POC dev server: `bun --bun vp dev --config design/easel.config.ts --configLoader native` in
   `~/work/tmp/2026-12-04-embed-poc/create/apps/app`, port 5199. A plugin change needs a restart.
 - `gh run list --commit` needs the full sha. `viewer-overlays.test.tsx` (phone menu) can time out in CI.
+- A Vite dev server started from a script: `vp` starts a child; stop the process group (`set -m`,
+  `kill -- -<pid>`). The REPL shell and the Bash tool see other process lists; find a port owner
+  through the socket inode in `/proc/net/tcp`.
+- `agent-browser open` waits for the load event of the frames in view; measure the canvas with the
+  first paint (`performance.getEntriesByName("first-contentful-paint")`).
+- `tinker/plain`: a helper called by name must be an operation; `tinker/barrel`: no re-export file.
 - `bun install` in a copy under `~/work/tmp`: use `--ignore-scripts`.
 - Each new operation needs its lines in `tinker.effects`. Run `tinker check --write` on offload and ship
   `tinker.graph` and `tinker.effects` with the code (4104d7e made main red without them).
