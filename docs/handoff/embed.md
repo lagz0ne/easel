@@ -43,6 +43,11 @@ an easel Vite plugin, a governance capsule, answers made from the contracts in l
   channel of Vite (`easel:snapshot`; no `fetch` in the page). `easel push <canvas>` puts each changed one and keeps
   `design/.easel/pushed.json`. `easel next` prints `the element: <id> in <view> (...)`. `scripts/embed-remote.sh`
   proves it on a local `easel serve` (run 6: 37 of 37, 10.5 s, a request comes back by element id).
+- T10 8158a9a, 070963b (follow-ups of create-design): a Vite watcher on `design/fixtures`, `design/cases` and
+  `design/annotations.json` reloads the canvas and the answers (`designChange`); the mark outline has
+  `!important`; a case answer can be a list of rules `{ when, use }` (`layerMatch`, `layerPick`), and the wire
+  passes the input of each call or watch. Still open by design: an id on a shared component marks each use; two
+  notes on one element share the element id.
 
 ## In flight
 

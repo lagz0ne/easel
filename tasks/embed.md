@@ -102,3 +102,7 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
       one; `easel next` prints the element id and the view under the point of a request.
       `scripts/embed-remote.sh` (run 6): 37 snapshots for 37 frames, 37 put in 10.5 s, a second push puts 0,
       0 links to the dev server, a request of a viewer comes back as its element id and view.
+- [x] T10 follow-ups of create-design (8158a9a, 070963b): an added or removed fixture, case or annotations file
+      reloads `/easel` with no restart; the mark outline wins over `outline: none`; the notes have unique keys;
+      a case answer can be a list of rules `{ when, use }`, so one address answers each input (gap 5, SPEC rule
+      12). `tests/embed-gaps.test.ts`, `tests/embed-canvas.test.ts`, `tests/browser/embed-marks.test.tsx`.
