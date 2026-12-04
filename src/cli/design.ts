@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { addEaselIds } from "@/embed/walk.server";
 
+import { fixtureCheck, fixtureCommand, fixtureList, fixtureNew } from "./design-fixtures";
 import { exits } from "./exit";
 import { say } from "./output";
 
@@ -22,6 +23,7 @@ export const designCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("copy"), paths: z.array(appPath).min(1), force: z.boolean() }),
   z.object({ kind: z.literal("patch") }),
   z.object({ kind: z.literal("ids") }),
+  z.object({ kind: z.literal("fixture"), act: fixtureCommand }),
 ]);
 
 export type DesignCommand = z.infer<typeof designCommand>;
@@ -300,11 +302,28 @@ export const designIds = operation({
   },
 });
 
+export const designFixture = operation({
+  label: "cli.designFixture",
+  input: fixtureCommand,
+  depends: { designHome, fixtureNew, fixtureList, fixtureCheck },
+  run: (deps, { input }) => {
+    const home = resolve(deps.designHome);
+    switch (input.kind) {
+      case "new":
+        return deps.fixtureNew.run({ input: { home, area: input.area, api: input.api } });
+      case "list":
+        return deps.fixtureList.run({ input: home });
+      case "check":
+        return deps.fixtureCheck.run({ input: home });
+    }
+  },
+});
+
 export const designRun = operation({
   label: "cli.design",
   input: designCommand,
-  depends: { designCopy, designPatch, designIds },
-  run: ({ designCopy, designPatch, designIds }, { input }) => {
+  depends: { designCopy, designPatch, designIds, designFixture },
+  run: ({ designCopy, designPatch, designIds, designFixture }, { input }) => {
     switch (input.kind) {
       case "copy":
         return designCopy.run({ input });
@@ -312,6 +331,8 @@ export const designRun = operation({
         return designPatch.run();
       case "ids":
         return designIds.run();
+      case "fixture":
+        return designFixture.run({ input: input.act });
     }
   },
 });

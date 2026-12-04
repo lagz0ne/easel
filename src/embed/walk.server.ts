@@ -198,7 +198,10 @@ export const designLayers = operation({
       ),
     );
 
-    const named = cases.map((path) => [path.slice(path.lastIndexOf("/") + 1, -".ts".length), path]);
+    const named = cases.map((path): [string, string] => [
+      path.slice(path.lastIndexOf("/") + 1, -".ts".length),
+      path,
+    ]);
     return { fixtures, cases: Object.fromEntries(named) };
   },
 });

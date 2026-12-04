@@ -45,7 +45,12 @@ const apiShape = z.custom<{ contracts: Readonly<Record<string, { output: unknown
     "contracts" in value,
 );
 
-const fixtureShape = z.object({ api: apiShape, answers: z.record(z.string(), variantsShape) });
+export const fixtureShape = z.object({
+  api: apiShape,
+  answers: z.record(z.string(), variantsShape),
+});
+
+export const caseShape = z.object({ route: z.string(), answers: z.record(z.string(), z.string()) });
 
 const issueList = z.object({
   issues: z

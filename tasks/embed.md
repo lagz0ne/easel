@@ -71,7 +71,7 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
 - [x] T2 Vite plugin: the id walker, the view stamp, the capsule in the entry, `/rpc` closed (POC P2, P3).
 - [x] T3 answers from contracts: a value from each output schema, layers that compound, the check at
       load, runs and watches.
-- [ ] T4 fixture tools: `easel fixture new|list|check`.
+- [x] T4 fixture tools: `easel fixture new|list|check`.
 - [ ] T5 canvas: the easel UI at `/easel` in the Vite server of the app; a frame for each screen and case.
 - [ ] T6 annotations: ids on the canvas, the stage in `tinker.json`.
 - [ ] T7 package and start: easel from `node_modules` in less than 5 s.

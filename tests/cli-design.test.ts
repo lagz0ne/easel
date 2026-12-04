@@ -233,7 +233,15 @@ async function command(args: string[]) {
 
 test("the easel command reads copy <path>... --force and patch with no server; --help names them", async () => {
   const noServer = `${JSON.stringify({ usage: "no server: run `easel login <server> --name <name>`, or pass --server" })}\n`;
-  for (const args of [["copy", "src"], ["copy", "src", "tinker", "--force"], ["patch"], ["ids"]]) {
+  for (const args of [
+    ["copy", "src"],
+    ["copy", "src", "tinker", "--force"],
+    ["patch"],
+    ["ids"],
+    ["fixture", "list"],
+    ["fixture", "check"],
+    ["fixture", "new", "cards", "--api", "@/cards#cardApi"],
+  ]) {
     const ran = await command([...args, "--json"]);
     expect(ran.code).not.toBe(64);
     expect(ran.out).not.toContain("no server");
@@ -248,4 +256,5 @@ test("the easel command reads copy <path>... --force and patch with no server; -
   expect(help).toContain("  easel copy <path>... [--force]  ");
   expect(help).toContain("  easel patch  ");
   expect(help).toContain("  easel ids  ");
+  expect(help).toContain("  easel fixture check  ");
 });

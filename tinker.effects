@@ -220,6 +220,7 @@ cli.design value writes{}
 cli.designAbsentPaths value writes{}
 cli.designCopy value writes{}
 cli.designDiffInTree value writes{}
+cli.designFixture value writes{}
 cli.designGit value writes{}
 cli.designGitText value writes{}
 cli.designIds value writes{}
@@ -247,6 +248,15 @@ cli.extendCall value writes{}
 cli.faultExit value writes{}
 cli.faultOf value writes{}
 cli.fetchPicture value writes{}
+cli.fixtureAnswerFindings value writes{}
+cli.fixtureCaseFindings value writes{}
+cli.fixtureCheck value writes{}
+cli.fixtureFileFindings value writes{}
+cli.fixtureFindings value writes{}
+cli.fixtureLine value writes{}
+cli.fixtureList value writes{}
+cli.fixtureLoad value writes{}
+cli.fixtureNew value writes{}
 cli.fixtures value writes{}
 cli.fixturesGet value writes{}
 cli.fixturesLs value writes{}
