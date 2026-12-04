@@ -50,9 +50,13 @@ export const actStep = z.object({
   on: z.enum(["wide", "phone"]).optional(),
 });
 
+export type AnswerRule = { when?: Readonly<Record<string, unknown>>; use: string };
+
+export type CaseAnswer = string | readonly AnswerRule[];
+
 export type Case = {
   route: string;
-  answers: Readonly<Record<string, string>>;
+  answers: Readonly<Record<string, CaseAnswer>>;
   strict?: boolean;
   at?: string;
   widths?: readonly Viewport[];
@@ -62,10 +66,17 @@ export type Case = {
 
 export type Layers = {
   fixtures: readonly unknown[];
-  variants: Readonly<Record<string, string>>;
+  variants: Readonly<Record<string, CaseAnswer>>;
   strict?: boolean;
   presets?: readonly Scope.Preset[];
 };
+
+const anyRecord = z.record(z.string(), z.unknown());
+
+export const caseAnswer = z.union([
+  z.string(),
+  z.array(z.object({ when: anyRecord.optional(), use: z.string() })).readonly(),
+]);
 
 const standardOutput = z.custom<{
   "~standard": {
@@ -113,7 +124,7 @@ export const fixtureShape = z.union([
 
 export const caseShape = z.object({
   route: z.string(),
-  answers: z.record(z.string(), z.string()),
+  answers: z.record(z.string(), caseAnswer),
   strict: z.boolean().optional(),
   at: z.iso.datetime({ offset: true }).optional(),
   act: z.array(actStep).optional(),
@@ -190,6 +201,45 @@ export const layerFind = operation({
       return { output: output.data, variants: fixture.data.answers[address] ?? {} };
     }
     return null;
+  },
+});
+
+export const layerMatch = operation({
+  label: "embed.layerMatch",
+  input: z.object({ when: anyRecord, input: z.unknown() }),
+  run: (_, { input: { when, input } }) => {
+    const pairs: [unknown, unknown][] = [[when, input]];
+
+    for (let pair = pairs.pop(); pair !== undefined; pair = pairs.pop()) {
+      const [want, got] = pair;
+      const wanted = anyRecord.safeParse(want);
+      const given = anyRecord.safeParse(got);
+      if (!wanted.success) {
+        if (JSON.stringify(want) !== JSON.stringify(got)) return false;
+        continue;
+      }
+
+      if (!given.success) return false;
+
+      for (const [key, value] of Object.entries(wanted.data)) pairs.push([value, given.data[key]]);
+    }
+
+    return true;
+  },
+});
+
+export const layerPick = operation({
+  label: "embed.layerPick",
+  input: z.object({ answer: caseAnswer.optional(), input: z.unknown() }),
+  depends: { layerMatch },
+  run: ({ layerMatch }, { input: { answer, input } }) => {
+    if (answer === undefined) return "base";
+    if (typeof answer === "string") return answer;
+
+    const rule = answer.find(
+      (one) => one.when === undefined || layerMatch.run({ input: { when: one.when, input } }),
+    );
+    return rule?.use ?? "base";
   },
 });
 

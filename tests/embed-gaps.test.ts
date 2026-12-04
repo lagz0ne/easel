@@ -8,7 +8,7 @@ import { preset } from "@tinkered/core/testing";
 import { afterEach, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
-import { faultKinds, layerAnswer, layerFind, layersModule } from "@/embed/layers";
+import { faultKinds, layerAnswer, layerFind, layerPick, layersModule } from "@/embed/layers";
 import type { BoardFixture, Case, Fixture, Layers } from "@/embed/layers";
 import { easelWire, missBanner, wireLayers, wireUnnamed } from "@/embed/wire";
 
@@ -212,4 +212,45 @@ test("a case preset gives a client cell its value at start, as a signed-in token
   closers.push(() => scope.close());
 
   expect(scope.controller(token).get()).toBe("stage");
+});
+
+test("a case names a variant for each input of one address, so a screen that asks two ids gets two answers", async () => {
+  const scope = await appWith({
+    fixtures: [cards],
+    variants: {
+      "card.get": [
+        { when: { id: "c2" }, use: "kem" },
+        { when: { id: "c3" }, use: "down" },
+      ],
+    },
+  });
+
+  const first = await scope.run(cardApi["card.get"], { input: { id: "c1" } });
+  const second = await scope.run(cardApi["card.get"], { input: { id: "c2" } });
+  const third = await scope.settle(cardApi["card.get"], { input: { id: "c3" } });
+
+  expect(first.title).not.toBe("Kem");
+  expect(second.title).toBe("Kem");
+  expect(third.status).toBe("failed");
+});
+
+test("a rule with no when matches each input, and the first rule that matches wins", async () => {
+  const scope = await appWith({ fixtures: [], variants: {} });
+  const pick = (input: unknown) =>
+    scope.run(layerPick, {
+      input: {
+        answer: [{ when: { id: "c2", deep: { n: 1 } }, use: "kem" }, { use: "down" }],
+        input,
+      },
+    });
+
+  expect(pick({ id: "c2", deep: { n: 1, other: true }, more: 1 })).toBe("kem");
+  expect(pick({ id: "c2", deep: { n: 2 } })).toBe("down");
+  expect(
+    scope.run(layerPick, {
+      input: { answer: [{ when: { id: "c9" }, use: "kem" }], input: { id: "c1" } },
+    }),
+  ).toBe("base");
+  expect(scope.run(layerPick, { input: { answer: "kem", input: null } })).toBe("kem");
+  expect(scope.run(layerPick, { input: { input: null } })).toBe("base");
 });

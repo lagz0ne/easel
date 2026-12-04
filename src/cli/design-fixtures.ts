@@ -154,7 +154,13 @@ export const caseFindings = operation({
       return [`${file}:1 easel/case its default export is not { route, answers }`];
     }
 
-    return Object.entries(shown.answers).flatMap(([address, variant]) => {
+    const named = Object.entries(shown.answers).flatMap(([address, answer]) =>
+      (typeof answer === "string" ? [answer] : answer.map((rule) => rule.use)).map(
+        (variant) => [address, variant] as const,
+      ),
+    );
+
+    return named.flatMap(([address, variant]) => {
       const found = layerFind.run({ input: { fixtures, address } });
       const known =
         variant === "base" || (found !== null && Object.hasOwn(found.variants, variant));
@@ -173,7 +179,11 @@ export const fixtureFindings = operation({
   run: async (deps, { input: home }) => {
     const { fixtures, cases } = await deps.fixtureLoad.run({ input: join(home, "design") });
     const named = cases.flatMap(({ shown }) =>
-      Object.entries(shown?.answers ?? {}).map(([address, variant]) => `${address} ${variant}`),
+      Object.entries(shown?.answers ?? {}).flatMap(([address, answer]) =>
+        (typeof answer === "string" ? [answer] : answer.map((rule) => rule.use)).map(
+          (variant) => `${address} ${variant}`,
+        ),
+      ),
     );
 
     const each = fixtures.map((loaded) =>

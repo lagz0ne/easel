@@ -1,7 +1,7 @@
 import { capsule, operation, resource, tag, transport } from "@tinkered/core";
 import { z } from "zod";
 
-import { layerAnswer, layerFind } from "./layers";
+import { layerAnswer, layerFind, layerPick } from "./layers";
 import type { Layers } from "./layers";
 
 export type WireAnswers = Readonly<Record<string, unknown>>;
@@ -64,11 +64,13 @@ export const missBanner = operation({
   },
 });
 
+const asked = z.object({ address: z.string(), value: z.unknown() });
+
 export const wireFromLayers = operation({
   label: "embed.wireFromLayers",
-  input: z.string(),
-  depends: { wireLayers, layerFind, layerAnswer },
-  run: (deps, { input: address }) => {
+  input: asked,
+  depends: { wireLayers, layerFind, layerAnswer, layerPick },
+  run: (deps, { input: { address, value } }) => {
     const { fixtures, variants } = deps.wireLayers;
     const found = deps.layerFind.run({ input: { fixtures: [...fixtures], address } });
     if (found === null) {
@@ -79,7 +81,7 @@ export const wireFromLayers = operation({
       };
     }
 
-    const name = variants[address] ?? "base";
+    const name = deps.layerPick.run({ input: { answer: variants[address], input: value } });
     const answered = deps.layerAnswer.run({ input: { address, name, ...found } });
     switch (answered.kind) {
       case "answer":
@@ -102,9 +104,10 @@ export const wireFromLayers = operation({
 
 export const wireReply = operation({
   label: "embed.wireReply",
-  input: z.string(),
+  input: asked,
   depends: { wireAnswers, wireLayers, wireFromLayers, wireMisses, wireUnnamed, missBanner },
-  run: (deps, { input: address }) => {
+  run: (deps, { input }) => {
+    const { address } = input;
     if (Object.hasOwn(deps.wireAnswers, address)) {
       return { ok: true as const, value: deps.wireAnswers[address] };
     }
@@ -120,7 +123,7 @@ export const wireReply = operation({
       };
     }
 
-    return deps.wireFromLayers.run({ input: address });
+    return deps.wireFromLayers.run({ input });
   },
 });
 
@@ -151,7 +154,7 @@ export const wireCall = operation({
   input: transport.callInput,
   depends: { wireReply, wireStamp },
   run: async ({ wireReply, wireStamp }, { input }) => {
-    const reply = wireReply.run({ input: input.address });
+    const reply = wireReply.run({ input: { address: input.address, value: input.value } });
     if (!reply.ok) return reply;
 
     const value = wireStamp.run({ input: { value: reply.value, ask: input.value } });
@@ -166,7 +169,9 @@ export const wireWatch = operation({
   run: async ({ wireReply }, { input }) => {
     const ask = askShape.safeParse(input.value);
     input.push(
-      ask.success ? { ok: true, value: ask.data } : wireReply.run({ input: input.address }),
+      ask.success
+        ? { ok: true, value: ask.data }
+        : wireReply.run({ input: { address: input.address, value: input.value } }),
     );
     const { left } = input;
     if (left === undefined || left.aborted) return;

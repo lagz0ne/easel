@@ -14,13 +14,13 @@ test("a frame of a strict case lists each member that the case does not name, on
     document.querySelector("aside[data-easel-unnamed]")?.remove();
   });
 
-  expect(scope.run(wireReply, { input: "bugNews.ask" })).toEqual({
+  expect(scope.run(wireReply, { input: { address: "bugNews.ask", value: null } })).toEqual({
     ok: false,
     kind: "missing",
     payload: { easel: "unnamed", address: "bugNews.ask" },
   });
-  scope.run(wireReply, { input: "account.status" });
-  scope.run(wireReply, { input: "bugNews.ask" });
+  scope.run(wireReply, { input: { address: "account.status", value: null } });
+  scope.run(wireReply, { input: { address: "bugNews.ask", value: null } });
 
   expect(scope.run(wireUnnamed)).toEqual(["account.status", "bugNews.ask"]);
   expect(document.querySelectorAll("aside[data-easel-unnamed]")).toHaveLength(1);

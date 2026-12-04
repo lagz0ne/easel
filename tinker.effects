@@ -698,7 +698,9 @@ embed.layerChain unknown writes{}
 embed.layerCheck answer writes{}
 embed.layerCheck bad writes{}
 embed.layerFind value writes{}
+embed.layerMatch value writes{}
 embed.layerOutput value writes{}
+embed.layerPick value writes{}
 embed.layerStart bad writes{}
 embed.layerStart start writes{}
 embed.layersModule value writes{}

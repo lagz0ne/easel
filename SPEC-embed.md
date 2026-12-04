@@ -93,7 +93,11 @@ address } }`. Prior art: MSW and Apollo `MockedProvider` answer at the network l
 { from?: "<variant>", set: (value) => value } } })`. A variant starts from the base, or from
     another variant (`from`), so layers compound.
 12. A case file `design/cases/<screen>.ts` names a route, and a variant for each member that the
-    screen runs or watches.
+    screen runs or watches. For a member that the screen asks with more than one input, the case
+    gives a list of rules `[{ when: { id: "c2" }, use: "<variant>" }, { use: "<variant>" }]`. The
+    first rule whose `when` is a part of the input wins. A rule with no `when` matches each input.
+    No match gives the base. Prior art: MSW and WireMock match a request on a part of its body.
+    (Gap 5 of create-design, 2026-12-04.)
 13. Each layer is checked against the contract at load and by `easel fixture check`. A bad value gives
     one line: `<file>:<line> easel/answer <address> <path> <message>`, then its fix.
 
