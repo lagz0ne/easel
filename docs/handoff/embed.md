@@ -24,6 +24,13 @@ an easel Vite plugin, a governance capsule, answers made from the contracts in l
   `{ fault: { kind, payload? } }`. A case has `route`, `answers`, `strict?` and `at?`. A fixture has
   `api` (contracts) or `cells` (the object of `remoteData`). The wire pushes the ask on a keyed watch and
   answers `<key>.ask`.
+- T5 the canvas: ac00746, 480a629 (the page at `/easel`, a frame for each width of `Case.widths`),
+  5762a0d (`Case.act`: clicks after start, `on: "wide" | "phone"`, the phone is under 768 px), T5d (an
+  edit in the copy shows in 0.8 to 1.2 s, no reload). T3f f07d9e2: `Case.presets` gives client cells.
+- T5c 4715f86: `easel tokens check <file.html>... [--baseline]` judges a snapshot with a kit from the app
+  (look = the `--` tokens of its `<style>`, css = that text). `design/.easel/look-baseline.json` keeps
+  the old finding keys (`<rule> <what>`), so a frame shows only new ones. On create projects-01: 69 keys,
+  0 new, and 1 for a raw color (`~/work/tmp/2026-12-04-embed-t5/tokens-check.txt`).
 
 ## In flight
 
@@ -31,13 +38,11 @@ In the ledger: `mission ledger easel/embed --verify`.
 
 ## Next steps
 
-1. T5 the canvas at `/easel` in the Vite server of the app (SPEC-embed 14 to 16). Done before it: T1 copy
-   and patch, T2 ids and the plugin, T3 answers (wire, base, layers), T4 `easel fixture new|list|check`
-   (5173082). A fixture file is `design/fixtures/<area>.ts`; a case file is `design/cases/<screen>.ts`.
-   `easel fixture new` writes `import type { Fixture } from "easel/embed"`: T7 must export `easel/embed`.
-   T5 also takes `Case.widths` (default 1440 and 390) and `Case.act` by width (create-design gaps 1, 5).
-   The stage must list the members that a strict case does not name.
-2. Then T6 to T9 in the order of `tasks/embed.md`.
+1. T6: the stage lists the members that a strict case does not name; ids on the canvas; the stage in
+   `tinker.json`. A strict case of create shows the error page until it names `account.status` "in".
+2. T7: `easel fixture new` writes `import type { Fixture } from "easel/embed"`, so export `easel/embed`.
+   The plugin graph must have no `@/` alias: today the app's Vite needs `--configLoader native`.
+3. Then T8 and T9 in the order of `tasks/embed.md`.
 
 ## Waiting on the human
 
@@ -52,6 +57,12 @@ In the ledger: `mission ledger easel/embed --verify`.
 - A keyed cell keeps its member schema only at `cell.keyed.parse` (not public; lagz0ne/tinkered#112).
 - The exits rule does not count `.not.toBeNull()` as a read of an answer. Compare the answer.
 - `tinker.graph` has no line for a view with no reads and no runs (tinkered#91 A6).
+- Tinker 0.36 (create) names the unit of a run event `op`, and 0.37 names it `target`. A cell write in a
+  run hook gives WriteInRead: the stage keeps its runs in the resource `stageLog`.
+- `event.config.<x>` in a hook is a Presence (`{ present, value }`).
+- The POC dev server: `bun --bun vp dev --config design/easel.config.ts --configLoader native` in
+  `~/work/tmp/2026-12-04-embed-poc/create/apps/app`, port 5199. A plugin change needs a restart.
+- `gh run list --commit` needs the full sha. `viewer-overlays.test.tsx` (phone menu) can time out in CI.
 - `bun install` in a copy under `~/work/tmp`: use `--ignore-scripts`.
 - Each new operation needs its lines in `tinker.effects`. Run `tinker check --write` on offload and ship
   `tinker.graph` and `tinker.effects` with the code (4104d7e made main red without them).
