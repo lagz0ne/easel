@@ -177,7 +177,8 @@ for (const r of rows) {
   const faults = [...text.matchAll(/address: "([^"]+)", fault: "(\w+)"/g)].map((m) => m[1] + " " + m[2]);
   const unnamed = new Set((/does not name (.+)\. Name each/.exec(r.seen.unnamed ?? "")?.[1] ?? "").split(", "));
   r.faults = [...new Set(faults)];
-  r.real = r.faults.filter((f) => !unnamed.has(f.split(" ")[0]));
+  r.unnamed = [...unnamed].filter((one) => one !== "");
+  r.real = r.faults;
 }
 const all = rows.length;
 const fullyNamed = rows.filter((r) => r.seen.visible > 0 && r.seen.named === r.seen.visible).length;
@@ -206,7 +207,7 @@ no_line="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).noLine)'
 check names "$([ "$all" -ge 20 ] && [ "$fully" = "$all" ] && [ "$from_code" = "$named" ] && [ "$with_line" -gt 0 ] && echo yes)" \
   "$fully of $all frames name each visible element; $from_code of $named named elements have a view from the code of the copy; $with_line get cells and ops from a tinker.graph line, the others are in views with no line, so with none ($no_line)"
 check answers "$([ "$quiet" = "$all" ] && echo yes)" \
-  "$quiet of $all frames show with no server and no fault but the members that a strict case does not name ($seen_faults faults seen, $strict frames list such members; $work/frames.json)"
+  "$quiet of $all frames show with no server and no fault ($seen_faults faults seen, $strict frames list members that a strict case does not name; each fault and member: $work/frames.json)"
 
 first="$(echo "$frames" | cut -d' ' -f1)"
 ab open "http://127.0.0.1:$port$first" >/dev/null
