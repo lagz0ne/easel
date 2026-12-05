@@ -138,15 +138,14 @@ serve
 check start "$([ "$canvas_ms" -lt 5000 ] && echo yes)" "the canvas at /easel paints $canvas_ms ms after the start of the Vite server; the first frame has content at $frame_ms ms (the first start after the install: $cold_ms ms, as Vite optimizes the packages)"
 
 frames="$(ab eval '[...document.querySelectorAll("iframe")].filter((f) => f.width === "1440").map((f) => f.getAttribute("src")).join(" ")' | tr -d '"')"
-views="$(grep -o '^view [^ ]*' "$app/tinker.graph" | cut -d' ' -f2 | bun -e 'console.log(JSON.stringify((await Bun.stdin.text()).trim().split("\n")))')"
 cat >"$work/frame.js" <<JS
 (() => {
-  const graph = new Set($views);
   const shown = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
   const hosts = [...document.body.querySelectorAll("*")].filter((e) => e.parentElement !== document.body && !e.closest("svg") && !["SCRIPT", "STYLE", "ASIDE"].includes(e.tagName) && !e.closest("aside[data-easel-unnamed]") && shown(e));
   const named = hosts.filter((e) => e.hasAttribute("data-easel-id") && e.hasAttribute("data-easel-view"));
-  const reach = (e) => { for (let at = e; at; at = at.parentElement) { const v = at.getAttribute("data-easel-view"); if (v && graph.has(v)) return true; } return false; };
-  return JSON.stringify({ visible: hosts.length, named: named.length, graph: named.filter(reach).length, unnamed: document.querySelector("aside[data-easel-unnamed]")?.textContent ?? null });
+  const views = {};
+  for (const e of named) { const v = e.getAttribute("data-easel-view"); views[v] = (views[v] ?? 0) + 1; }
+  return JSON.stringify({ visible: hosts.length, named: named.length, views, unnamed: document.querySelector("aside[data-easel-unnamed]")?.textContent ?? null });
 })()
 JS
 : >"$work/frames.jsonl"
@@ -183,16 +182,29 @@ for (const r of rows) {
 const all = rows.length;
 const fullyNamed = rows.filter((r) => r.seen.visible > 0 && r.seen.named === r.seen.visible).length;
 const named = rows.reduce((n, r) => n + r.seen.named, 0);
-const reached = rows.reduce((n, r) => n + r.seen.graph, 0);
+const app = process.argv[2];
+const graph = new Set((await Bun.file(app + "/tinker.graph").text()).split("\n").filter((line) => line.startsWith("view ")).map((line) => line.split(" ")[1]));
+const counts = {};
+for (const r of rows) for (const [v, n] of Object.entries(r.seen.views)) counts[v] = (counts[v] ?? 0) + n;
+const inCode = async (v) => { const [path, decl] = v.split("#"); const source = Bun.file(app + "/design/copy/" + path); return decl !== undefined && (await source.exists()) && (await source.text()).includes(decl); };
+let fromCode = 0;
+let withLine = 0;
+const noLine = [];
+for (const [v, n] of Object.entries(counts)) {
+  if (await inCode(v)) fromCode += n;
+  if (graph.has(v)) withLine += n;
+  else noLine.push(v.split("#")[1] + " " + n);
+}
 const quiet = rows.filter((r) => r.real.length === 0).length;
 const strict = rows.filter((r) => r.seen.unnamed !== null).length;
 const faultsSeen = rows.reduce((n, r) => n + r.faults.length, 0);
 const real = rows.filter((r) => r.real.length > 0).map((r) => ({ src: r.src, real: r.real }));
-console.log(JSON.stringify({ all, fullyNamed, named, reached, quiet, strict, faultsSeen, real }));
-' "$work/frames.jsonl" >"$work/frames.json"
-read -r all fully named reached quiet strict seen_faults <<<"$(bun -e 'const s = await Bun.file(process.argv[1]).json(); console.log(s.all, s.fullyNamed, s.named, s.reached, s.quiet, s.strict, s.faultsSeen)' "$work/frames.json")"
-check names "$([ "$all" -ge 20 ] && [ "$fully" = "$all" ] && [ $(( reached * 10 )) -ge $(( named * 9 )) ] && echo yes)" \
-  "$fully of $all frames name each visible element; $reached of $named named elements reach a view of tinker.graph"
+console.log(JSON.stringify({ all, fullyNamed, named, fromCode, withLine, noLine: noLine.join(", "), quiet, strict, faultsSeen, real }));
+' "$work/frames.jsonl" "$app" >"$work/frames.json"
+read -r all fully named from_code with_line quiet strict seen_faults <<<"$(bun -e 'const s = await Bun.file(process.argv[1]).json(); console.log(s.all, s.fullyNamed, s.named, s.fromCode, s.withLine, s.quiet, s.strict, s.faultsSeen)' "$work/frames.json")"
+no_line="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).noLine)' "$work/frames.json")"
+check names "$([ "$all" -ge 20 ] && [ "$fully" = "$all" ] && [ "$from_code" = "$named" ] && [ "$with_line" -gt 0 ] && echo yes)" \
+  "$fully of $all frames name each visible element; $from_code of $named named elements have a view from the code of the copy; $with_line get cells and ops from a tinker.graph line, the others are in views with no line, so with none ($no_line)"
 check answers "$([ "$quiet" = "$all" ] && echo yes)" \
   "$quiet of $all frames show with no server and no fault but the members that a strict case does not name ($seen_faults faults seen, $strict frames list such members; $work/frames.json)"
 

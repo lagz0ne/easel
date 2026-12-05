@@ -582,6 +582,7 @@ cli.usersCommand value writes{access.logins}
 cli.usersCommand value writes{access.sessions}
 cli.usersCommand value writes{access.users}
 cli.usersCommand value writes{}
+cli.viewFactsOfApp value writes{}
 cli.viewsOfCopy value writes{}
 cli.waitLogin value writes{}
 cli.waitOn value writes{}

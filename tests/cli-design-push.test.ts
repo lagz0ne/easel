@@ -168,10 +168,30 @@ test("easel next gives the element id and the view under the point of a request 
   const bo = await reviewer(srv, d);
   expect((await bo.add("flow", id, "Make the title bigger.")).kind).toBe("added");
   d.text();
+  await d.write(
+    "tinker.graph",
+    "# tinker.graph 4\nview src/home.tsx#HomePage reads{projects.list} runs{projects.open,projects.star}\n",
+  );
 
   expect(await d.next()).toBe(0);
   expect(d.text()).toContain(
-    "the element: aaaa0002 in src/home.tsx#HomePage (home@1440x900, base abc1234)",
+    "the element: aaaa0002 in src/home.tsx#HomePage reads{projects.list} runs{projects.open,projects.star} (home@1440x900, base abc1234)",
+  );
+});
+
+test("easel next gives no cells and no ops for a view with no line in tinker.graph, as such a view reads and runs nothing", async () => {
+  const srv = await boot();
+  const d = await withSnapshot(srv);
+  expect(await d.push()).toBe(0);
+  const id = (await d.read("design/.easel/pushed.json")).frames["home@1440x900"].id;
+  const bo = await reviewer(srv, d);
+  expect((await bo.add("flow", id, "Make the title bigger.")).kind).toBe("added");
+  d.text();
+  await d.write("tinker.graph", "# tinker.graph 4\nview src/other.tsx#Other reads{a.b} runs{}\n");
+
+  expect(await d.next()).toBe(0);
+  expect(d.text()).toContain(
+    "the element: aaaa0002 in src/home.tsx#HomePage reads{} runs{} (home@1440x900, base abc1234)",
   );
 });
 

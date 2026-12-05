@@ -15,7 +15,8 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
 - Copy and patch: `easel copy` puts the frontend in `design/` at a base commit. `easel patch` gives
   a patch with no easel ids, and `git apply -3` accepts it on a later `src`. easel never writes to `src`.
 - Names: on the 20 frames of create, each visible element gets its view id and its element id.
-  9 elements in 10 or more also get the cells and ops of their view from `tinker.graph`.
+  Each named element gets its view from the code of the copy, and the cells and ops of that view from
+  `tinker.graph`, or none when the view has no line there (the person, 2026-12-05: "Pick D").
 - Answers: each contract member that a screen runs or watches gets an answer made from its output
   schema. A fixture adds layers on that base, and layers compound (a base, then named variants,
   then a case). An answer that does not match its contract fails at load with one line and its fix.

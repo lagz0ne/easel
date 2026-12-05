@@ -1,4 +1,4 @@
-import { readdir, stat } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 import { operation } from "@tinkered/core";
@@ -13,6 +13,7 @@ import {
   snapshotMeta,
   snapshotsPath,
 } from "@/embed/snapshot";
+import { graphViews } from "@/embed/walk.server";
 import { canvasKey, putOutput } from "@/frames/contract";
 
 import { copyIdViews } from "./design-annotations";
@@ -230,6 +231,21 @@ const viewsOfCopy = operation({
   },
 });
 
+const viewFactsOfApp = operation({
+  label: "cli.viewFactsOfApp",
+  input: z.object({ home: z.string(), view: z.string() }),
+  depends: { graphViews },
+  run: async ({ graphViews }, { input: { home, view } }) => {
+    const graph = await readFile(join(home, "tinker.graph"), "utf8").then(
+      (text) => text,
+      () => "",
+    );
+    const facts = graphViews.run({ input: graph })[view] ?? { reads: [], runs: [] };
+
+    return `reads{${facts.reads.join(",")}} runs{${facts.runs.join(",")}}`;
+  },
+});
+
 export const elementLine = operation({
   label: "cli.elementLine",
   input: z.object({
@@ -239,7 +255,7 @@ export const elementLine = operation({
     x: z.number(),
     y: z.number(),
   }),
-  depends: { readPushed, snapshotBoxes, boxAt, viewsOfCopy },
+  depends: { readPushed, snapshotBoxes, boxAt, viewsOfCopy, viewFactsOfApp },
   run: async (deps, { input: { home, canvas, frameId, x, y } }) => {
     const pushed = await deps.readPushed.run({ input: home });
     const key = Object.keys(pushed.frames).find((one) => pushed.frames[one]?.id === frameId);
@@ -258,7 +274,12 @@ export const elementLine = operation({
     }
 
     const views = await deps.viewsOfCopy.run({ input: home });
-    const view = views[at.box.id] ?? "no view, as design/copy has no such id now";
-    return `the element: ${at.box.id} in ${view} (${key}, base ${meta.base})`;
+    const view = views[at.box.id];
+    if (view === undefined) {
+      return `the element: ${at.box.id} in no view, as design/copy has no such id now (${key}, base ${meta.base})`;
+    }
+
+    const facts = await deps.viewFactsOfApp.run({ input: { home, view } });
+    return `the element: ${at.box.id} in ${view} ${facts} (${key}, base ${meta.base})`;
   },
 });

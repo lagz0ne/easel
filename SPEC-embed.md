@@ -67,8 +67,9 @@ After this delta:
 4. `easel ids` writes `data-easel-id="<8 hex>"` on each host JSX element of the copy that has none.
    A second run adds none (POC: 1,209 elements in 73 files).
 5. The Vite plugin adds `data-easel-view="<view id>"` to each element with an id, at build time only.
-6. A pick gives the element id, the view id, and the cells and ops of the first view above it that has
-   a `tinker.graph` line (POC: 73 of 73 named, 66 of 73 with facts).
+6. `easel next` gives the element id, its view id from the code of the copy, and the cells and ops of that
+   view from its `tinker.graph` line. A view with no line reads and runs nothing, so it has none (the person,
+   2026-12-05: "Pick D"; Tinker writes no line for such a view, lagz0ne/tinkered#91 A6).
 
 ### The plugin and the capsule
 
