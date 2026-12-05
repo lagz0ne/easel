@@ -348,7 +348,10 @@ export const layersModule = operation({
       ...fixtures.map((path, index) => `import fixture${index} from ${JSON.stringify(path)};`),
       ...names.map((name, index) => `import case${index} from ${JSON.stringify(cases[name])};`),
       `const cases = { ${names.map((name, index) => `${JSON.stringify(name)}: case${index}`).join(", ")} };`,
-      `const chosen = new URLSearchParams(globalThis.location?.search ?? "").get("easel-case") ?? ${JSON.stringify(names[0] ?? "")};`,
+      'const asked = new URLSearchParams(globalThis.location?.search ?? "").get("easel-case");',
+      'const kept = /^easel-case:(.+)$/.exec(String(globalThis.name ?? ""))?.[1] ?? null;',
+      'if (asked !== null) globalThis.name = "easel-case:" + asked;',
+      `const chosen = asked ?? kept ?? ${JSON.stringify(names[0] ?? "")};`,
       "const shown = cases[chosen];",
       "const at = shown?.at === undefined ? NaN : Date.parse(shown.at);",
       "if (!Number.isNaN(at)) {",
@@ -358,7 +361,7 @@ export const layersModule = operation({
       "    static now() { return at; }",
       "  };",
       "}",
-      `export default { fixtures: [${fixtures.map((_, index) => `fixture${index}`).join(", ")}], variants: shown?.answers ?? {}, strict: shown?.strict === true, presets: shown?.presets ?? [], act: shown?.act ?? [], marks: annotations.map((one) => one.id) };`,
+      `export default { case: asked ?? kept ?? "", fixtures: [${fixtures.map((_, index) => `fixture${index}`).join(", ")}], variants: shown?.answers ?? {}, strict: shown?.strict === true, presets: shown?.presets ?? [], act: shown?.act ?? [], marks: annotations.map((one) => one.id) };`,
       "",
     ];
     return lines.join("\n");

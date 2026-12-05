@@ -154,10 +154,48 @@ test("the answers module imports each fixture, each case and the annotations, an
   expect(code).toContain('import annotations from "/d/annotations.json";');
   expect(code).toContain('import fixture0 from "/d/fixtures/cards.ts";');
   expect(code).toContain('const cases = { "empty": case0, "home": case1 };');
-  expect(code).toContain('.get("easel-case") ?? "empty";');
+  expect(code).toContain('const chosen = asked ?? kept ?? "empty";');
   expect(code).toContain(
-    "export default { fixtures: [fixture0], variants: shown?.answers ?? {}, strict: shown?.strict === true, presets: shown?.presets ?? [], act: shown?.act ?? [], marks: annotations.map((one) => one.id) };",
+    'export default { case: asked ?? kept ?? "", fixtures: [fixture0], variants: shown?.answers ?? {}, strict: shown?.strict === true, presets: shown?.presets ?? [], act: shown?.act ?? [], marks: annotations.map((one) => one.id) };',
   );
+});
+
+test("a frame that the app loads again with no ?easel-case keeps its case through window.name, so a sign-in redirect does not take the answers of another case", async () => {
+  const scope = await scopeOf();
+  const design = mkdtempSync(join(tmpdir(), "easel-chosen-"));
+  closers.push(() => rmSync(design, { recursive: true, force: true }));
+  closers.push(() => Reflect.deleteProperty(globalThis, "name"));
+  closers.push(() => Reflect.deleteProperty(globalThis, "location"));
+  const home: Case = { route: "/", answers: { "card.list": "three" } };
+  const empty: Case = { route: "/", answers: { "card.list": "none" } };
+  await Bun.write(join(design, "home.ts"), `export default ${JSON.stringify(home)};\n`);
+  await Bun.write(join(design, "empty.ts"), `export default ${JSON.stringify(empty)};\n`);
+  const code = await scope.run(layersModule, {
+    input: {
+      fixtures: [],
+      cases: { home: join(design, "home.ts"), empty: join(design, "empty.ts") },
+      annotations: null,
+    },
+  });
+  const shownShape = z.object({ case: z.string(), variants: z.record(z.string(), z.string()) });
+  const load = async (file: string) => {
+    await Bun.write(join(design, file), code);
+    const loaded: unknown = await import(join(design, file));
+    return shownShape.parse(z.object({ default: z.unknown() }).parse(loaded).default);
+  };
+
+  Reflect.set(globalThis, "location", { search: "?easel-case=empty" });
+  expect(await load("first.mjs")).toEqual({ case: "empty", variants: { "card.list": "none" } });
+  expect(Reflect.get(globalThis, "name")).toBe("easel-case:empty");
+
+  Reflect.set(globalThis, "location", { search: "?next=%2Fdevice" });
+  expect(await load("after-redirect.mjs")).toEqual({
+    case: "empty",
+    variants: { "card.list": "none" },
+  });
+
+  Reflect.set(globalThis, "name", "");
+  expect(await load("no-case.mjs")).toEqual({ case: "", variants: { "card.list": "none" } });
 });
 
 test("the design part lists its fixtures and cases, and a design part with none gives empty lists", async () => {

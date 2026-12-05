@@ -110,7 +110,9 @@ address } }`. Prior art: MSW and Apollo `MockedProvider` answer at the network l
     server behind `/easel` is not used: the live easel has no base path, and it keeps a frame as a
     document, not as a route of an app.
 15. A frame is an iframe of the copy at its route with `?easel-case=<case>`. The capsule reads the
-    case from the URL. An edit in the copy shows in less than 3 s, with no reload (POC: HMR).
+    case from the URL and keeps it in `window.name`. A full page load in the frame (a sign-in redirect) keeps the
+    case, so the frame never takes the answers of another case. An edit in the copy shows in less than 3 s, with
+    no reload (POC: HMR).
 16. The look check of a frame uses the design tokens of the app, not the look of easel.
 
 ### Annotations

@@ -12,6 +12,8 @@ export const stageSteps = tag<readonly ActStep[]>({ label: "embed.stageSteps", d
 
 export const stageMarks = tag<readonly string[]>({ label: "embed.stageMarks", default: [] });
 
+export const stageCase = tag<string>({ label: "embed.stageCase", default: "" });
+
 export const markColor = "#f59e0b";
 
 export type SnapshotPost = {
@@ -205,14 +207,14 @@ export const pageQuiet = operation({
 export const snapshotWatch = operation({
   label: "embed.snapshotWatch",
   input: z.object({
-    search: z.string(),
+    caseName: z.string(),
     quietMs: z.number(),
     maxMs: z.number(),
     rounds: z.number(),
   }),
   depends: { pageQuiet, snapshotSend },
-  run: async ({ pageQuiet, snapshotSend }, { input: { search, quietMs, maxMs, rounds } }) => {
-    const one = { case: new URLSearchParams(search).get("easel-case") ?? "" };
+  run: async ({ pageQuiet, snapshotSend }, { input: { caseName, quietMs, maxMs, rounds } }) => {
+    const one = { case: caseName };
     if (one.case === "") {
       return { kind: "off" as const, sent: 0 };
     }
@@ -255,7 +257,7 @@ export const stageAct = operation({
 
 export const easelStage = capsule({
   label: "easel.stage",
-  config: { act: stageSteps.optional, marks: stageMarks.optional },
+  config: { act: stageSteps.optional, marks: stageMarks.optional, shown: stageCase.optional },
   exports: { stageLog, stageList, stageAct, markStyle, snapshotSend, snapshotWatch },
   governance: true,
   hooks: {
@@ -267,10 +269,11 @@ export const easelStage = capsule({
         await event.run(markStyle, { input: ids }, annotationMarks);
       }
 
-      const search = String(globalThis.location?.search);
-      if (search.includes("easel-case=")) {
+      const shown = event.config.shown;
+      const caseName = shown.present ? shown.value : "";
+      if (caseName !== "") {
         const watch = {
-          search,
+          caseName,
           quietMs: snapshotQuietMs,
           maxMs: snapshotMaxMs,
           rounds: snapshotRounds,

@@ -122,6 +122,7 @@ test("a case with at fixes the clock of the page: Date.now and new Date give tha
   const shown = (await import(modulePath)).default;
 
   expect(shown).toEqual({
+    case: "",
     fixtures: [],
     variants: {},
     strict: true,

@@ -6,7 +6,7 @@ Starts a local easel server from dist/server, and runs the remote check of tasks
 easel push of the snapshots in <app>/design/.easel/snapshots, a request of a viewer on a frame of the
 share page, and easel next with the element id and the view. It prints PASS or FAIL remote, and
 exits 1 on FAIL. <dev port> is the port of the Vite server: no snapshot may link to it.
-<frames> is the count of frames that must each have a snapshot (default 1)."
+<frames> is the count of wide frames (1440x900) that must each have a snapshot (default 1)."
 
 [ $# -eq 2 ] || [ $# -eq 3 ] || { echo "$usage"; exit 64; }
 app="$1"
@@ -41,6 +41,7 @@ push_exit=$?
 push_ms=$(( $(date +%s%3N) - push_start ))
 easel push "$canvas" >"$remote/push-again.log" 2>&1
 shots="$(ls "$snapshots"/*.html 2>/dev/null | wc -l)"
+wide="$(ls "$snapshots"/*@1440x900.html 2>/dev/null | wc -l)"
 created="$(grep -c ': created ' "$remote/push.log")"
 again="$(grep -cE ': (created|updated) ' "$remote/push-again.log")"
 dev_links="$(grep -lE "(src|href)=\"https?://(127\.0\.0\.1|localhost):$port|url\(\"?https?://(127\.0\.0\.1|localhost):$port" "$snapshots"/*.html | wc -l)"
@@ -89,7 +90,7 @@ ab open "file://$snapshots/$key.html" >/dev/null
 under="$(ab eval "document.elementFromPoint($rx, $ry)?.closest('[data-easel-id]')?.getAttribute('data-easel-id') ?? 'none'" | tr -d '"')"
 
 ok="no"
-[ "$push_exit" = 0 ] && [ "$shots" -ge "$frames" ] && [ "$created" = "$shots" ] && [ "$again" -lt "$created" ] && [ "$dev_links" = 0 ] &&
+[ "$push_exit" = 0 ] && [ "$wide" -ge "$frames" ] && [ "$created" = "$shots" ] && [ "$again" -lt "$created" ] && [ "$dev_links" = 0 ] &&
   [[ "$element" == "the element: $id in "*"#"* ]] && [ "$under" = "$id" ] && ok="yes"
-line="$shots snapshots for $frames frames; easel push put $created of them in $push_ms ms, again $again; $dev_links snapshots link to the dev server; a request on $key comes back as \"$element\"; the snapshot has $under at that point ($remote)"
+line="$wide wide snapshots for $frames wide frames ($shots in all); easel push put $created of them in $push_ms ms, again $again; $dev_links snapshots link to the dev server; a request on $key comes back as \"$element\"; the snapshot has $under at that point ($remote)"
 if [ "$ok" = yes ]; then echo "PASS remote: $line"; else echo "FAIL remote: $line"; exit 1; fi

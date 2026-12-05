@@ -95,7 +95,7 @@ test("a page that is not a frame of a case sends no snapshot", async () => {
 
   expect(await scope.run(snapshotSend, { input: { case: "" } })).toEqual({ kind: "skipped" });
   expect(
-    await scope.run(snapshotWatch, { input: { search: "", quietMs: 10, maxMs: 100, rounds: 3 } }),
+    await scope.run(snapshotWatch, { input: { caseName: "", quietMs: 10, maxMs: 100, rounds: 3 } }),
   ).toEqual({
     kind: "off",
     sent: 0,
@@ -108,7 +108,7 @@ test("the stage sends a snapshot when the page is quiet, and again after each ch
   const main = frame();
 
   const watch = scope.run(snapshotWatch, {
-    input: { search: "?easel-case=home", quietMs: 50, maxMs: 1_000, rounds: 2 },
+    input: { caseName: "home", quietMs: 50, maxMs: 1_000, rounds: 2 },
   });
   await expect.poll(() => posts.length, { timeout: watchWindowMs }).toBe(1);
   main.querySelector("h1")?.append(" and more");
@@ -121,7 +121,7 @@ test("the stage sends no snapshot before the page has an element with an easel i
   const { scope, posts } = await stage();
 
   const watch = scope.run(snapshotWatch, {
-    input: { search: "?easel-case=home", quietMs: 50, maxMs: 1_000, rounds: 2 },
+    input: { caseName: "home", quietMs: 50, maxMs: 1_000, rounds: 2 },
   });
   const quietRounds = async () =>
     (await scope.run(stageList)).filter((one) => one.label === "embed.pageQuiet").length;
@@ -140,7 +140,7 @@ test("a page that never rests gets a snapshot when the longest wait ends", async
   onTestFinished(() => clearInterval(ticker));
 
   const watch = scope.run(snapshotWatch, {
-    input: { search: "?easel-case=home", quietMs: 100, maxMs: 300, rounds: 1 },
+    input: { caseName: "home", quietMs: 100, maxMs: 300, rounds: 1 },
   });
 
   expect(await watch).toEqual({ kind: "done", sent: 1 });

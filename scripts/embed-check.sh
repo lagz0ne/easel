@@ -239,6 +239,12 @@ live_ms=$(( $(date +%s%3N) - edit_start ))
 cp "$work/home.tsx.orig" "$home_tsx"
 check live "$([ "$live" = yes ] && [ "$live_ms" -lt 3000 ] && echo yes)" "an edit of the copy shows in $live_ms ms with no reload"
 
+no_shot=""
+for src in $frames; do
+  shown="${src##*easel-case=}"
+  [ -f "$app/design/.easel/snapshots/${shown%%&*}@1440x900.html" ] || no_shot="$no_shot ${shown%%&*}"
+done
+[ -z "$no_shot" ] || echo "note remote: no wide snapshot for:$no_shot"
 "$root/scripts/embed-remote.sh" "$app" "$port" "$all" | grep -E '^(PASS|FAIL) remote' || failed=1
 echo "evidence: $work"
 exit "$failed"

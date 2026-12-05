@@ -463,7 +463,7 @@ embed.schemaOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??)
 embed.scopeLists exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?: if if} own{4} depth{1} reach{0} weight{4}
 embed.snapshotBase exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .catch ?:} own{1} depth{1} reach{0} weight{1}
 embed.snapshotSend exits{refused,sent,skipped} faults{} reads{} writes{} calls{embed.pageBoxes,embed.pageHtml} uses{} tree{|| if embed.pageBoxes embed.pageHtml ?:} own{3} depth{3} reach{2} weight{13}
-embed.snapshotWatch exits{done,off} faults{} reads{} writes{} calls{embed.pageQuiet,embed.snapshotSend} uses{} tree{?? if MutationObserver for(embed.pageQuiet ?:(embed.snapshotSend) ?:)} own{6} depth{5} reach{4} weight{46}
+embed.snapshotWatch exits{done,off} faults{} reads{} writes{} calls{embed.pageQuiet,embed.snapshotSend} uses{} tree{if MutationObserver for(embed.pageQuiet ?:(embed.snapshotSend) ?:)} own{6} depth{5} reach{4} weight{46}
 embed.stageAct exits{value} faults{} reads{} writes{} calls{embed.actClick} uses{} tree{?: .filter(??) for(embed.actClick)} own{2} depth{3} reach{1} weight{9}
 embed.stageList exits{value} faults{} reads{} writes{} calls{} uses{embed.stageLog} tree{} own{0} depth{0} reach{0} weight{0}
 embed.stampViews exits{value} faults{} reads{} writes{} calls{embed.insertAt,embed.viewOpenings} uses{} tree{embed.viewOpenings .map embed.insertAt} own{0} depth{3} reach{8} weight{36}
@@ -1728,7 +1728,7 @@ capsule copy exports{format=copy.format,say=copy.say,texts=copy.texts} governs{}
 capsule designProof exports{designProofRun=designProof.run} governs{} config{home,output} hooks{}
 capsule dispatchServer exports{dispatchState=queue.dispatchState} governs{} config{agreement,base,fetch,githubTimeout,maxAttempts,natsTimeout,retryAfter,roundMs,silentAfterMs} hooks{start}
 capsule drawAheadServer exports{} governs{} config{} hooks{start}
-capsule easel.stage exports{markStyle=embed.markStyle,snapshotSend=embed.snapshotSend,snapshotWatch=embed.snapshotWatch,stageAct=embed.stageAct,stageList=embed.stageList,stageLog=embed.stageLog} governs{*} config{act,marks} hooks{run,start}
+capsule easel.stage exports{markStyle=embed.markStyle,snapshotSend=embed.snapshotSend,snapshotWatch=embed.snapshotWatch,stageAct=embed.stageAct,stageList=embed.stageList,stageLog=embed.stageLog} governs{*} config{act,marks,shown} hooks{run,start}
 capsule easel.wire exports{call=embed.wireCall,reset=embed.wireReset,watch=embed.wireWatch} governs{} config{codec,connect,headers,meta,renew,socket,url} hooks{}
 capsule firstLink exports{call=firstLink.call,watch=firstLink.watch} governs{} config{call,replies,watch} hooks{}
 capsule firstPage.server exports{answer=firstPage.answer} governs{} config{html,services} hooks{run,start}
@@ -1831,5 +1831,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{264} lines{60772}
+outside tests files{264} lines{60804}
 outside vendor files{26} lines{3747}
