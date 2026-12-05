@@ -5,9 +5,10 @@ usage="usage: scripts/embed-check.sh [--design <dir>] [--base <commit>] [--creat
 Packs easel, installs it in a fresh clone of create under ~/work/tmp, and runs each success
 check of tasks/embed.md on that clone. Each check prints PASS or FAIL with its evidence.
 It exits 1 when a check fails. It writes nothing in the create repo: the clone is --shared.
---design is the design part to use (fixtures, cases, pieces, easel.config.ts)."
+--design is the design part to use (fixtures, cases, pieces, and vite.config.ts or easel.config.ts). The default is
+the design part of create-design. --base defaults to the commit in <design>/base.json, else HEAD~5 of create."
 
-design=/home/rocky/work/tmp/2026-12-04-embed-poc/create/apps/app/design
+design=/home/rocky/work/tmp/2026-12-04-create-design-fixtures/create/apps/app/design
 base=""
 create=/home/rocky/dev/create
 port=5299
@@ -22,6 +23,7 @@ while [ $# -gt 0 ]; do
 done
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+[ -n "$base" ] || [ ! -f "$design/base.json" ] || base="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).commit ?? "")' "$design/base.json")"
 [ -n "$base" ] || base="$(git -C "$create" rev-parse HEAD~5)"
 work="$(work new "embed-check-$(date +%H%M%S)" | tail -n 1)"
 failed=0
@@ -57,8 +59,10 @@ check copy-patch "$([ "$ids_in_patch" = 0 ] && [ "$applies" = yes ] && [ "$src_d
 edit_text "$home_tsx" 'className="easel-check ' 'className="'
 
 for part in fixtures cases pieces; do cp -r "$design/$part" "$app/design/$part"; done
-cp "$design/easel.config.ts" "$app/design/easel.config.ts"
-edit_all "$app/design/easel.config.ts" 'port: [0-9]+' "port: $port"
+config=easel.config.ts
+[ -f "$design/vite.config.ts" ] && config=vite.config.ts
+cp "$design/$config" "$app/design/$config"
+edit_all "$app/design/$config" 'port: [0-9]+' "port: $port"
 
 easel fixture check >"$work/fixture.log" 2>&1; fixture_exit=$?
 contract="$app/src/accounts/contract.ts"
@@ -103,7 +107,7 @@ trap 'kill -- -"$dev_pid" 2>/dev/null; agent-browser --session "$session" close 
 serve() {
   local start_ms
   start_ms="$(date +%s%3N)"
-  (cd "$app" && exec bun --bun vp dev --config design/easel.config.ts) >>"$work/dev.log" 2>&1 &
+  (cd "$app" && exec bun --bun vp dev --config "design/$config") >>"$work/dev.log" 2>&1 &
   dev_pid=$!
   for _ in $(seq 1 1200); do
     [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/easel")" = 200 ] && break
@@ -206,7 +210,7 @@ read -r all fully named from_code with_line quiet strict seen_faults <<<"$(bun -
 no_line="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).noLine)' "$work/frames.json")"
 check names "$([ "$all" -ge 20 ] && [ "$fully" = "$all" ] && [ "$from_code" = "$named" ] && [ "$with_line" -gt 0 ] && echo yes)" \
   "$fully of $all frames name each visible element; $from_code of $named named elements have a view from the code of the copy; $with_line get cells and ops from a tinker.graph line, the others are in views with no line, so with none ($no_line)"
-check answers "$([ "$quiet" = "$all" ] && echo yes)" \
+check answers "$([ "$all" -ge 20 ] && [ "$quiet" = "$all" ] && echo yes)" \
   "$quiet of $all frames show with no server and no fault ($seen_faults faults seen, $strict frames list members that a strict case does not name; each fault and member: $work/frames.json)"
 
 first="$(echo "$frames" | cut -d' ' -f1)"

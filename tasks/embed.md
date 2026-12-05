@@ -70,7 +70,7 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
 
 ## Plan
 
-- [ ] T0 spec: `SPEC-embed.md`. The layout of `design/`, the id rules, the layers of a fixture, the CLI.
+- [x] T0 spec: `SPEC-embed.md`. The layout of `design/`, the id rules, the layers of a fixture, the CLI.
 - [x] T1 copy and patch: `easel copy`, `easel patch` (POC P1). 4104d7e, 00783c7.
 - [x] T2 Vite plugin: the id walker, the view stamp, the capsule in the entry, `/rpc` closed (POC P2, P3).
 - [x] T3 answers from contracts: a value from each output schema, layers that compound, the check at
@@ -97,7 +97,7 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
       the `.tgz` (`easel/vite`, `easel/embed`, `easel`, `easel-annotations`; `@tinkered/core` a peer). On the
       create copy: the canvas paints 1.6 to 2.4 s after the start; the first frame has content at 9 to 11 s.
 - [x] T8 `scripts/embed-check.sh` (e8eaedb): a fresh `git clone --shared` of create, the pack, each success check.
-      Run 6: each PASS but the graph share of names (82%, the person decides).
+      Run 6: each PASS but the graph share of names (82%, the person decides). Run 12: each PASS.
 - [x] T9 remote (31cb29f, 3ffd53c, T9c): each frame of a case saves a snapshot (DOM, own CSS and assets inline,
       easel ids) and the boxes of its ids in `design/.easel/snapshots/`; `easel push <canvas>` puts each changed
       one; `easel next` prints the element id and the view under the point of a request.
@@ -107,3 +107,8 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
       reloads `/easel` with no restart; the mark outline wins over `outline: none`; the notes have unique keys;
       a case answer can be a list of rules `{ when, use }`, so one address answers each input (gap 5, SPEC rule
       12). `tests/embed-gaps.test.ts`, `tests/embed-canvas.test.ts`, `tests/browser/embed-marks.test.tsx`.
+- [x] T11 names pick D and the frame case (7c31bf2, 9be6320, f817343): the view of an element comes from the code,
+      and `easel next` prints its cells and ops from `tinker.graph`, none when the view has no line (the person,
+      2026-12-05: "Pick D"). A frame keeps its case in `window.name` after a full page load (a sign-in redirect).
+      `scripts/embed-check.sh` runs on the design part of create-design, and its answers check fails on each fault.
+      Run 12 (`~/work/tmp/2026-12-05-embed-check-run12.log`): each check PASS, 37 of 37 frames, 0 faults.

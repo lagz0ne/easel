@@ -48,6 +48,11 @@ an easel Vite plugin, a governance capsule, answers made from the contracts in l
   `!important`; a case answer can be a list of rules `{ when, use }` (`layerMatch`, `layerPick`), and the wire
   passes the input of each call or watch. Still open by design: an id on a shared component marks each use; two
   notes on one element share the element id.
+- T11 7c31bf2, 9be6320, f817343 (the person, 2026-12-05: "Pick D"): the view of an element comes from the code
+  walk; `easel next` prints `reads{...} runs{...}` of that view from `tinker.graph`, empty when the view has no
+  line. A frame keeps its case in `window.name`. `scripts/embed-check.sh` takes the design part of create-design
+  and the base of its `base.json`; the answers check fails on each fault; the remote check counts a wide
+  snapshot for each wide frame. Run 12: each check PASS (`~/work/tmp/2026-12-05-embed-check-run12.log`).
 
 ## In flight
 
@@ -55,13 +60,12 @@ In the ledger: `mission ledger easel/embed --verify`.
 
 ## Next steps
 
-1. The report to the person: `scripts/embed-check.sh` run 6 (`~/work/tmp/2026-12-04-embed-check-run6.log`), each
-   Success check with its evidence. Then "Done" when the graph leg is decided and its check passes.
+1. The person confirms Done with run 12 of `scripts/embed-check.sh`. Then fill "Done:" in `tasks/embed.md`, empty
+   "Touching", free the claims (`mission free`), and ship the docs.
 
 ## Waiting on the human
 
-- The graph share of names (road leg `graph`): 82% of named elements reach a view of
-  `tinker.graph`, Success wants 90%. Pick A: a view with no line has no cells and no ops.
+- Done: the person confirms with the output of `scripts/embed-check.sh` (run 12).
 
 ## Traps
 
@@ -96,6 +100,12 @@ In the ledger: `mission ledger easel/embed --verify`.
 - A request of a viewer waits for `easel agree <canvas> <n>` of an owner before `easel next` can claim it.
 - `work new <slug>` fails when the folder exists: the check scripts add the time to the slug.
 - A frame of the POC design that a strict case breaks shows the error page of create: the snapshot shows it too.
+- The POC design (`~/work/tmp/2026-12-04-embed-poc`) is old: on the newer create, 30 of 37 frames show the error
+  page. Use the design part of create-design, the default of `embed-check.sh`.
+- A frame keeps its case in `window.name`. A sign-in redirect drops `?easel-case` from the URL.
+- `tinker.graph` counts lines outside the tests. An edit after `tinker graph --write` made main red (9be6320, 5 lines;
+  the ship formatted 2 test files, and I edited SPEC-embed.md). Write the graph last, just before the ship.
+- Do not edit `scripts/embed-check.sh` while it runs: bash reads the file as it goes.
 
 ## Start here
 
