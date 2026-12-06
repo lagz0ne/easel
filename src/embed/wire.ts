@@ -166,15 +166,15 @@ export const wireWatch = operation({
   label: "embed.wireWatch",
   input: transport.watchInput,
   depends: { wireReply },
-  run: async ({ wireReply }, { input }) => {
+  run: async ({ wireReply }, { input, signal }) => {
     const ask = askShape.safeParse(input.value);
     input.push(
       ask.success
         ? { ok: true, value: ask.data }
         : wireReply.run({ input: { address: input.address, value: input.value } }),
     );
-    const { left } = input;
-    if (left === undefined || left.aborted) return;
+    const left = input.left ?? signal;
+    if (left.aborted) return;
 
     await new Promise<void>((done) => left.addEventListener("abort", () => done(), { once: true }));
   },

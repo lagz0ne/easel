@@ -40,12 +40,14 @@ export const canvasModule = operation({
         : `import annotations from ${JSON.stringify(annotations)};`;
     const lines = [
       notes,
+      'import { createScope } from "@tinkered/core";',
       'import { createElement } from "react";',
       'import { createRoot } from "react-dom/client";',
       `import { EaselCanvas } from ${JSON.stringify(canvas)};`,
       ...names.map((name, index) => `import case${index} from ${JSON.stringify(cases[name])};`),
       `const cases = [${names.map((name, index) => `{ ...case${index}, name: ${JSON.stringify(name)} }`).join(", ")}];`,
-      'createRoot(document.getElementById("easel")).render(createElement(EaselCanvas, { cases, annotations }));',
+      "const scope = await createScope({ capsules: [] }).ready;",
+      'createRoot(document.getElementById("easel")).render(createElement(EaselCanvas, { cases, annotations, scope }));',
       "",
     ];
     return lines.join("\n");

@@ -79,6 +79,19 @@ In the ledger: `mission ledger easel/embed --verify`.
 - Tinker 0.36 (create) names the unit of a run event `op`, and 0.37 names it `target`. A cell write in a
   run hook gives WriteInRead: the stage keeps its runs in the resource `stageLog`.
 - `event.config.<x>` in a hook is a Presence (`{ present, value }`).
+- The client of a keyed board opens its watch again 50 ms after the watch ends. The transport of
+  create gives no `left` signal, so `wireWatch` waits on the signal of its run. Before 12-06 it ended
+  at once: each studio frame asked each board ~10 times a second, and the full canvas showed the
+  "no answer in 15 s" page of the app (`noAnswerMs`, `cmds/browser.tsx`).
+- All frames of the canvas are same-origin iframes, so they share one main thread. The canvas starts
+  4 frames at a time, and only the frames near the view. A check that opens one frame at a time
+  does not see a slow canvas: `embed-check.sh` scrolls the whole canvas and fails on
+  `[data-error-page]`.
+- A file changed in `node_modules/easel` of a copy needs a restart of Vite and a new browser session
+  (the browser keeps the old module in its cache). The plugin itself is the bundle `src/embed/vite.js`
+  of `scripts/embed-pack.sh`, and a new file in `src/embed` must go in its list.
+- A focus (React `autoFocus`) or a `scrollIntoView` in a frame also scrolls the canvas around it.
+  `inert` on the iframe does not stop it. The stage op `holdCanvas` puts the scroll of the canvas back.
 - The POC dev server: `bun --bun vp dev --config design/easel.config.ts --configLoader native` in
   `~/work/tmp/2026-12-04-embed-poc/create/apps/app`, port 5199. A plugin change needs a restart.
 - `gh run list --commit` needs the full sha. `viewer-overlays.test.tsx` (phone menu) can time out in CI.

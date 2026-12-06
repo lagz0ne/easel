@@ -58,6 +58,48 @@ const keptRuns = { role: "state", explain: "Each run that the easel stage saw, i
 
 const caseClicks = { role: "worker", explain: "Clicks the steps of the case after start" } as const;
 
+const canvasKept = {
+  role: "worker",
+  explain: "Keeps the scroll of the canvas when the frame focuses or shows an element",
+} as const;
+
+export const holdCanvas = operation({
+  label: "embed.holdCanvas",
+  input: z.custom<Window & typeof globalThis>(
+    (value) => typeof value === "object" && value !== null,
+  ),
+  run: (_, { input: frame }) => {
+    const outer = frame.parent;
+    if (Reflect.get(frame, "parent") === undefined || outer === frame) {
+      return { kind: "alone" as const };
+    }
+
+    const focus = frame.HTMLElement.prototype.focus;
+    const show = frame.Element.prototype.scrollIntoView;
+
+    Object.defineProperty(frame.HTMLElement.prototype, "focus", {
+      configurable: true,
+      writable: true,
+      value(this: HTMLElement, options?: FocusOptions) {
+        const { scrollX, scrollY } = outer;
+        Reflect.apply(focus, this, [options]);
+        outer.scrollTo(scrollX, scrollY);
+      },
+    });
+    Object.defineProperty(frame.Element.prototype, "scrollIntoView", {
+      configurable: true,
+      writable: true,
+      value(this: Element, place?: boolean | ScrollIntoViewOptions) {
+        const { scrollX, scrollY } = outer;
+        Reflect.apply(show, this, [place]);
+        outer.scrollTo(scrollX, scrollY);
+      },
+    });
+
+    return { kind: "held" as const };
+  },
+});
+
 const frameSnapshots = {
   role: "worker",
   explain:
@@ -272,6 +314,7 @@ export const easelStage = capsule({
       const shown = event.config.shown;
       const caseName = shown.present ? shown.value : "";
       if (caseName !== "") {
+        await event.run(holdCanvas, { input: globalThis }, canvasKept);
         const watch = {
           caseName,
           quietMs: snapshotQuietMs,

@@ -12,6 +12,8 @@ import { faultKinds, layerAnswer, layerFind, layerPick, layersModule } from "@/e
 import type { BoardFixture, Case, Fixture, Layers } from "@/embed/layers";
 import { easelWire, missBanner, wireLayers, wireUnnamed } from "@/embed/wire";
 
+import { provesNothingIn, until } from "./support/wait";
+
 const closers: Array<() => unknown> = [];
 
 afterEach(async () => {
@@ -183,6 +185,40 @@ test("a keyed board gets an ask on its watch, then the members of the variant fr
 
   expect(texts).toEqual(["g Kem", "g Bình"]);
   expect(scope.resolve(shelfBoard.note).get()).toBe("Xin chào");
+});
+
+test("a keyed board asks one time while its watch stays open, and does not ask again each 50 ms", async () => {
+  const asks = { count: 0 };
+  const counted: BoardFixture<typeof shelfCells> = {
+    cells: shelfCells,
+    answers: {
+      "items.ask": {
+        one: {
+          set: () => {
+            asks.count += 1;
+            return [{ group: "x", id: "1", text: "Kem" }];
+          },
+        },
+      },
+    },
+  };
+  const wire = easelWire({ url: "ws://app/rpc" });
+  const scope = await createScope({
+    tags: [wireLayers({ fixtures: [counted], variants: { "items.ask": "one" } })],
+    capsules: [exits({ file: process.env.TINKER_EXITS }), wire, shelfBoard({ read: wire })],
+  }).ready;
+  closers.push(() => scope.close());
+
+  const read = scope.resolve(shelfBoard.items.where({ group: "g" }));
+  closers.push(read.watch(() => undefined));
+  await until(
+    "the first answer of the board",
+    () => read.get().length > 0,
+    () => asks.count,
+  );
+
+  await provesNothingIn("a second ask of the board", () => asks.count > 1, 500);
+  expect(asks.count).toBe(1);
 });
 
 test("a board fixture finds the output of a keyed cell only at <key>.ask, and of a plain cell only at its key", async () => {

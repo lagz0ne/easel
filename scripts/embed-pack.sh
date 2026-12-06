@@ -19,7 +19,7 @@ sha="$(git -C "$root" rev-parse --short HEAD 2>/dev/null || echo local)"
 rm -rf "$pkg"
 mkdir -p "$pkg/src/embed" "$pkg/bin"
 
-for name in annotations.ts base.ts canvas.tsx client.ts layers.ts stage.ts wire.ts; do
+for name in annotations.ts base.ts canvas.tsx client.ts frames.ts layers.ts stage.ts wire.ts; do
   cp "$root/src/embed/$name" "$pkg/src/embed/$name"
 done
 

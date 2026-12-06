@@ -1,4 +1,7 @@
+import type { Scope } from "@tinkered/core";
+
 import type { Annotation } from "./annotations";
+import { frameWatch } from "./frames";
 import type { Case, Viewport } from "./layers";
 
 export type ShownCase = Case & { name: string };
@@ -37,10 +40,9 @@ export function EaselFrame({ shown, viewport }: { shown: ShownCase; viewport: Vi
       <figcaption>{viewport}</figcaption>
       <iframe
         title={`${shown.name} at ${viewport}`}
-        src={src}
+        data-easel-src={src}
         width={width}
         height={height}
-        loading="lazy"
         style={{ transform: `scale(${scale})` }}
       />
     </figure>
@@ -50,12 +52,19 @@ export function EaselFrame({ shown, viewport }: { shown: ShownCase; viewport: Vi
 export function EaselCanvas({
   cases,
   annotations = [],
+  scope,
 }: {
   cases: readonly ShownCase[];
   annotations?: readonly Annotation[];
+  scope: Pick<Scope.Handle, "run">;
 }) {
   return (
-    <main className="easel-canvas">
+    <main
+      className="easel-canvas"
+      ref={(canvas) => {
+        if (canvas !== null) void scope.run(frameWatch, { input: canvas });
+      }}
+    >
       <style>{canvasStyle}</style>
       <h1>easel: {cases.length} cases</h1>
       {annotations.length > 0 ? (

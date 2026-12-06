@@ -26,6 +26,9 @@
       "src/embed/vite.server.ts": {
         "easel": "The Vite plugin entry: the design/vite.config.ts of the app calls it before any scope exists, and Vite calls its hooks."
       },
+      "src/embed/stage.ts": {
+        "value": "holdCanvas puts these in place of HTMLElement.focus and Element.scrollIntoView in a frame of the canvas: React and the app call them, no easel graph runs them."
+      },
       "src/kit/easel-frame.ts": {
         "frameLogic": "@easel/frame's API for frame code (SPEC-kit \u00a7 App frames): a frame calls it as a plain function at module level; no easel graph runs it.",
         "cn": "@easel/frame's API for frame code: the cn of shadcn/ui, called in className as a plain function by frame code and the kit's pieces.",

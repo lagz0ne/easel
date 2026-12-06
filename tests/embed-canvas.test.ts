@@ -37,13 +37,15 @@ test("the canvas module imports each case, names it, and mounts the canvas of ea
 
   expect(code.split("\n")).toEqual([
     "const annotations = [];",
+    'import { createScope } from "@tinkered/core";',
     'import { createElement } from "react";',
     'import { createRoot } from "react-dom/client";',
     'import { EaselCanvas } from "/easel/src/embed/canvas.tsx";',
     'import case0 from "/d/cases/empty.ts";',
     'import case1 from "/d/cases/home.ts";',
     'const cases = [{ ...case0, name: "empty" }, { ...case1, name: "home" }];',
-    'createRoot(document.getElementById("easel")).render(createElement(EaselCanvas, { cases, annotations }));',
+    "const scope = await createScope({ capsules: [] }).ready;",
+    'createRoot(document.getElementById("easel")).render(createElement(EaselCanvas, { cases, annotations, scope }));',
     "",
   ]);
   expect(scope.run(canvasPage)).toContain('<script type="module" src="/@easel/canvas"></script>');

@@ -435,7 +435,11 @@ embed.designChange exits{layers,other} faults{} reads{} writes{} calls{} uses{} 
 embed.designLayers exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(.then(.filter .map) .then) .map .then .then} own{0} depth{3} reach{0} weight{0}
 embed.dropEarlyRpc exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.elementOpenings exits{value} faults{} reads{} writes{} calls{embed.jsxRoot,embed.packageImports} uses{embed.jsx} tree{embed.packageImports .filter(embed.jsxRoot && ||)} own{2} depth{2} reach{2} weight{13}
+embed.frameSeen exits{away,stopped,waits} faults{} reads{} writes{} calls{} uses{embed.frameLine} tree{if(&& if) if if} own{6} depth{2} reach{0} weight{6}
+embed.frameStart exits{started} faults{} reads{} writes{} calls{} uses{embed.frameLine} tree{for(.addEventListener(&&) setTimeout(&&) ??)} own{3} depth{2} reach{0} weight{3}
+embed.frameWatch exits{watched} faults{} reads{} writes{} calls{embed.frameSeen,embed.frameStart} uses{} tree{IntersectionObserver(if for(if(embed.frameSeen)) embed.frameStart) .addEventListener(embed.frameStart) for} own{8} depth{5} reach{2} weight{34}
 embed.graphViews exits{value} faults{} reads{} writes{} calls{} uses{} tree{for(if ?? ?? .map(.filter) ?? ??)} own{3} depth{3} reach{0} weight{3}
+embed.holdCanvas exits{alone,held} faults{} reads{} writes{} calls{} uses{} tree{|| if fn fn} own{2} depth{1} reach{0} weight{2}
 embed.injectStage exits{injected,noCapsules} faults{} reads{} writes{} calls{embed.insertAt,embed.scopeLists} uses{} tree{if embed.scopeLists embed.insertAt} own{1} depth{1} reach{2} weight{5}
 embed.inlineAssets exits{value} faults{} reads{} writes{} calls{embed.assetData} uses{} tree{.map(??) .filter(&&) for(embed.assetData) .replace(|| ?:)} own{5} depth{2} reach{1} weight{11}
 embed.insertAt exits{value} faults{} reads{} writes{} calls{} uses{} tree{.sort .reduce} own{0} depth{1} reach{0} weight{0}
@@ -475,7 +479,7 @@ embed.wireReply exits{decode,encode,failed,invalid,link,missing,refused,value} f
 embed.wireReset exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.wireStamp exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| if .map(&& ?:)} own{5} depth{2} reach{0} weight{5}
 embed.wireUnnamed exits{value} faults{} reads{} writes{} calls{} uses{embed.wireMisses} tree{} own{0} depth{0} reach{0} weight{0}
-embed.wireWatch exits{value} faults{} reads{} writes{} calls{embed.wireReply} uses{} tree{?:(embed.wireReply) || if Promise(.addEventListener)} own{3} depth{5} reach{27} weight{311}
+embed.wireWatch exits{value} faults{} reads{} writes{} calls{embed.wireReply} uses{} tree{?:(embed.wireReply) ?? if Promise(.addEventListener)} own{2} depth{5} reach{27} weight{310}
 firstLink.call exits{decode,encode,failed,invalid,link,missing,refused,value} faults{?} reads{} writes{} calls{slot:firstLink.innerCall} uses{firstLink.givenLeft} tree{?:(slot:firstLink.innerCall)} own{1} depth{1} reach{1} weight{2}
 firstLink.watch exits{value} faults{?} reads{} writes{} calls{slot:firstLink.innerWatch} uses{firstLink.givenLeft} tree{if(slot:firstLink.innerWatch) .catch .then fn(.then) slot:firstLink.innerWatch} own{1} depth{2} reach{1} weight{1}
 firstPage.answer exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
@@ -1796,7 +1800,7 @@ hook accessServer#start reads{} writes{} runs{access.checkFile,access.checkMode,
 hook dispatchServer#start reads{} writes{} runs{queue.makeDispatchTables,queue.makeStartTables} wraps{} uses{queue.dispatcher}
 hook drawAheadServer#start reads{} writes{} runs{} wraps{} uses{pictures.drawAhead.loop}
 hook easel.stage#run reads{} writes{} runs{} wraps{} uses{embed.stageLog}
-hook easel.stage#start reads{} writes{} runs{embed.markStyle,embed.snapshotWatch,embed.stageAct} wraps{} uses{}
+hook easel.stage#start reads{} writes{} runs{embed.holdCanvas,embed.markStyle,embed.snapshotWatch,embed.stageAct} wraps{} uses{}
 hook firstPage.server#run reads{firstPage.serverSide.get} writes{} runs{} wraps{firstPage.answer} uses{}
 hook firstPage.server#start reads{} writes{firstPage.serverSide.set} runs{} wraps{} uses{?}
 hook frame.controlValues#start reads{?} writes{?} runs{} wraps{} uses{}
@@ -1831,5 +1835,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{264} lines{60809}
+outside tests files{265} lines{60967}
 outside vendor files{26} lines{3747}

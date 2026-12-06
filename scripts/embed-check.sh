@@ -141,7 +141,40 @@ unserve
 serve
 check start "$([ "$canvas_ms" -lt 5000 ] && echo yes)" "the canvas at /easel paints $canvas_ms ms after the start of the Vite server; the first frame has content at $frame_ms ms (the first start after the install: $cold_ms ms, as Vite optimizes the packages)"
 
-frames="$(ab eval '[...document.querySelectorAll("iframe")].filter((f) => f.width === "1440").map((f) => f.getAttribute("src")).join(" ")' | tr -d '"')"
+cat >"$work/canvas.js" <<'JS'
+JSON.stringify((() => {
+  const live = [...document.querySelectorAll("iframe[data-easel-live]")];
+  const settled = live.filter((f) => (f.contentDocument?.querySelectorAll("[data-easel-id]").length ?? 0) > 0).length;
+  const failed = live.filter((f) => f.contentDocument?.querySelector("[data-error-page]")).map((f) => f.title);
+  const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+  return { live: live.length, settled, failed, names: live.map((f) => f.title), bottom, all: document.querySelectorAll("iframe").length };
+})())
+JS
+: >"$work/canvas.jsonl"
+scan_start="$(date +%s)"
+for _ in $(seq 1 300); do
+  for _ in $(seq 1 120); do
+    seen="$(ab eval "$(cat "$work/canvas.js")" | bun -e 'console.log(JSON.parse(await Bun.stdin.text()))')"
+    echo "$seen" | bun -e 'const s = JSON.parse(await Bun.stdin.text()); process.exit(s.live > 0 && s.settled === s.live ? 0 : 1)' && break
+    sleep 0.5
+  done
+  echo "$seen" >>"$work/canvas.jsonl"
+  echo "$seen" | bun -e 'process.exit(JSON.parse(await Bun.stdin.text()).bottom ? 0 : 1)' && break
+  ab eval 'window.scrollBy(0, innerHeight)' >/dev/null
+  sleep 0.3
+done
+scan_s=$(( $(date +%s) - scan_start ))
+read -r canvas_all canvas_seen canvas_failed failed_names <<<"$(bun -e '
+const rows = (await Bun.file(process.argv[1]).text()).trim().split("\n").map((line) => JSON.parse(line));
+const seen = new Set(rows.flatMap((r) => r.names));
+const failed = new Set(rows.flatMap((r) => r.failed));
+console.log(rows.at(-1)?.all ?? 0, seen.size, failed.size, [...failed].join(",").replaceAll(" ", "_") || "none");
+' "$work/canvas.jsonl")"
+check canvas "$([ "$canvas_all" -ge 20 ] && [ "$canvas_seen" = "$canvas_all" ] && [ "$canvas_failed" = 0 ] && echo yes)" \
+  "a scroll through the whole canvas shows $canvas_seen of $canvas_all frames in $scan_s s; $canvas_failed show the error page of the app ([data-error-page]: $failed_names; each step: $work/canvas.jsonl)"
+ab eval 'window.scrollTo(0, 0)' >/dev/null
+
+frames="$(ab eval '[...document.querySelectorAll("iframe")].filter((f) => f.width === "1440").map((f) => f.dataset.easelSrc).join(" ")' | tr -d '"')"
 cat >"$work/frame.js" <<JS
 (() => {
   const shown = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
