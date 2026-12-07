@@ -73,6 +73,18 @@ test(
 );
 
 test(
+  "the pack holds the integration guide as its README, so an agent in the app finds it in node_modules/easel",
+  async () => {
+    const { run, pkg } = packed();
+
+    expect(run.exitCode).toBe(0);
+    const readme = await Bun.file(join(pkg, "README.md")).text();
+    expect(readme).toBe(await Bun.file("docs/embed-guide.md").text());
+  },
+  packWindowMs,
+);
+
+test(
   "the pack with no out folder prints its usage and exits 64",
   () => {
     const run = Bun.spawnSync(["bash", "scripts/embed-pack.sh"]);

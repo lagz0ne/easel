@@ -4,7 +4,7 @@ set -euo pipefail
 usage="usage: scripts/embed-pack.sh <out-dir>
 Packs easel for the design part of a Tinker app, and prints the path of the .tgz.
 The package has the Vite plugin (easel/vite), the types (easel/embed), the CLI (easel)
-and the bin easel-annotations for the stages of tinker.json. The plugin and the CLI
+and the bin easel-annotations for the stages of tinker.json. Its README is docs/embed-guide.md. The plugin and the CLI
 hold their own @tinkered/core; the client files use the core of the app (a peer)."
 
 if [ "${1:-}" = "" ] || [ "${1:-}" = "--help" ]; then
@@ -22,6 +22,7 @@ mkdir -p "$pkg/src/embed" "$pkg/bin"
 for name in annotations.ts base.ts canvas.tsx client.ts frames.ts layers.ts stage.ts wire.ts; do
   cp "$root/src/embed/$name" "$pkg/src/embed/$name"
 done
+cp "$root/docs/embed-guide.md" "$pkg/README.md"
 
 outside=(--external oxc-parser --external "@oxc-parser/*" --external lightningcss --external "lightningcss-*"
   --external vite --external vite-plus)
