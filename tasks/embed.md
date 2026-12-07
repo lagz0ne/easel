@@ -1,6 +1,6 @@
 # Mission: embed (easel in the design part of a Tinker app)
 
-Lead: easel embed lead (paseo 4a38a3a, `m: embed`). Accepted: 2026-12-04, the person: "yes, that looks good". Done: -.
+Lead: easel embed lead (paseo 4a38a3a, `m: embed`). Accepted: 2026-12-04, the person: "yes, that looks good". Done: 2026-12-07, 0712b92 (run 16: 10 of 10 PASS) and the guide `docs/embed-guide.md` (108b915 and its cold-run fixes); the person, 2026-12-07: "we should conclude the easel repo".
 
 ## Mission
 
@@ -61,12 +61,7 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
 
 ## Touching
 
-- `SPEC-embed.md`, `tasks/embed.md`, `docs/handoff/embed.md`
-- `src/cli/design.ts`, `src/cli/design-*.ts`, `src/embed/`
-- `src/cli/frames.ts` (`sendPut` is exported) and `src/cli/queue.ts` (`easel next` prints the element)
-- `scripts/embed-pack.sh`, `scripts/embed-check.sh`, `scripts/embed-remote.sh`
-- `tests/cli-design*.test.ts`, `tests/embed-*.test.ts`, `tests/browser/embed-*.test.tsx`
-- `cmds/easel.ts` and `src/cli/index.ts`: the lines of the design commands only
+- none: the mission is done.
 
 ## Plan
 
@@ -112,3 +107,10 @@ that will be compounded". The way: `~/work/tmp/2026-12-04-embed-poc/NOTES.md`, P
       2026-12-05: "Pick D"). A frame keeps its case in `window.name` after a full page load (a sign-in redirect).
       `scripts/embed-check.sh` runs on the design part of create-design, and its answers check fails on each fault.
       Run 12 (`~/work/tmp/2026-12-05-embed-check-run12.log`): each check PASS, 37 of 37 frames, 0 faults.
+- [x] T12 the whole canvas (0712b92): `wireWatch` waits on the signal of its run; 4 frames load at a time, near the
+      view; `holdCanvas` keeps the scroll. Run 16: 10 of 10 PASS, 94 of 94 frames in 49 s, 0 error pages.
+- [x] T13 the integration guide `docs/embed-guide.md` (108b915), in the package as `README.md`. A fresh agent
+      followed it alone on a clean clone of create: 2 cases on the canvas, fixture check 0 bad, a patch that applies,
+      in 25 min, no blocker. Its 12 gaps are fixed in the guide
+      (`~/work/tmp/2026-12-07-easel-guide-cold-032551/REPORT.md`).
+- [-] Host at create.vibea.dev/easel (plan B): cut, the person 2026-12-07 concludes the easel repo.

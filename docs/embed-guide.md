@@ -22,8 +22,11 @@ Your app must have all of these. Check each one before you start.
 | The client talks to the server through `@tinkered/bun/client` | `grep -rn "@tinkered/bun/client" src tinker cmds` gives a line            |
 | One client entry that makes the scope with `capsules: [`      | for example `cmds/browser.tsx`: `grep -n "capsules: \[" cmds/browser.tsx` |
 | An `index.html` for that entry                                | for example `cmds/index.html`                                             |
-| A current `tinker.graph` in the app folder                    | `bun x tinker check` prints `tinker check: OK`                            |
+| A current `tinker.graph` in the app folder                    | `bun x tinker check --no-tests` gives no finding (see below)              |
 | React, Vite with `@vitejs/plugin-react`, and Bun              | `bun --version`; the app builds its client with Vite                      |
+
+Run the app's own steps before `tinker check` first. For `create`, that is `bun scripts/embed-client.ts`
+(its `check:plain` script shows them). `--no-tests` skips the tests of the app, which can need a database.
 
 easel was proven on the app `create` with `vite-plus` (`vp`). A plain `vite` is not tested. If a
 need is not there, stop and tell the person. Do not change `src` to make easel fit.
@@ -33,7 +36,9 @@ in a monorepo. Run each `easel` command in the app folder.
 
 ## 2. Install the package
 
-easel is not on a package registry. Make the package from the easel repo, then add it as a dev package.
+easel is not on a package registry. Make the package from the easel repo, put the `.tgz` in the repo
+of the app, then add it as a dev package by a relative path. An absolute path works only on your
+machine: `offload` and CI fail with `failed to download easel@/home/...: ENOENT`.
 
 1. Make the package. The script prints the path of the `.tgz`:
 
@@ -41,11 +46,16 @@ easel is not on a package registry. Make the package from the easel repo, then a
    ~/dev/easel/scripts/embed-pack.sh ~/work/tmp/easel-pack
    ```
 
-2. In the app folder, add it:
+2. In the app folder, copy it to `vendor/` and add it:
 
    ```sh
-   bun add -d ~/work/tmp/easel-pack/easel-0.0.0-<sha>.tgz
+   mkdir -p vendor
+   cp ~/work/tmp/easel-pack/easel-0.0.0-<sha>.tgz vendor/
+   bun add -d ./vendor/easel-0.0.0-<sha>.tgz
    ```
+
+   `package.json` must show `"easel": "./vendor/easel-0.0.0-<sha>.tgz"`. Commit the `.tgz`,
+   `package.json` and the lockfile together. Remove the old `.tgz` when you add a new one.
 
 3. Add these lines to the `.gitignore` of the app folder. All other files of `design/` go in git.
 
@@ -55,6 +65,9 @@ easel is not on a package registry. Make the package from the easel repo, then a
    ```
 
 Check: `./node_modules/.bin/easel --help` lists `easel copy`, and `node_modules/easel/README.md` is this guide.
+
+In the design part, use `easel fixture` (singular). `easel fixtures` and `easel cases` in the help are
+commands of the main easel.
 
 To get a newer easel later, do steps 1 and 2 again, then start the dev server again (step 6).
 
@@ -79,6 +92,15 @@ To get a newer easel later, do steps 1 and 2 again, then start the dev server ag
 
 Check: `grep -rc "data-easel-id" design/copy/src | grep -v ":0" | head` shows files, and `git status src`
 shows no change.
+
+3. Keep `design/` out of the checks of the app. The copy is a second copy of `src`, and the rules of
+   the app do not apply to it. Without this step, `tinker check` lints `design/copy/` and fails.
+   - Lint: in the app's `vite.config.ts`, add `ignorePatterns: ["design/**"]` to `lint`.
+   - Types: the `include` of the app's `tsconfig.json` must not hold `design`.
+   - Graph: `tinker.graph` gets a line `outside design files{n} lines{n}`. Run `bun x tinker graph --write`
+     after each change in `design/`, and commit `tinker.graph` with it.
+
+Check: the check of step 1 gives no finding again.
 
 ## 4. Write the Vite config of the design part
 
@@ -112,7 +134,8 @@ export default defineConfig({
 3. `resolve.alias`: the aliases of the app's own Vite config, each one pointed into `copy/`.
 4. `server.fs.allow`: the app folder, and the `node_modules` folder of the repo root in a monorepo.
 
-Keep `host: "127.0.0.1"`. The dev server must not listen on a public address.
+Keep `host: "127.0.0.1"`. The dev server must not listen on a public address. Leave out the other
+plugins of the app (for example a page guard) and its `/rpc` proxy: easel gives the answers.
 
 Then write `design/tsconfig.json`, so the editor and `tsc` know the aliases in the design files:
 
@@ -128,15 +151,17 @@ Then write `design/tsconfig.json`, so the editor and `tsc` know the aliases in t
 
 A frame gets each answer from layers. These are the words:
 
-- **base:** easel makes one valid value from the output schema of each contract member. It is the same
-  at each run.
+- **base:** easel makes one valid value from the output schema of a contract member. It is the same at
+  each run. easel makes a base only for the members of an api that has a fixture file. A member with
+  no fixture file gets the fault `missing`. So make a fixture file for each api that a screen uses,
+  also when it has no variants.
 - **variant:** a named change of the base, or of another variant (`from`). Variants compound.
 - **fault:** a variant that fails the call, for example `{ fault: { kind: "refused" } }`.
 - **case:** one screen at one route, with a variant for each member that the screen runs or watches.
 
 ### Fixtures
 
-A fixture file is `design/fixtures/<area>.ts`. Make one for each api of the contracts:
+A fixture file is `design/fixtures/<area>.ts`. Make one for each rpc api of the contracts:
 
 ```sh
 ./node_modules/.bin/easel fixture new account --api @/accounts/contract#accountApi
@@ -161,7 +186,9 @@ export default {
 } satisfies Fixture<typeof accountApi>;
 ```
 
-For the cells of a `remoteData` board (a keyed watch), use `BoardFixture` and the object of cells:
+`easel fixture new` is for an rpc api only. For the cells of a `remoteData` board (a keyed watch), write
+the file by hand: import the data cells that the app gives to `remoteData({ ... })`, put them in
+`cells`, and use `BoardFixture`. The address of a board is `<cell>.ask`.
 
 ```ts
 import type { BoardFixture } from "easel/embed";
@@ -183,6 +210,18 @@ export default {
 ```
 
 Put data that more fixtures use (people, dates) in `design/pieces/<name>.ts`, and import it.
+
+### Which members a case needs
+
+`easel fixture check` does not know which members a route runs. Find them in 3 steps:
+
+1. Read the loader of the route in the app (its page file) and name each member that it runs.
+2. Make the case `strict: true`, and open the canvas (step 6).
+3. The frame shows a bar with each member that the screen used and the case does not name (for
+   example the members of the nav bar). Add each one to the case, with a fixture file if it has none.
+
+For a signed-in member, give a token preset, or an `in` answer for the status member of the app. For
+the sign-in page, give an `out` answer, and a `refused` fault for the member of the current person.
 
 ### Cases
 
@@ -247,7 +286,8 @@ Check, for each frame:
 
 - The frame shows the screen, not the error page of the app.
 - A strict case shows no bar of members that it does not name. If it does, add those addresses to the case.
-- The browser console of the frame has no `fault` line from easel.
+- The browser console has no line with `fault: "missing"`. The app writes it as `rpc fault` or
+  `remoteData fault`, with the address that has no answer.
 
 ## 7. Change the design, then send it back to `src`
 
@@ -293,6 +333,9 @@ The stage gives `easel/annotation-moved` when the view of an id changed, and `ea
 when no element has the id. Each finding has one line and its fix. You can also run
 `./node_modules/.bin/easel annotations check`.
 
+To find the view of an element id, write its file and any name, then run `easel annotations check`. It
+prints the right view, for example `is now src/home/home.tsx#CardBody`.
+
 ## 9. Check the look against the tokens of the app
 
 Each frame saves a snapshot in `design/.easel/snapshots/<case>@<W>x<H>.html` while the canvas is open.
@@ -303,8 +346,9 @@ Judge the snapshots against the design tokens of the app:
 ./node_modules/.bin/easel tokens check design/.easel/snapshots/*.html
 ```
 
-The first run keeps the findings of today in `design/.easel/look-baseline.json`. After that, the check
-shows only new findings, and exits 1 when there is one.
+The first run keeps the findings of today in `design/.easel/look-baseline.json`: the look of the app as
+it is. Read them one time; they do not fail the check. After that, the check shows only new findings,
+and exits 1 when there is one.
 
 ## 10. Review on the main easel (optional)
 
@@ -333,6 +377,9 @@ The main easel gets snapshots only. It never opens a path into your machine.
 | `Failed to resolve` a package under `node_modules` | Add the root `node_modules` of the monorepo to `server.fs.allow`.                                                                                          |
 | The HMR socket does not connect                    | The app opens an early `/rpc` socket. easel drops `window.earlyRpc` from `index.html` and closes each `/rpc` upgrade; keep `index.html` in the copy paths. |
 | A new easel package changes nothing                | Stop the dev server and start it again. Open the canvas in a new browser session: the browser keeps old modules.                                           |
+| `failed to download easel@/home/...: ENOENT`       | The `.tgz` was added by an absolute path. Do step 2 again with `vendor/` and a relative path.                                                              |
+| `tinker check` fails on a file in `design/copy/`   | Keep `design/` out of the checks of the app (step 3, item 3).                                                                                              |
+| `tinker/graph outside design`                      | Run `bun x tinker graph --write` and commit `tinker.graph`.                                                                                                |
 | `easel copy` refuses                               | The copy has changes that no patch holds. Run `easel patch` first, or `easel copy ... --force`.                                                            |
 | `@tinkered/core` 0.38 or later                     | easel accepts `>=0.36.12 <0.38`. Ask the easel lead for a new package.                                                                                     |
 

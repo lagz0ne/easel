@@ -54,18 +54,22 @@ an easel Vite plugin, a governance capsule, answers made from the contracts in l
   and the base of its `base.json`; the answers check fails on each fault; the remote check counts a wide
   snapshot for each wide frame. Run 12: each check PASS (`~/work/tmp/2026-12-05-embed-check-run12.log`).
 
+- T12 0712b92: the whole canvas shows (run 16: 10 of 10 PASS, 94 of 94 frames).
+- T13 the integration guide `docs/embed-guide.md`, in the package as `README.md`; a cold run by a fresh agent
+  passed with no blocker, and its gaps are fixed (`~/work/tmp/2026-12-07-easel-guide-cold-032551/REPORT.md`).
+- Done: the person, 2026-12-07: "we should conclude the easel repo". The host at create.vibea.dev/easel is cut.
+
 ## In flight
 
 In the ledger: `mission ledger easel/embed --verify`.
 
 ## Next steps
 
-1. The person confirms Done with run 12 of `scripts/embed-check.sh`. Then fill "Done:" in `tasks/embed.md`, empty
-   "Touching", free the claims (`mission free`), and ship the docs.
+1. None. The mission is done. To use easel in an app, follow `docs/embed-guide.md`.
 
 ## Waiting on the human
 
-- Done: the person confirms with the output of `scripts/embed-check.sh` (run 12).
+- Nothing.
 
 ## Traps
 
