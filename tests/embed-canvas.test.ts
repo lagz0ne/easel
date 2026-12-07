@@ -112,7 +112,13 @@ test("a case file added to design/cases shows on the canvas with no restart of t
   const shown = await server.moduleGraph.ensureEntryFromUrl("/@easel/canvas");
   shown.transformResult = { code: "the canvas before the new case", map: null };
 
-  await Bun.write(join(app, "design", "cases", "later.ts"), caseText);
+  const cases = join(app, "design", "cases");
+  await until(
+    "the watcher of the Vite server to scan design/cases, so that it sees the new file as added",
+    () => Object.hasOwn(server.watcher.getWatched(), cases),
+    () => Object.keys(server.watcher.getWatched()),
+  );
+  await Bun.write(join(cases, "later.ts"), caseText);
 
   await until(
     "the canvas module to go stale",
