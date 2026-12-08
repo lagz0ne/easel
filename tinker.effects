@@ -379,11 +379,13 @@ cli.optionGitText value writes{}
 cli.optionKind value writes{}
 cli.optionLayerFiles value writes{}
 cli.optionLineCounts value writes{}
+cli.optionLinkModule value writes{}
 cli.optionLinkModules value writes{}
 cli.optionMerge value writes{}
 cli.optionMergeFile value writes{}
 cli.optionMergeResult value writes{}
 cli.optionMergedTree value writes{}
+cli.optionModuleNames value writes{}
 cli.optionNew value writes{}
 cli.optionNewMatches value writes{}
 cli.optionNotes value writes{}

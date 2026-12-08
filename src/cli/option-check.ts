@@ -1,4 +1,4 @@
-import { cp, mkdir, readdir, rm, symlink } from "node:fs/promises";
+import { cp, mkdir, readdir, realpath, rm, symlink } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 
 import { operation } from "@tinkered/core";
@@ -52,20 +52,55 @@ export const repoFiles = operation({
   },
 });
 
+export const moduleNames = operation({
+  label: "cli.optionModuleNames",
+  input: z.string(),
+  run: async (_, { input: modules }) => {
+    const names = await readdir(modules);
+    const lists = await Promise.all(
+      names.map(async (name) =>
+        name.startsWith("@")
+          ? (await readdir(join(modules, name))).map((one) => `${name}/${one}`)
+          : [name],
+      ),
+    );
+    return lists.flat();
+  },
+});
+
+export const linkModule = operation({
+  label: "cli.optionLinkModule",
+  input: z.object({ root: z.string(), tree: z.string(), modules: z.string(), name: z.string() }),
+  run: async (_, { input: { root, tree, modules, name } }) => {
+    const held = join(root, modules, name);
+    const [home, real] = await Promise.all([realpath(root), realpath(held).catch(() => held)]);
+
+    const inside = relative(home, real);
+    const workspace = !inside.startsWith("..") && !inside.split("/").includes("node_modules");
+    const place = join(tree, modules, name);
+
+    await mkdir(dirname(place), { recursive: true });
+    await symlink(workspace ? join(tree, inside) : held, place);
+  },
+});
+
 export const linkModules = operation({
   label: "cli.optionLinkModules",
   input: z.object({ root: z.string(), tree: z.string(), paths: z.array(z.string()) }),
-  depends: { pathExists },
-  run: async ({ pathExists }, { input: { root, tree, paths } }) => {
-    const homes = new Set([
-      "",
-      ...paths.filter((path) => path.endsWith("package.json")).map((path) => dirname(path)),
-    ]);
+  depends: { pathExists, moduleNames, linkModule },
+  run: async (deps, { input: { root, tree, paths } }) => {
+    const packages = paths.filter(
+      (path) => path === "package.json" || path.endsWith("/package.json"),
+    );
+    const homes = new Set(["", ...packages.map((path) => relative(".", dirname(path)))]);
     for (const home of homes) {
-      const modules = join(root, home === "." ? "" : home, "node_modules");
-      if (!(await pathExists.run({ input: modules }))) continue;
+      const modules = join(home, "node_modules");
+      if (!(await deps.pathExists.run({ input: join(root, modules) }))) continue;
 
-      await symlink(modules, join(tree, home === "." ? "" : home, "node_modules"));
+      const names = await deps.moduleNames.run({ input: join(root, modules) });
+      await Promise.all(
+        names.map((name) => deps.linkModule.run({ input: { root, tree, modules, name } })),
+      );
     }
   },
 });

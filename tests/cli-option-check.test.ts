@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -59,6 +59,8 @@ async function repo() {
     'import type { Person } from "../src/admin/contract";\n\nexport const one: Person = { name: "a" };\n',
   );
   await Bun.write(join(root, ".gitignore"), "node_modules\n.easel\n");
+  await Bun.write(join(root, "package.json"), '{ "name": "root", "private": true }\n');
+  await Bun.write(join(app, "package.json"), '{ "name": "app", "private": true }\n');
 
   symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"));
   await git(root, "add", "-A");
@@ -141,6 +143,39 @@ test("easel option check fails on a type error in a file of the option, and on a
   expect(text).toMatch(/apps\/app\/src\/count\.ts:1 easel\/option-types TS2322: /);
   expect(text).toContain("owed: none");
   expect(text).toContain("easel option check bad: 2 findings");
+}, 120_000);
+
+test("easel option check reads a workspace package of the option, not the one of the repo", async () => {
+  const { root, app, options } = await repo();
+  const words = join(root, "packages", "words");
+  await Bun.write(join(words, "package.json"), '{ "name": "@t/words", "types": "./index.ts" }\n');
+  await Bun.write(join(words, "index.ts"), 'export type Word = "a";\n');
+  await Bun.write(
+    join(app, "src", "word.ts"),
+    'import type { Word } from "@t/words";\n\nexport const word: Word = "a";\n',
+  );
+  mkdirSync(join(app, "node_modules", "@t"), { recursive: true });
+  symlinkSync("../../../../packages/words", join(app, "node_modules", "@t", "words"));
+  await git(root, "add", "-A");
+  expect((await git(root, "commit", "-q", "-m", "words")).exit).toBe(0);
+
+  const easelIn = await easel(app);
+  await easelIn.run({ kind: "new", name: "more" });
+  const paths = ["src/word.ts", "../../packages/words/index.ts"];
+  await easelIn.run({ kind: "take", name: "more", paths, remove: false });
+  await Bun.write(
+    join(options, "more", "packages", "words", "index.ts"),
+    'export type Word = "a" | "b";\n',
+  );
+  await Bun.write(
+    join(options, "more", "apps", "app", "src", "word.ts"),
+    'import type { Word } from "@t/words";\n\nexport const word: Word = "b";\n',
+  );
+  easelIn.out();
+
+  const exit = await easelIn.run({ kind: "check", name: "more" });
+  expect(easelIn.out()).toContain("easel option check more: OK");
+  expect(exit).toBe(0);
 }, 120_000);
 
 test("easel option check names a file that src removed after the option took it", async () => {
