@@ -228,3 +228,25 @@ test("easel check names a rule whose test file does not exist, and counts one fi
     "src/ui/Badge.behavior.ts:9 easel/behavior-test the test tests/none.test.ts#shows the tone does not exist\n  fix: name a test file of the app and the title of a test in it: <file>#<title>\neasel check: 1 finding\n",
   );
 }, 120_000);
+
+const layerApp = {
+  "src/ui/atoms/Dot.tsx":
+    'import { Card } from "@/ui/organisms/Card";\n\nexport function Dot() {\n  return <Card />;\n}\n',
+  "src/ui/molecules/Field.tsx":
+    'import { Dot } from "../atoms/Dot";\n\nexport function Field() {\n  return <Dot />;\n}\n',
+  "src/ui/organisms/Card.tsx": "export function Card() {\n  return <div />;\n}\n",
+  "src/ui/templates/ListPage.tsx":
+    'import { Card } from "../organisms/Card";\nimport { Field } from "@/ui/molecules/Field";\n\nexport function ListPage() {\n  return <Card />;\n}\n',
+  "src/admin/Admin.tsx":
+    'import { ListPage } from "@/ui/templates/ListPage";\n\nexport function Admin() {\n  return <ListPage />;\n}\n',
+};
+
+test("easel check gives one line for an item that uses an item of a higher layer, and passes a use of a lower layer or by a screen", async () => {
+  const home = await app({}, designTsconfig, layerApp);
+  const easelIn = await easel(home);
+
+  expect(await easelIn.check()).toBe(1);
+  expect(easelIn.out()).toBe(
+    "src/ui/atoms/Dot.tsx:1 easel/layer Dot (atoms) uses Card (organisms)\n  fix: move Dot to the layer organisms or higher, or move the use of Card out of Dot\neasel check: 1 finding\n",
+  );
+}, 120_000);

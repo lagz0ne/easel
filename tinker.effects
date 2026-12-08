@@ -324,6 +324,10 @@ cli.kitRun value writes{kit.kit}
 cli.kitRun value writes{}
 cli.kitSchemaText value writes{}
 cli.kitTellCheck value writes{}
+cli.layerFindings value writes{}
+cli.layerOf value writes{}
+cli.layerRead value writes{}
+cli.layerUses value writes{}
 cli.layout value writes{}
 cli.layoutFindings value writes{}
 cli.layoutGoneText value writes{}

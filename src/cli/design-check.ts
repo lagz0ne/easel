@@ -6,6 +6,7 @@ import { z } from "zod";
 import { envFile, envWrite } from "@/embed/env.server";
 import { pageTree } from "@/embed/site.server";
 
+import { layerFindings } from "./design-layers";
 import { exits } from "./exit";
 import { pathExists } from "./option";
 import { typeErrors } from "./option-check";
@@ -92,7 +93,7 @@ export const behaviorTests = operation({
 export const designCheck = operation({
   label: "cli.designCheck",
   input: z.string(),
-  depends: { envWrite, pathExists, designUnread, typeErrors, behaviorTests, say },
+  depends: { envWrite, pathExists, designUnread, typeErrors, behaviorTests, layerFindings, say },
   run: async (deps, { input: home }) => {
     const design = join(home, "design");
     await deps.envWrite.run({ input: design });
@@ -115,6 +116,7 @@ export const designCheck = operation({
       );
     }
     findings.push(...(await deps.behaviorTests.run({ input: home })));
+    findings.push(...(await deps.layerFindings.run({ input: home })));
 
     const head =
       findings.length === 0

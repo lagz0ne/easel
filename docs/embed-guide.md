@@ -447,7 +447,9 @@ A page is a `.tsx` file in `design/pages/`. It shows at `/easel/<path>`, with no
    A frame with a case or an option that does not exist, or args that do not fit the item, gives one
    finding: `design/pages/<file>:<line> easel/design-types <message>`, then its fix. A page that
    `tsc` does not read gives a finding too. A record with a move to a state that it has not, or with a
-   rule that names a test that does not exist, gives `easel/behavior` or `easel/behavior-test`. The last line is `easel check: OK` or
+   rule that names a test that does not exist, gives `easel/behavior` or `easel/behavior-test`. An item
+   of `src/ui/<layer>/` that imports an item of a higher layer gives `easel/layer`. The layers, from
+   low to high, are `tokens`, `atoms`, `molecules`, `organisms` and `templates`. The last line is `easel check: OK` or
    `easel check: <N> findings`. To run it in `tinker check`, add the stage `easel-check` to
    `tinker.json` of the app, as in section 8.
 

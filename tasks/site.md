@@ -129,7 +129,7 @@ in tinker.graph, not in the code`.
 - [x] T2 page tree and site shell (2ecfabd): a `.tsx` file in `design/pages` is a page at `/easel/<path>`; the menu sorts by `meta.order`, then by name; a page that fails gives one finding, and the other pages open.
 - [x] T3 frame and case of an item, from `src` (6b4d345, c2ce777): `<Frame route case option width>` and `<Frame item args width>` from `easel/frame`; `design/easel-env.d.ts` gives `tsc` the names of the cases and options; `design/preview.tsx` wraps an item; `easel check` (stage bin `easel-check`) gives one finding for a wrong case, option or args. Proof on the create copy: `~/work/tmp/site-t3-easel-check-create.log`.
 - [x] T4 behavior record and its check: `<Item>.behavior.ts` is an object that `satisfies BehaviorRecord<typeof Item, states>` (no helper function: `tinker/plain`); `<Frame of state>` and `<Behavior of>` from `easel/frame`; `easel check` gives `easel/behavior` (tsc) and `easel/behavior-test`.
-- [ ] T5 layer reader and its check (reads the code; tinkered#91 has no `renders` edges yet).
+- [x] T5 layer reader and its check (reads the imports; tinkered#91 has no `renders` edges yet): the layer of an item is its folder in `src/ui/`; `easel check` gives `easel/layer` for a use of a higher layer. On the create copy: 74 imports in the layers, 0 findings; an atom that imports an organism gives one line (`~/work/tmp/site-t5-layer-proof.log`).
 - [ ] T6 the compare grid (counter-check and options) and the verdict.
 - [ ] T7 the first site in create. Before it, agree with the lead of `create/design-from-app`
       (`mission send`): the folder `apps/app/design/`, and typed behavior files in place of the `.md`

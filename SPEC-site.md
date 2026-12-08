@@ -139,9 +139,11 @@ After this delta:
 
 19. A reader gives the layer of each item from its folder, and the items that it imports (the
     imports of the code, until the `renders` edges of lagz0ne/tinkered#91 ship).
-20. `easel check` gives `easel/layer <file>:<line> <item> (<layer>) uses <other> (<higher layer>)`
-    for a use of a higher layer, with the fix: move the item up, or move the use out. A use of the
-    same layer or a lower layer passes. A screen may use each layer.
+20. The layers are the folders of `src/ui/`, from low to high: `tokens`, `atoms`, `molecules`,
+    `organisms`, `templates`. `easel check` gives
+    `<file>:<line> easel/layer <item> (<layer>) uses <other> (<higher layer>)` for a use of a higher
+    layer, with the fix: move the item up, or move the use out. A use of the same layer or a lower
+    layer passes. A file outside these folders (a screen) may use each layer.
 
 ### The option
 
