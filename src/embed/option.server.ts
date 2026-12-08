@@ -269,10 +269,12 @@ export const stampFile = operation({
 export const optionHtml = operation({
   label: "embed.optionHtml",
   input: z.object({ html: z.string(), option: z.string() }),
-  run: (_, { input: { html, option } }) =>
+  depends: { withOption },
+  run: ({ withOption }, { input: { html, option } }) =>
     html.replace(
-      /(<script type="module" src="[^"?]+)"/g,
-      (_found, head: string) => `${head}?${optionTag}=${encodeURIComponent(option)}"`,
+      /<script type="module" src="([^"]+)"/g,
+      (_found, src: string) =>
+        `<script type="module" src="${withOption.run({ input: { id: src, option } })}"`,
     ),
 });
 

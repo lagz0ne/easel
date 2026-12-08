@@ -529,7 +529,7 @@ embed.missBanner exits{hidden,shown} faults{} reads{} writes{} calls{} uses{} tr
 embed.optionAdded exits{value} faults{} reads{} writes{} calls{embed.optionChain,embed.optionTarget} uses{} tree{embed.optionTarget || if embed.optionChain for(if)} own{5} depth{3} reach{3} weight{15}
 embed.optionAsked exits{value} faults{} reads{} writes{} calls{} uses{} tree{if} own{1} depth{1} reach{0} weight{1}
 embed.optionChain exits{value} faults{} reads{} writes{} calls{embed.optionRead} uses{} tree{while(.some if(.map) embed.optionRead ??)} own{3} depth{3} reach{1} weight{4}
-embed.optionHtml exits{value} faults{} reads{} writes{} calls{} uses{} tree{.replace} own{0} depth{1} reach{0} weight{0}
+embed.optionHtml exits{value} faults{} reads{} writes{} calls{embed.withOption} uses{} tree{.replace(embed.withOption)} own{0} depth{1} reach{1} weight{1}
 embed.optionLayers exits{value} faults{} reads{} writes{} calls{embed.designLayers,embed.optionChain} uses{} tree{embed.designLayers embed.optionChain .map for(embed.designLayers for for(if))} own{8} depth{3} reach{3} weight{12}
 embed.optionPlace exits{removed,repo,shadow} faults{} reads{} writes{} calls{embed.fileExists,embed.optionChain} uses{} tree{embed.optionChain for(if embed.fileExists if)} own{5} depth{3} reach{3} weight{10}
 embed.optionRead exits{value} faults{} reads{} writes{} calls{} uses{} tree{.catch} own{0} depth{1} reach{0} weight{0}
@@ -1935,5 +1935,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{277} lines{62956}
+outside tests files{277} lines{62960}
 outside vendor files{26} lines{3747}

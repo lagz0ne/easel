@@ -290,6 +290,10 @@ test("each step of the overlay gives its value: the root path, the option of an 
     input: { html: '<script type="module" src="./browser.tsx"></script>', option: "wide" },
   });
   expect(html).toBe('<script type="module" src="./browser.tsx?option=wide"></script>');
+  const afterUpdate = await scope.run(optionHtml, {
+    input: { html: '<script type="module" src="/browser.tsx?t=17"></script>', option: "wide" },
+  });
+  expect(afterUpdate).toBe('<script type="module" src="/browser.tsx?t=17&option=wide"></script>');
 
   const ids = ["/r/a.tsx?option=wide", "/r/b.tsx"];
   expect(
