@@ -66,6 +66,10 @@ values up to the screen Admin, with the behavior of each item, a counter-check a
 ## Touching
 
 - `docs/base.md`, `tasks/site.md`, `docs/handoff/site.md`, `SPEC-site.md`, `docs/glossary.md`
+- `src/embed/option.server.ts`, `src/embed/vite.server.ts`, `src/embed/walk.server.ts`, `src/embed/site*`,
+  `src/embed/layers.ts`, `scripts/embed-pack.sh`, `src/cli/option*.ts`,
+  `src/cli/design.ts`, `cmds/easel.ts`, `tests/embed-option.test.ts`, `tests/embed-site.test.ts`,
+  `tests/browser/embed-site.test.tsx`, `tests/cli-option*.test.ts`
 
 ## Plan
 
@@ -119,8 +123,9 @@ in tinker.graph, not in the code`.
 - [x] T1 `SPEC-site.md` (2026-12-08): the option (as T0c proved it), the page tree, the frame of an item, the case
       of an item, the behavior record, the verdict, the id of an element. The glossary changes in the
       same ship.
-- [ ] T1b the option in easel: the overlay and the id in the Vite plugin (`design` apart from `copy`),
-      the merged tree, `easel option new|take|show|check|merge|patch`.
+- [x] T1b the option in easel: the overlay and the id in the Vite plugin (`design` apart from `copy`),
+      the merged tree, `easel option new|take|show|check|merge|patch` (2026-12-08: febfe62 to 1af9af6; on create
+      each of the 4 options checks OK, and `scripts/embed-check.sh` passes).
 - [ ] T2 page tree and site shell.
 - [ ] T3 frame and case of an item, from `src`.
 - [ ] T4 behavior record and its check.

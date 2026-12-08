@@ -734,6 +734,7 @@ embed.declarationName value writes{}
 embed.declarationOf value writes{}
 embed.designChange layers writes{}
 embed.designChange other writes{}
+embed.designChange pages writes{}
 embed.designLayers value writes{}
 embed.dropEarlyRpc value writes{}
 embed.elementOpenings value writes{}
@@ -779,11 +780,17 @@ embed.optionShown value writes{}
 embed.optionStale value writes{}
 embed.optionTarget value writes{}
 embed.packageImports value writes{}
+embed.pageTree value writes{}
 embed.saveSnapshot bad writes{}
 embed.saveSnapshot same writes{}
 embed.saveSnapshot saved writes{}
 embed.schemaOf value writes{}
 embed.scopeLists value writes{}
+embed.siteModule value writes{}
+embed.sitePage value writes{}
+embed.siteShown canvas writes{}
+embed.siteShown other writes{}
+embed.siteShown site writes{}
 embed.snapshotBase value writes{}
 embed.stageList value writes{}
 embed.stampFile value writes{}

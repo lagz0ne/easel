@@ -24,6 +24,8 @@ export type Fault = { kind: z.infer<typeof faultKinds>; payload?: unknown };
 
 export type Variant<T> = { from?: string; set: (value: T) => T } | { fault: Fault };
 
+export type PageMeta = { title?: string; order?: number };
+
 export type Fixture<A extends { contracts: Readonly<Record<string, { output: unknown }>> }> = {
   api: A;
   answers: {

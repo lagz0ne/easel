@@ -1,0 +1,101 @@
+import type { Dirent } from "node:fs";
+import { readdir } from "node:fs/promises";
+import { dirname, join, relative } from "node:path";
+
+import { operation } from "@tinkered/core";
+import { z } from "zod";
+
+export const sitePath = "/easel";
+
+export const siteScript = "/@easel/site";
+
+const pageShape = z.object({
+  path: z.string(),
+  route: z.string(),
+  file: z.string(),
+  at: z.string(),
+});
+
+export type SitePageFile = z.infer<typeof pageShape>;
+
+export const pageTree = operation({
+  label: "embed.pageTree",
+  input: z.string(),
+  run: async (_, { input: design }) => {
+    const folder = join(design, "pages");
+    const entries = await readdir(folder, { recursive: true, withFileTypes: true }).catch(
+      (): Dirent[] => [],
+    );
+    const pages = entries
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".tsx"))
+      .map((entry) => {
+        const at = join(entry.parentPath, entry.name);
+        const path = relative(folder, at)
+          .replace(/\.tsx$/, "")
+          .replace(/(^|\/)index$/, "");
+        const route = path === "" ? sitePath : `${sitePath}/${path}`;
+        return { path, route, file: relative(dirname(design), at), at };
+      });
+    return pages.sort((one, other) => one.path.localeCompare(other.path));
+  },
+});
+
+export const siteShown = operation({
+  label: "embed.siteShown",
+  input: z.object({ url: z.string(), pages: z.array(pageShape) }),
+  run: (_, { input: { url, pages } }) => {
+    const path = (url.split("?")[0] ?? "").replace(/(.)\/+$/, "$1");
+    if (pages.some((page) => page.route === path)) return { kind: "site" as const };
+    if (path === sitePath) return { kind: "canvas" as const };
+    if (path.startsWith(`${sitePath}/`) && pages.length > 0) return { kind: "site" as const };
+
+    return { kind: "other" as const };
+  },
+});
+
+export const sitePage = operation({
+  label: "embed.sitePage",
+  run: () =>
+    [
+      "<!doctype html>",
+      '<html lang="en">',
+      "  <head>",
+      '    <meta charset="utf-8" />',
+      '    <meta name="viewport" content="width=device-width, initial-scale=1" />',
+      "    <title>easel</title>",
+      "  </head>",
+      '  <body style="margin: 0">',
+      '    <div id="easel"></div>',
+      `    <script type="module" src="${siteScript}"></script>`,
+      "  </body>",
+      "</html>",
+      "",
+    ].join("\n"),
+});
+
+export const siteModule = operation({
+  label: "embed.siteModule",
+  input: z.object({ site: z.string(), load: z.string(), pages: z.array(pageShape) }),
+  run: (_, { input: { site, load, pages } }) => {
+    const entries = pages.map(
+      (page) =>
+        `  { path: ${JSON.stringify(page.path)}, file: ${JSON.stringify(page.file)}, load: () => import(${JSON.stringify(page.at)}) },`,
+    );
+    const lines = [
+      'import { createScope } from "@tinkered/core";',
+      'import { createElement } from "react";',
+      'import { createRoot } from "react-dom/client";',
+      `import { EaselSite } from ${JSON.stringify(site)};`,
+      `import { sitePagesLoad } from ${JSON.stringify(load)};`,
+      "const pages = [",
+      ...entries,
+      "];",
+      `const current = decodeURIComponent(location.pathname.slice(${sitePath.length}).replace(/^\\/+|\\/+$/g, ""));`,
+      "const scope = await createScope({ capsules: [] }).ready;",
+      "const loaded = await scope.run(sitePagesLoad, { input: pages });",
+      'createRoot(document.getElementById("easel")).render(createElement(EaselSite, { pages: loaded, current, scope }));',
+      "",
+    ];
+    return lines.join("\n");
+  },
+});

@@ -368,6 +368,8 @@ export const designChange = operation({
   label: "embed.designChange",
   input: z.object({ design: z.string(), path: z.string() }),
   run: (_, { input: { design, path } }) => {
+    if (path.startsWith(`${join(design, "pages")}/`)) return { kind: "pages" as const };
+
     const parts = [join(design, "fixtures"), join(design, "cases")];
     const layer = parts.some((part) => path.startsWith(`${part}/`));
     if (layer || path === join(design, "annotations.json")) {

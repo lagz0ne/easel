@@ -17,6 +17,7 @@ import {
   withOption,
   withoutOption,
 } from "./option.server";
+import { pageTree, siteModule, sitePage, siteScript, siteShown } from "./site.server";
 import { saveSnapshot } from "./snapshot.server";
 import { snapshotEvent } from "./stage";
 import { designChange, designLayers, dropEarlyRpc, graphViews, injectStage } from "./walk.server";
@@ -39,6 +40,14 @@ const transportModule = "@tinkered/bun/client";
 
 const canvasId = "\0virtual:easel/canvas";
 
+const siteId = "\0virtual:easel/site";
+
+const fixedIds = new Map([
+  [graphModule, `\0${graphModule}`],
+  [canvasScript, canvasId],
+  [siteScript, siteId],
+]);
+
 export const virtualId = operation({
   label: "embed.virtualId",
   input: z.object({
@@ -49,8 +58,8 @@ export const virtualId = operation({
   }),
   depends: { withOption },
   run: ({ withOption }, { input: { plain, option, fromFront, client } }) => {
-    if (plain === graphModule) return `\0${plain}`;
-    if (plain === canvasScript) return canvasId;
+    const fixed = fixedIds.get(plain);
+    if (fixed !== undefined) return fixed;
     if (plain === transportModule && fromFront) return client;
     if (plain !== answersModule) return null;
 
@@ -66,6 +75,8 @@ export function easel(options: EaselViteOptions): Plugin {
   const wire = join(import.meta.dirname, "wire.ts");
   const client = join(import.meta.dirname, "client.ts");
   const canvas = join(import.meta.dirname, "canvas.tsx");
+  const site = join(import.meta.dirname, "site.tsx");
+  const sitePages = join(import.meta.dirname, "site-pages.ts");
   const front = options.copy ?? options.app;
   const design =
     options.design ??
@@ -91,7 +102,7 @@ export function easel(options: EaselViteOptions): Plugin {
       const layersChanged = (path: string) => {
         if (scope.run(designChange, { input: { design, path } }).kind === "other") return;
 
-        for (const id of [`\0${answersModule}`, canvasId]) {
+        for (const id of [`\0${answersModule}`, canvasId, siteId]) {
           const loaded = server.moduleGraph.getModuleById(id);
           if (loaded) server.moduleGraph.invalidateModule(loaded);
         }
@@ -103,6 +114,7 @@ export function easel(options: EaselViteOptions): Plugin {
         join(design, "fixtures"),
         join(design, "cases"),
         join(design, "annotations.json"),
+        join(design, "pages"),
         where.options,
       ]);
       server.watcher.on("add", layersChanged);
@@ -132,11 +144,21 @@ export function easel(options: EaselViteOptions): Plugin {
         }
       });
       server.middlewares.use(async (request, response, next) => {
-        const path = request.url?.split("?")[0];
-        if (path !== canvasPath && path !== `${canvasPath}/`) return next();
+        const url = request.url ?? "";
+        if (
+          url !== canvasPath &&
+          !url.startsWith(`${canvasPath}/`) &&
+          !url.startsWith(`${canvasPath}?`)
+        ) {
+          return next();
+        }
 
-        const page = scope.run(canvasPage);
-        const html = await server.transformIndexHtml(canvasPath, page);
+        const pages = await scope.run(pageTree, { input: design });
+        const shown = scope.run(siteShown, { input: { url, pages } });
+        if (shown.kind === "other") return next();
+
+        const page = shown.kind === "site" ? scope.run(sitePage) : scope.run(canvasPage);
+        const html = await server.transformIndexHtml(url, page);
         response.setHeader("content-type", "text/html; charset=utf-8");
         response.end(html);
       });
@@ -165,6 +187,11 @@ export function easel(options: EaselViteOptions): Plugin {
         const files = await scope.run(designLayers, { input: design });
         const input = { canvas, cases: files.cases, annotations: files.annotations };
         return scope.run(canvasModule, { input });
+      }
+
+      if (id === siteId) {
+        const pages = await scope.run(pageTree, { input: design });
+        return scope.run(siteModule, { input: { site, load: sitePages, pages } });
       }
 
       if (id === `\0${answersModule}`) {
