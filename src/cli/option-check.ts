@@ -8,7 +8,8 @@ import { optionChain } from "@/embed/option.server";
 
 import { fixtureFindings } from "./design-fixtures";
 import { exits } from "./exit";
-import { optionBehind, optionGit, optionGitText, pathExists } from "./option";
+import { optionBehind, pathExists } from "./option";
+import { optionGit, optionGitText } from "./option-git";
 import { say } from "./output";
 
 const checkInput = z.object({

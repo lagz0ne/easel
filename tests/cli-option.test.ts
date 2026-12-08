@@ -214,12 +214,10 @@ test("easel option show gives the class of each change: composition, client stat
   expect(text).toContain(
     "classes: look 1, composition 2, client state 1, data 1, place 1, words 1, answers 1",
   );
-  expect(text).toContain(
-    "server work: a contract changes: run easel option check place for the owed server files",
-  );
+  expect(text).toContain("owed: not known: run easel option check place");
 }, 60_000);
 
-test("easel option show of an option from another names its parent, and with no contract change owes no server work", async () => {
+test("easel option show of an option from another names its parent", async () => {
   const { app } = await repo();
   const easelIn = await easel(app);
   await easelIn.run({ kind: "new", name: "place" });
@@ -228,7 +226,7 @@ test("easel option show of an option from another names its parent, and with no 
 
   expect(await easelIn.run({ kind: "show", name: "sorted" })).toBe(0);
   expect(easelIn.out()).toBe(
-    "option sorted (from place)\nclasses: none\nserver work: none from a contract\n",
+    "option sorted (from place)\nclasses: none\nowed: not known: run easel option check sorted\n",
   );
 }, 60_000);
 

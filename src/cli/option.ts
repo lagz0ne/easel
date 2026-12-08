@@ -8,6 +8,8 @@ import { z } from "zod";
 import { optionChain, optionRead, optionRecord } from "@/embed/option.server";
 
 import { exits } from "./exit";
+import { contractFields, layerLines, owedLines } from "./option-fields";
+import { optionGit, optionGitText } from "./option-git";
 import { say } from "./output";
 
 const optionName = z
@@ -38,31 +40,6 @@ export const optionCommand = z.discriminatedUnion("kind", [
 export type OptionCommand = z.infer<typeof optionCommand>;
 
 export const newFile = "new";
-
-export const optionGit = operation({
-  label: "cli.optionGit",
-  input: z.object({ cwd: z.string(), args: z.array(z.string()) }),
-  run: async (_, { input: { cwd, args } }) => {
-    const ran = Bun.spawn(["git", "-C", cwd, ...args], { stdout: "pipe", stderr: "pipe" });
-    const [text, errors, exit] = await Promise.all([
-      new Response(ran.stdout).text(),
-      new Response(ran.stderr).text(),
-      ran.exited,
-    ]);
-    return { exit, text, errors };
-  },
-});
-
-export const optionGitText = operation({
-  label: "cli.optionGitText",
-  input: z.object({ cwd: z.string(), args: z.array(z.string()) }),
-  depends: { optionGit },
-  run: async ({ optionGit }, { input }) => {
-    const ran = await optionGit.run({ input });
-    if (ran.exit !== 0) throw new Error(`git ${input.args.join(" ")}: ${ran.errors.trim()}`);
-    return ran.text;
-  },
-});
 
 export const optionWhere = operation({
   label: "cli.optionWhere",
@@ -328,7 +305,15 @@ const showInput = z.object({ root: z.string(), options: z.string(), name: option
 export const optionShowFile = operation({
   label: "cli.optionShowFile",
   input: showInput.extend({ path: z.string() }),
-  depends: { optionBefore, pathExists, optionKind, optionNotes, lineCounts },
+  depends: {
+    optionBefore,
+    pathExists,
+    optionKind,
+    optionNotes,
+    contractFields,
+    layerLines,
+    lineCounts,
+  },
   run: async (deps, { input: { root, options, name, path } }) => {
     const before = await deps.optionBefore.run({ input: { root, options, name, path } });
     const found = await deps.pathExists.run({ input: before });
@@ -338,15 +323,17 @@ export const optionShowFile = operation({
 
     const kind = deps.optionKind.run({ input: { path, text, was } });
     const notes = deps.optionNotes.run({ input: { kind, text, was } });
+    const sides = { kind, before: found ? before : null, after: held };
+    const fields = await deps.contractFields.run({ input: sides });
+    const design = await deps.layerLines.run({ input: { root, path } });
     const counts = { cwd: root, before: found ? before : null, after: held };
     const { added, removed } = await deps.lineCounts.run({ input: counts });
 
     const state = found ? "changed" : "new";
-    const layer = /src\/ui\/(atoms|molecules|organisms|templates|tokens)\//.exec(path)?.[1];
     const lines = [
       `  ${kind.padEnd(13)}${state.padEnd(8)}+${added} -${removed}  ${path}`,
-      ...notes.map((note) => `      ${note}`),
-      ...(layer === undefined ? [] : [`      design system, layer ${layer}`]),
+      ...[...notes, ...fields].map((note) => `      ${note}`),
+      ...design,
     ];
     return { row: { path, kind, state, added, removed }, lines };
   },
@@ -355,7 +342,7 @@ export const optionShowFile = operation({
 export const optionShow = operation({
   label: "cli.optionShow",
   input: showInput,
-  depends: { optionRead, optionOwnFiles, optionShowFile, say },
+  depends: { optionRead, optionOwnFiles, optionShowFile, owedLines, say },
   run: async (deps, { input }) => {
     const { options, name } = input;
     const record = await deps.optionRead.run({ input: { options, option: name } });
@@ -373,15 +360,13 @@ export const optionShow = operation({
     const classes = classOrder
       .filter((kind) => kinds.includes(kind))
       .map((kind) => `${kind} ${kinds.filter((one) => one === kind).length}`);
-    const owed = kinds.includes("data")
-      ? `a contract changes: run easel option check ${name} for the owed server files`
-      : "none from a contract";
+    const owed = await deps.owedLines.run({ input: { options, name } });
     const from = record.from === undefined ? "" : ` (from ${record.from})`;
     const lines = [
       `option ${name}${from}`,
       ...all.flatMap((one) => one.lines),
       `classes: ${classes.join(", ") || "none"}`,
-      `server work: ${owed}`,
+      ...owed,
     ];
     const json = { name, from: record.from, files: all.map((one) => one.row) };
     deps.say.run({ input: { json, text: lines.join("\n") } });
