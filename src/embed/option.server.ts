@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { operation } from "@tinkered/core";
 import { z } from "zod";
 
-import { designLayers, stampSrc, stampViews } from "./walk.server";
+import { designLayers, itemStamps, stampSrc, stampViews } from "./walk.server";
 
 export const optionTag = "option";
 
@@ -243,7 +243,7 @@ export const stampFile = operation({
     root: z.string(),
     options: z.string(),
   }),
-  depends: { stampViews, stampSrc, optionRootPath },
+  depends: { stampViews, stampSrc, itemStamps, optionRootPath },
   run: (deps, { input: { file, code, app, copy, root, options } }) => {
     if (!file.endsWith(".tsx")) return null;
 
@@ -261,7 +261,8 @@ export const stampFile = operation({
     const out = deps.stampSrc.run({
       input: { path: file, source: code, file: relative(app, real) },
     });
-    return out.stamped > 0 ? out.source : null;
+    const items = deps.itemStamps.run({ input: { source: code, path: relative(root, real) } });
+    return out.stamped > 0 || items !== "" ? `${out.source}${items}` : null;
   },
 });
 

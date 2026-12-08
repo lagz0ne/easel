@@ -484,6 +484,8 @@ embed.designChange exits{layers,other,pages} faults{} reads{} writes{} calls{} u
 embed.designLayers exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(.then(.filter .map) .then) .map .then .then} own{0} depth{3} reach{0} weight{0}
 embed.dropEarlyRpc exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.elementOpenings exits{value} faults{} reads{} writes{} calls{embed.jsxRoot,embed.packageImports} uses{embed.jsx} tree{embed.packageImports .filter(embed.jsxRoot && ||)} own{2} depth{2} reach{2} weight{13}
+embed.envTypes exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(?:(.map))} own{2} depth{3} reach{0} weight{2}
+embed.envWrite exits{same,written} faults{} reads{} writes{} calls{embed.designLayers,embed.envTypes} uses{} tree{embed.designLayers .catch .filter .map embed.envTypes && if} own{2} depth{3} reach{2} weight{4}
 embed.fileExists exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .then} own{0} depth{1} reach{0} weight{0}
 embed.frameSeen exits{away,stopped,waits} faults{} reads{} writes{} calls{} uses{embed.frameLine} tree{if(&& if) if if} own{6} depth{2} reach{0} weight{6}
 embed.frameStart exits{started} faults{} reads{} writes{} calls{} uses{embed.frameLine} tree{for(.addEventListener(&&) setTimeout(&&) ??)} own{3} depth{2} reach{0} weight{3}
@@ -493,6 +495,8 @@ embed.holdCanvas exits{alone,held} faults{} reads{} writes{} calls{} uses{} tree
 embed.injectStage exits{injected,noCapsules} faults{} reads{} writes{} calls{embed.insertAt,embed.scopeLists} uses{} tree{if embed.scopeLists embed.insertAt} own{1} depth{1} reach{2} weight{5}
 embed.inlineAssets exits{value} faults{} reads{} writes{} calls{embed.assetData} uses{} tree{.map(??) .filter(&&) for(embed.assetData) .replace(|| ?:)} own{5} depth{2} reach{1} weight{11}
 embed.insertAt exits{value} faults{} reads{} writes{} calls{} uses{} tree{.sort .reduce} own{0} depth{1} reach{0} weight{0}
+embed.itemModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{?:} own{1} depth{1} reach{0} weight{1}
+embed.itemStamps exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(??) .map} own{0} depth{1} reach{0} weight{0}
 embed.jsxRoot exits{value} faults{} reads{} writes{} calls{} uses{} tree{while ?:} own{2} depth{1} reach{0} weight{2}
 embed.layerAnswer exits{answer,bad,fault} faults{} reads{} writes{} calls{embed.layerChain,embed.layerCheck,embed.layerStart} uses{} tree{&& if embed.layerChain if embed.layerStart if .reduce(&& ?:) embed.layerCheck} own{7} depth{4} reach{16} weight{142}
 embed.layerCellOutput exits{value} faults{} reads{} writes{} calls{embed.layerCellSchema} uses{} tree{embed.layerCellSchema || if ?:} own{3} depth{1} reach{1} weight{8}
@@ -524,22 +528,24 @@ embed.packageImports exits{value} faults{} reads{} writes{} calls{} uses{} tree{
 embed.pageBoxes exits{value} faults{} reads{} writes{} calls{} uses{} tree{.flatMap(?? || if)} own{3} depth{2} reach{0} weight{3}
 embed.pageHtml exits{value} faults{} reads{} writes{} calls{} uses{} tree{if for for .filter(&&) for(.find if(.map))} own{7} depth{3} reach{0} weight{7}
 embed.pageLoad exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .then if(?:) if} own{4} depth{2} reach{0} weight{4}
-embed.pageMount exits{value} faults{} reads{} writes{} calls{} uses{} tree{fn(?:) flushSync} own{2} depth{2} reach{0} weight{2}
+embed.pageMount exits{value} faults{} reads{} writes{} calls{embed.frameWatch} uses{} tree{fn(?:) fn(if embed.frameWatch)} own{4} depth{6} reach{3} weight{50}
 embed.pageQuiet exits{quiet} faults{} reads{} writes{} calls{} uses{} tree{?: ?: MutationObserver} own{2} depth{1} reach{0} weight{2}
 embed.pageTree exits{value} faults{} reads{} writes{} calls{} uses{} tree{.catch .filter(&&) .map(?:) .sort} own{3} depth{2} reach{0} weight{3}
 embed.saveSnapshot exits{bad,same,saved} faults{} reads{} writes{} calls{embed.inlineAssets,embed.snapshotBase} uses{} tree{if(??) embed.snapshotBase embed.inlineAssets .replace .catch if} own{2} depth{2} reach{3} weight{14}
 embed.schemaOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??)} own{1} depth{1} reach{0} weight{1}
 embed.scopeLists exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?: if if} own{4} depth{1} reach{0} weight{4}
+embed.shellModule exits{value} faults{} reads{} writes{} calls{embed.itemModule,embed.pageTree,embed.siteModule} uses{} tree{switch(case(embed.pageTree embed.siteModule) case(embed.itemModule ?:))} own{3} depth{3} reach{3} weight{12}
+embed.shellPage exits{value} faults{} reads{} writes{} calls{embed.canvasPage,embed.sitePage} uses{} tree{switch(case(embed.sitePage) case(embed.sitePage) case(embed.canvasPage))} own{1} depth{1} reach{2} weight{3}
 embed.siteModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map} own{0} depth{1} reach{0} weight{0}
 embed.sitePage exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.sitePagesLoad exits{value} faults{} reads{} writes{} calls{embed.pageLoad} uses{} tree{.map(embed.pageLoad)} own{0} depth{3} reach{1} weight{8}
-embed.siteShown exits{canvas,other,site} faults{} reads{} writes{} calls{} uses{} tree{?? .some if if && if} own{4} depth{1} reach{0} weight{4}
+embed.siteShown exits{canvas,item,other,site} faults{} reads{} writes{} calls{} uses{} tree{?? if .some if if && if} own{5} depth{1} reach{0} weight{5}
 embed.snapshotBase exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .catch ?:} own{1} depth{1} reach{0} weight{1}
 embed.snapshotSend exits{refused,sent,skipped} faults{} reads{} writes{} calls{embed.pageBoxes,embed.pageHtml} uses{} tree{|| if embed.pageBoxes embed.pageHtml ?:} own{3} depth{3} reach{2} weight{13}
 embed.snapshotWatch exits{done,off} faults{} reads{} writes{} calls{embed.pageQuiet,embed.snapshotSend} uses{} tree{if MutationObserver for(embed.pageQuiet ?:(embed.snapshotSend) ?:)} own{6} depth{5} reach{4} weight{46}
 embed.stageAct exits{value} faults{} reads{} writes{} calls{embed.actClick} uses{} tree{?: .filter(??) for(embed.actClick)} own{2} depth{3} reach{1} weight{9}
 embed.stageList exits{value} faults{} reads{} writes{} calls{} uses{embed.stageLog} tree{} own{0} depth{0} reach{0} weight{0}
-embed.stampFile exits{value} faults{} reads{} writes{} calls{embed.optionRootPath,embed.stampSrc,embed.stampViews} uses{} tree{if if(if embed.stampViews ?:) embed.optionRootPath if embed.stampSrc ?:} own{8} depth{3} reach{12} weight{57}
+embed.stampFile exits{value} faults{} reads{} writes{} calls{embed.itemStamps,embed.optionRootPath,embed.stampSrc,embed.stampViews} uses{} tree{if if(if embed.stampViews ?:) embed.optionRootPath if embed.stampSrc embed.itemStamps || ?:} own{9} depth{3} reach{13} weight{58}
 embed.stampSrc exits{value} faults{} reads{} writes{} calls{embed.elementOpenings,embed.insertAt,embed.staticClass,embed.topDeclarations} uses{embed.jsx} tree{embed.topDeclarations embed.elementOpenings .flatMap(.find(&&) || if embed.staticClass ??) embed.insertAt} own{4} depth{3} reach{8} weight{41}
 embed.stampViews exits{value} faults{} reads{} writes{} calls{embed.insertAt,embed.viewOpenings} uses{} tree{embed.viewOpenings .map embed.insertAt} own{0} depth{3} reach{8} weight{36}
 embed.staticClass exits{value} faults{} reads{} writes{} calls{} uses{} tree{.find(&&) || if} own{3} depth{1} reach{0} weight{3}
@@ -1911,5 +1917,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{271} lines{62203}
+outside tests files{273} lines{62381}
 outside vendor files{26} lines{3747}

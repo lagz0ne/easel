@@ -5,9 +5,15 @@ import { dirname, join, relative } from "node:path";
 import { operation } from "@tinkered/core";
 import { z } from "zod";
 
+import { canvasPage } from "./canvas.server";
+
 export const sitePath = "/easel";
 
 export const siteScript = "/@easel/site";
+
+export const itemPath = "/_easel/item";
+
+export const itemScript = "/@easel/item";
 
 const pageShape = z.object({
   path: z.string(),
@@ -45,6 +51,7 @@ export const siteShown = operation({
   input: z.object({ url: z.string(), pages: z.array(pageShape) }),
   run: (_, { input: { url, pages } }) => {
     const path = (url.split("?")[0] ?? "").replace(/(.)\/+$/, "$1");
+    if (path === itemPath) return { kind: "item" as const };
     if (pages.some((page) => page.route === path)) return { kind: "site" as const };
     if (path === sitePath) return { kind: "canvas" as const };
     if (path.startsWith(`${sitePath}/`) && pages.length > 0) return { kind: "site" as const };
@@ -55,7 +62,8 @@ export const siteShown = operation({
 
 export const sitePage = operation({
   label: "embed.sitePage",
-  run: () =>
+  input: z.string(),
+  run: (_, { input: script }) =>
     [
       "<!doctype html>",
       '<html lang="en">',
@@ -66,7 +74,7 @@ export const sitePage = operation({
       "  </head>",
       '  <body style="margin: 0">',
       '    <div id="easel"></div>',
-      `    <script type="module" src="${siteScript}"></script>`,
+      `    <script type="module" src="${script}"></script>`,
       "  </body>",
       "</html>",
       "",
@@ -97,5 +105,66 @@ export const siteModule = operation({
       "",
     ];
     return lines.join("\n");
+  },
+});
+
+export const shellPage = operation({
+  label: "embed.shellPage",
+  input: z.enum(["site", "canvas", "item"]),
+  depends: { sitePage, canvasPage },
+  run: (deps, { input: kind }) => {
+    switch (kind) {
+      case "site":
+        return deps.sitePage.run({ input: siteScript });
+      case "item":
+        return deps.sitePage.run({ input: itemScript });
+      case "canvas":
+        return deps.canvasPage.run();
+    }
+  },
+});
+
+export const itemModule = operation({
+  label: "embed.itemModule",
+  input: z.object({ root: z.string(), preview: z.string().nullable() }),
+  run: (_, { input: { root, preview } }) =>
+    [
+      'import { createElement, Fragment } from "react";',
+      'import { createRoot } from "react-dom/client";',
+      preview === null
+        ? "const Preview = Fragment;"
+        : `import Preview from ${JSON.stringify(preview)};`,
+      "const query = new URLSearchParams(location.search);",
+      'const [file = "", name = ""] = (query.get("item") ?? "").split("#");',
+      'const option = query.get("option");',
+      `const module = await import(/* @vite-ignore */ \`/@fs${root}/\${file}\${option === null ? "" : \`?option=\${option}\`}\`);`,
+      'const args = JSON.parse(query.get("args") ?? "{}");',
+      'createRoot(document.getElementById("easel")).render(createElement(Preview, null, createElement(module[name], args)));',
+      "",
+    ].join("\n"),
+});
+
+export const shellModule = operation({
+  label: "embed.shellModule",
+  input: z.object({
+    kind: z.enum(["site", "item"]),
+    design: z.string(),
+    root: z.string(),
+    site: z.string(),
+    load: z.string(),
+  }),
+  depends: { pageTree, siteModule, itemModule },
+  run: async (deps, { input: { kind, design, root, site, load } }) => {
+    switch (kind) {
+      case "site": {
+        const pages = await deps.pageTree.run({ input: design });
+        return deps.siteModule.run({ input: { site, load, pages } });
+      }
+      case "item": {
+        const preview = join(design, "preview.tsx");
+        const found = await Bun.file(preview).exists();
+        return deps.itemModule.run({ input: { root, preview: found ? preview : null } });
+      }
+    }
   },
 });

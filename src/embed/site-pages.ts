@@ -1,9 +1,10 @@
 import { operation } from "@tinkered/core";
 import { createElement } from "react";
 import type { ComponentType } from "react";
-import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { z } from "zod";
+
+import { frameWatch } from "./frames";
 
 export type SitePage = { path: string; file: string; load: () => Promise<unknown> };
 
@@ -69,7 +70,8 @@ export const pageMount = operation({
     Page: component,
     file: z.string(),
   }),
-  run: (_, { input: { host, Page, file } }) => {
+  depends: { frameWatch },
+  run: ({ frameWatch }, { input: { host, Page, file } }) => {
     const box = host.ownerDocument.createElement("div");
     host.replaceChildren(box);
     const root = createRoot(box, {
@@ -78,11 +80,17 @@ export const pageMount = operation({
         finding.className = "easel-finding";
         finding.textContent = `${file} easel/page ${error instanceof Error ? error.message : String(error)}`;
         host.replaceChildren(finding);
+        host.dataset.easelPage = "done";
       },
     });
-    flushSync(() => root.render(createElement(Page)));
+    const shown = (element: HTMLDivElement | null) => {
+      if (element === null) return;
 
-    host.dataset.easelPage = "done";
+      host.dataset.easelPage = "done";
+      frameWatch.run({ input: host });
+    };
+    root.render(createElement("div", { ref: shown }, createElement(Page)));
+
     return root;
   },
 });

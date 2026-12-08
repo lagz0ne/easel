@@ -5,7 +5,8 @@ import { createScope, operation } from "@tinkered/core";
 import type { Plugin, ViteDevServer } from "vite-plus";
 import { z } from "zod";
 
-import { canvasModule, canvasPage, canvasPath, canvasScript } from "./canvas.server";
+import { canvasModule, canvasPath, canvasScript } from "./canvas.server";
+import { envWrite } from "./env.server";
 import { layersModule } from "./layers";
 import {
   optionAsked,
@@ -17,7 +18,15 @@ import {
   withOption,
   withoutOption,
 } from "./option.server";
-import { pageTree, siteModule, sitePage, siteScript, siteShown } from "./site.server";
+import {
+  itemPath,
+  itemScript,
+  pageTree,
+  shellModule,
+  shellPage,
+  siteScript,
+  siteShown,
+} from "./site.server";
 import { saveSnapshot } from "./snapshot.server";
 import { snapshotEvent } from "./stage";
 import { designChange, designLayers, dropEarlyRpc, graphViews, injectStage } from "./walk.server";
@@ -42,10 +51,18 @@ const canvasId = "\0virtual:easel/canvas";
 
 const siteId = "\0virtual:easel/site";
 
+const itemId = "\0virtual:easel/item";
+
+const shellIds = new Map([
+  [siteId, "site" as const],
+  [itemId, "item" as const],
+]);
+
 const fixedIds = new Map([
   [graphModule, `\0${graphModule}`],
   [canvasScript, canvasId],
   [siteScript, siteId],
+  [itemScript, itemId],
 ]);
 
 export const virtualId = operation({
@@ -119,6 +136,12 @@ export function easel(options: EaselViteOptions): Plugin {
       ]);
       server.watcher.on("add", layersChanged);
       server.watcher.on("unlink", layersChanged);
+      void scope.run(envWrite, { input: design });
+      for (const event of ["add", "unlink", "addDir", "unlinkDir"] as const) {
+        server.watcher.on(event, (path) => {
+          if (path.startsWith(`${design}/`)) void scope.run(envWrite, { input: design });
+        });
+      }
       for (const event of ["add", "unlink"] as const) {
         server.watcher.on(event, (path) => {
           const ids = [...server.moduleGraph.idToModuleMap.keys()];
@@ -145,19 +168,13 @@ export function easel(options: EaselViteOptions): Plugin {
       });
       server.middlewares.use(async (request, response, next) => {
         const url = request.url ?? "";
-        if (
-          url !== canvasPath &&
-          !url.startsWith(`${canvasPath}/`) &&
-          !url.startsWith(`${canvasPath}?`)
-        ) {
-          return next();
-        }
+        if (!url.startsWith(canvasPath) && !url.startsWith(itemPath)) return next();
 
         const pages = await scope.run(pageTree, { input: design });
         const shown = scope.run(siteShown, { input: { url, pages } });
         if (shown.kind === "other") return next();
 
-        const page = shown.kind === "site" ? scope.run(sitePage) : scope.run(canvasPage);
+        const page = scope.run(shellPage, { input: shown.kind });
         const html = await server.transformIndexHtml(url, page);
         response.setHeader("content-type", "text/html; charset=utf-8");
         response.end(html);
@@ -189,9 +206,10 @@ export function easel(options: EaselViteOptions): Plugin {
         return scope.run(canvasModule, { input });
       }
 
-      if (id === siteId) {
-        const pages = await scope.run(pageTree, { input: design });
-        return scope.run(siteModule, { input: { site, load: sitePages, pages } });
+      const shell = shellIds.get(id);
+      if (shell !== undefined) {
+        const input = { kind: shell, design, root, site, load: sitePages };
+        return scope.run(shellModule, { input });
       }
 
       if (id === `\0${answersModule}`) {

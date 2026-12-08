@@ -64,7 +64,8 @@ After this delta:
 ### The design part
 
 1. The files of easel in the app are in `design/`: `pages/`, `options/`, `cases/`, `fixtures/`,
-   `annotations.json`, `vite.config.ts` and `.easel/` (local data, not in git).
+   `annotations.json`, `vite.config.ts`, `preview.tsx`, `easel-env.d.ts` and `.easel/` (local data, not in
+   git).
 2. The easel Vite plugin takes `{ app, design, root, entry }`. `root` is the repo root (T0c F4).
    `copy` stays optional for the embed of SPEC-embed. With no `copy`, a frame shows `src`.
 3. easel never writes to `src` or to a file outside `design/`. A pick gives a patch (rule 21).
@@ -100,10 +101,16 @@ After this delta:
     part, so the frame and the page have one origin.
 12. A frame of a route: `<Frame route="/_admin" case="admin" width={1440} option?="place" />`. The
     `case` prop is a key of the cases of the design part. Its type comes from `design/cases/`, so a
-    frame with no case or a case that does not exist fails `tsc`.
+    frame with no case or a case that does not exist fails `tsc`. easel writes `design/easel-env.d.ts`
+    from `design/cases/` and `design/options/`: it registers the names for `easel/frame`, as the
+    `Register` interface of TanStack Router does.
 13. A frame of an item: `<Frame item={Button} args={{ tone: "danger" }} width={320} />`. The type of
     `args` is `ComponentProps<typeof Button>`, so a wrong arg fails `tsc` with one line. easel
-    mounts the item alone at the route `/_easel/item`, with the look of the app and its i18n.
+    mounts the item alone at the route `/_easel/item`, with the look of the app and its i18n. The
+    plugin gives each exported component of a file of `src` its source at the transform. The frame
+    sends the source and the args to `/_easel/item`. Args are JSON values only, as the URL args of
+    Storybook. `design/preview.tsx` wraps the item, as `preview.tsx` of Storybook: it gives the look
+    and the i18n of the app.
 14. An item case is a named set of args in its behavior record (rule 16). A frame can name it:
     `<Frame item={Button} state="pressed" />`. Then the args come from the record.
 15. A frame starts only near the view, 4 at a time (SPEC-embed canvas rules). An edit of `src` shows

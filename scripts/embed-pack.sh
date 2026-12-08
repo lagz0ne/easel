@@ -19,7 +19,7 @@ sha="$(git -C "$root" rev-parse --short HEAD 2>/dev/null || echo local)"
 rm -rf "$pkg"
 mkdir -p "$pkg/src/embed" "$pkg/bin"
 
-for name in annotations.ts base.ts canvas.tsx client.ts frames.ts layers.ts site.tsx site-pages.ts stage.ts wire.ts; do
+for name in annotations.ts base.ts canvas.tsx client.ts frames.ts frame.tsx layers.ts site.tsx site-pages.ts stage.ts wire.ts; do
   cp "$root/src/embed/$name" "$pkg/src/embed/$name"
 done
 cp "$root/docs/embed-guide.md" "$pkg/README.md"
@@ -50,7 +50,7 @@ cat >"$pkg/package.json" <<JSON
   "name": "easel",
   "version": "0.0.0-$sha",
   "type": "module",
-  "exports": { "./vite": "./src/embed/vite.js", "./embed": "./src/embed/layers.ts" },
+  "exports": { "./vite": "./src/embed/vite.js", "./embed": "./src/embed/layers.ts", "./frame": "./src/embed/frame.tsx" },
   "bin": { "easel": "./bin/easel.js", "easel-annotations": "./bin/easel-annotations.js" },
   "peerDependencies": { "@tinkered/core": ">=0.36.12 <0.38" },
   "dependencies": {

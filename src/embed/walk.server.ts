@@ -364,6 +364,19 @@ export const designLayers = operation({
   },
 });
 
+export const itemStamps = operation({
+  label: "embed.itemStamps",
+  input: z.object({ source: z.string(), path: z.string() }),
+  run: (_, { input: { source, path } }) =>
+    [...source.matchAll(/^export (?:function|const) ([A-Z][\w$]*)/gm)]
+      .map((found) => found[1] ?? "")
+      .map(
+        (name) =>
+          `\nif (Object(${name}) === ${name}) Reflect.set(${name}, "easelItem", ${JSON.stringify(`${path}#${name}`)});`,
+      )
+      .join(""),
+});
+
 export const designChange = operation({
   label: "embed.designChange",
   input: z.object({ design: z.string(), path: z.string() }),

@@ -7,9 +7,17 @@ import { createScope } from "@tinkered/core";
 import { createServer } from "vite-plus";
 import { afterEach, expect, test } from "vite-plus/test";
 
-import { pageTree, siteModule, sitePage, siteShown } from "@/embed/site.server";
+import {
+  itemModule,
+  pageTree,
+  shellModule,
+  shellPage,
+  siteModule,
+  sitePage,
+  siteShown,
+} from "@/embed/site.server";
 import { easel } from "@/embed/vite.server";
-import { designChange } from "@/embed/walk.server";
+import { designChange, itemStamps } from "@/embed/walk.server";
 
 const closers: Array<() => unknown> = [];
 
@@ -36,6 +44,7 @@ async function appWithPages(files: Record<string, string>) {
     [join(app, "cmds", "index.html")]:
       '<!doctype html><html><body><script type="module" src="./browser.tsx"></script></body></html>',
     [join(design, "cases", "home.ts")]: 'export default { route: "/", answers: {} };\n',
+    [join(app, "src", "ui", "Badge.tsx")]: "export const Badge = () => <b>badge</b>;\n",
   };
   const all = {
     ...base,
@@ -81,7 +90,10 @@ test("/easel gives the canvas when design/pages has no index.tsx, a path under /
   expect(shown("/easel/a/none")).toBe("site");
   expect(scope.run(siteShown, { input: { url: "/easel/a/b", pages: [] } }).kind).toBe("other");
   expect(shown("/easels")).toBe("other");
-  expect(scope.run(sitePage)).toContain('<script type="module" src="/@easel/site"></script>');
+  expect(shown("/_easel/item?item=a")).toBe("item");
+  expect(scope.run(sitePage, { input: "/@easel/site" })).toContain(
+    '<script type="module" src="/@easel/site"></script>',
+  );
 
   const withIndex = [
     ...pages,
@@ -143,10 +155,72 @@ test("the Vite server serves a page route, the canvas at /easel with no index pa
   expect((await get("/easel/a/b")).text).toContain('src="/@easel/site"');
   expect((await get("/easel/a/none")).text).toContain('src="/@easel/site"');
 
+  expect((await get("/_easel/item?item=x")).text).toContain('src="/@easel/item"');
+
   const added = new Promise((resolve) => server.watcher.once("add", resolve));
   await Bun.write(join(design, "pages", "a", "c.tsx"), page("c"));
   expect((await get("/easel/a/c")).text).toContain('src="/@easel/site"');
+  const badge = await server.transformRequest(`/@fs${join(app, "src", "ui", "Badge.tsx")}`);
+  expect(String(badge?.code)).toContain(
+    'Reflect.set(Badge, "easelItem", "apps/app/src/ui/Badge.tsx#Badge")',
+  );
   await added;
   const code = await server.transformRequest("/@easel/site");
   expect(String(code?.code)).toContain('path: "a/c"');
 }, 60_000);
+
+test("the shell page of each kind loads its own script, and the item module mounts the item of the query in the preview of the design part", async () => {
+  const scope = await scopeOf();
+  const script = (kind: "site" | "canvas" | "item") =>
+    /src="([^"]+)"/.exec(scope.run(shellPage, { input: kind }))?.[1];
+
+  expect([script("site"), script("canvas"), script("item")]).toEqual([
+    "/@easel/site",
+    "/@easel/canvas",
+    "/@easel/item",
+  ]);
+
+  const plain = scope.run(itemModule, { input: { root: "/repo", preview: null } });
+  expect(plain).toContain("const Preview = Fragment;");
+  expect(plain).toContain("await import(/* @vite-ignore */ `/@fs/repo/${file}");
+  const wrapped = scope.run(itemModule, {
+    input: { root: "/repo", preview: "/repo/apps/app/design/preview.tsx" },
+  });
+  expect(wrapped).toContain('import Preview from "/repo/apps/app/design/preview.tsx";');
+});
+
+test("each exported component of a file of src gets its source, so a frame can ask for it", async () => {
+  const scope = await scopeOf();
+  const source = [
+    "export function Badge() {}",
+    "export const Tone = 3;",
+    "export function helper() {}",
+    "function Inner() {}",
+    "",
+  ].join("\n");
+
+  const text = scope.run(itemStamps, {
+    input: { source, path: "apps/app/src/ui/atoms/Badge.tsx" },
+  });
+  expect(text.trim().split("\n")).toEqual([
+    'if (Object(Badge) === Badge) Reflect.set(Badge, "easelItem", "apps/app/src/ui/atoms/Badge.tsx#Badge");',
+    'if (Object(Tone) === Tone) Reflect.set(Tone, "easelItem", "apps/app/src/ui/atoms/Badge.tsx#Tone");',
+  ]);
+});
+
+test("the shell module of the site lists the pages, and the one of an item takes design/preview.tsx when it exists", async () => {
+  const scope = await scopeOf();
+  const { root, design } = await appWithPages({ "a/b.tsx": page("b") });
+  const input = { design, root, site: "/s.tsx", load: "/l.ts" };
+
+  expect(await scope.run(shellModule, { input: { ...input, kind: "site" } })).toContain(
+    'path: "a/b"',
+  );
+  expect(await scope.run(shellModule, { input: { ...input, kind: "item" } })).toContain(
+    "const Preview = Fragment;",
+  );
+  await Bun.write(join(design, "preview.tsx"), "export default function Preview() {}\n");
+  expect(await scope.run(shellModule, { input: { ...input, kind: "item" } })).toContain(
+    `import Preview from ${JSON.stringify(join(design, "preview.tsx"))};`,
+  );
+});

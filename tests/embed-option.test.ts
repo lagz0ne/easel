@@ -371,9 +371,14 @@ test("the stamp of a file of src, of a copy, or of another file", async () => {
   expect(copied).toContain('data-easel-view="src/list.tsx#List"');
   expect(
     await scope.run(stampFile, {
-      input: { ...where, file: "/r/src/empty.tsx", code: "export const A = 1;\n" },
+      input: { ...where, file: "/r/src/empty.tsx", code: "const a = 1;\n" },
     }),
   ).toBeNull();
+  expect(
+    await scope.run(stampFile, {
+      input: { ...where, file: "/r/src/tone.tsx", code: "export const Tone = 1;\n" },
+    }),
+  ).toContain('Reflect.set(Tone, "easelItem", "src/tone.tsx#Tone")');
 });
 
 test("the virtual modules of easel: the graph, the canvas, the client of the copy, and the answers with or without an option", async () => {

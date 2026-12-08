@@ -20,7 +20,7 @@ function packed() {
 }
 
 test(
-  "the pack gives easel/vite, easel/embed, the CLI and the stage bin, with the core of the app as a peer",
+  "the pack gives easel/vite, easel/embed, easel/frame, the CLI and the stage bin, with the core of the app as a peer",
   async () => {
     const { run, pkg } = packed();
 
@@ -30,6 +30,7 @@ test(
     expect(manifest.exports).toEqual({
       "./vite": "./src/embed/vite.js",
       "./embed": "./src/embed/layers.ts",
+      "./frame": "./src/embed/frame.tsx",
     });
     expect(manifest.bin).toEqual({
       easel: "./bin/easel.js",
