@@ -7,8 +7,22 @@ import { createScope } from "@tinkered/core";
 import { createServer } from "vite-plus";
 import { afterEach, expect, test } from "vite-plus/test";
 
-import { optionLayers, optionPlace } from "@/embed/option.server";
-import { easel } from "@/embed/vite.server";
+import {
+  optionAdded,
+  optionAsked,
+  optionHtml,
+  optionLayers,
+  optionPlace,
+  optionResolve,
+  optionRootPath,
+  optionShown,
+  optionStale,
+  optionTarget,
+  stampFile,
+  withOption,
+  withoutOption,
+} from "@/embed/option.server";
+import { easel, virtualId } from "@/embed/vite.server";
 import { stampSrc } from "@/embed/walk.server";
 
 const closers: Array<() => unknown> = [];
@@ -235,3 +249,157 @@ test("the page of an option loads its entry with the option, and its answers mod
   );
   expect(codeOf(await server.pluginContainer.load(answers?.id ?? ""))).toContain("wide-only");
 }, 60_000);
+
+test("each step of the overlay gives its value: the root path, the option of an id, the id with and without it, the target of an import, the page, and the stale modules", async () => {
+  const scope = await scopeOf();
+  const where = { root: "/r", options: "/r/apps/app/design/options" };
+
+  expect(
+    await scope.run(optionRootPath, {
+      input: { ...where, file: "/r/apps/app/design/options/wide/apps/app/src/a.tsx" },
+    }),
+  ).toBe("/r/apps/app/src/a.tsx");
+  expect(
+    await scope.run(optionRootPath, { input: { ...where, file: "/r/apps/app/src/a.tsx" } }),
+  ).toBe("/r/apps/app/src/a.tsx");
+
+  expect(await scope.run(optionAsked, { input: "/r/a.tsx?v=1&option=wide" })).toBe("wide");
+  expect(await scope.run(optionAsked, { input: "/r/a.tsx" })).toBeNull();
+
+  expect(await scope.run(withoutOption, { input: "/r/a.tsx?v=1&option=wide" })).toBe(
+    "/r/a.tsx?v=1",
+  );
+  expect(await scope.run(withoutOption, { input: "/r/a.tsx?option=wide" })).toBe("/r/a.tsx");
+  expect(await scope.run(withoutOption, { input: "/r/a.tsx" })).toBe("/r/a.tsx");
+  expect(await scope.run(withOption, { input: { id: "/r/a.tsx?v=1", option: "wide" } })).toBe(
+    "/r/a.tsx?v=1&option=wide",
+  );
+
+  const aliases = [{ find: "@", replacement: "/r/apps/app/src" }];
+  const target = (plain: string, from?: string) =>
+    scope.run(optionTarget, { input: { plain, from, root: "/r", aliases } });
+
+  expect(await target("/r/x.ts")).toBe("/r/x.ts");
+  expect(await target("./b", "/r/apps/app/src/a.tsx")).toBe("/r/apps/app/src/b");
+  expect(await target("./b")).toBeNull();
+
+  expect(await target("@/b")).toBe("/r/apps/app/src/b");
+  expect(await target("react")).toBeNull();
+
+  const html = await scope.run(optionHtml, {
+    input: { html: '<script type="module" src="./browser.tsx"></script>', option: "wide" },
+  });
+  expect(html).toBe('<script type="module" src="./browser.tsx?option=wide"></script>');
+
+  const ids = ["/r/a.tsx?option=wide", "/r/b.tsx"];
+  expect(
+    await scope.run(optionStale, {
+      input: { path: "/r/apps/app/design/options/wide/x.ts", options: where.options, ids },
+    }),
+  ).toEqual(["/r/a.tsx?option=wide"]);
+  expect(
+    await scope.run(optionStale, {
+      input: { path: "/r/apps/app/src/x.ts", options: where.options, ids },
+    }),
+  ).toEqual([]);
+});
+
+test("the resolve of an option gives the shadow, a module outside the repo as it is, or nothing", async () => {
+  const scope = await scopeOf();
+  const { root, app, options } = await appWithOptions();
+  const where = { root, options, option: "wide", aliases: [] };
+  const found = async (id: string) => ({ id });
+  const none = async () => null;
+
+  const importer = `${join(app, "src", "list.tsx")}?option=wide`;
+
+  const shadow = await scope.run(optionResolve, {
+    input: {
+      ...where,
+      plain: "./badge",
+      importer,
+      resolve: (id: string) => found(id === "./badge" ? join(app, "src", "badge.tsx") : id),
+    },
+  });
+  expect(shadow).toBe(`${join(options, "wide", "apps", "app", "src", "badge.tsx")}?option=wide`);
+
+  const outside = await scope.run(optionResolve, {
+    input: {
+      ...where,
+      plain: "react",
+      importer,
+      resolve: () => found("/x/node_modules/react/index.js"),
+    },
+  });
+  expect(outside).toBe("/x/node_modules/react/index.js");
+  expect(
+    await scope.run(optionResolve, { input: { ...where, plain: "react", resolve: none } }),
+  ).toBeNull();
+
+  expect(
+    await scope.run(optionAdded, { input: { ...where, plain: "react", resolve: none } }),
+  ).toBeNull();
+  expect(
+    await scope.run(optionAdded, {
+      input: { ...where, plain: "./none", from: join(app, "src", "list.tsx"), resolve: none },
+    }),
+  ).toBeNull();
+  expect(
+    await scope.run(optionShown, {
+      input: { id: join(app, "src", "list.tsx"), option: "wide", root, options },
+    }),
+  ).toBe(`${join(app, "src", "list.tsx")}?option=wide`);
+});
+
+test("the stamp of a file of src, of a copy, or of another file", async () => {
+  const scope = await scopeOf();
+  const where = { root: "/r", options: "/r/design/options", app: "/r" };
+  const stamp = (file: string, copy?: string) =>
+    scope.run(stampFile, { input: { ...where, file, code: list, copy } });
+
+  expect(await stamp("/r/src/list.tsx")).toContain('data-easel-view="src/list.tsx#List"');
+  expect(await stamp("/r/cmds/list.tsx")).toBeNull();
+  expect(await stamp("/r/src/list.ts")).toBeNull();
+
+  expect(await stamp("/r/design/copy/src/list.tsx", "/r/design/copy")).toBeNull();
+  expect(await stamp("/r/other/list.tsx", "/r/design/copy")).toBeNull();
+
+  const marked = list.replace("<h1>", '<h1 data-easel-id="0000000a">');
+  const copied = await scope.run(stampFile, {
+    input: { ...where, file: "/r/design/copy/src/list.tsx", code: marked, copy: "/r/design/copy" },
+  });
+  expect(copied).toContain('data-easel-view="src/list.tsx#List"');
+  expect(
+    await scope.run(stampFile, {
+      input: { ...where, file: "/r/src/empty.tsx", code: "export const A = 1;\n" },
+    }),
+  ).toBeNull();
+});
+
+test("the virtual modules of easel: the graph, the canvas, the client of the copy, and the answers with or without an option", async () => {
+  const scope = await scopeOf();
+  const input = { option: null, fromFront: false, client: "/easel/client.ts" };
+  expect(await scope.run(virtualId, { input: { ...input, plain: "virtual:easel/graph" } })).toBe(
+    "\0virtual:easel/graph",
+  );
+  expect(await scope.run(virtualId, { input: { ...input, plain: "/@easel/canvas" } })).toBe(
+    "\0virtual:easel/canvas",
+  );
+
+  expect(
+    await scope.run(virtualId, {
+      input: { ...input, plain: "@tinkered/bun/client", fromFront: true },
+    }),
+  ).toBe("/easel/client.ts");
+  expect(
+    await scope.run(virtualId, { input: { ...input, plain: "@tinkered/bun/client" } }),
+  ).toBeNull();
+  expect(await scope.run(virtualId, { input: { ...input, plain: "virtual:easel/answers" } })).toBe(
+    "\0virtual:easel/answers",
+  );
+  expect(
+    await scope.run(virtualId, {
+      input: { ...input, plain: "virtual:easel/answers", option: "wide" },
+    }),
+  ).toBe("\0virtual:easel/answers?option=wide");
+});
