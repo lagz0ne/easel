@@ -453,6 +453,22 @@ A page is a `.tsx` file in `design/pages/`. It shows at `/easel/<path>`, with no
    `easel check: <N> findings`. To run it in `tinker check`, add the stage `easel-check` to
    `tinker.json` of the app, as in section 8.
 
+To put states beside each other, place a compare grid:
+
+```tsx
+<Compare
+  rows={[{ name: "list", route: "/_admin", case: "admin" }]}
+  columns={["src", "no-refused", "place", { given: "live" }]}
+/>
+```
+
+Each row is a state: a route with a case, or a state of a behavior record (`rows={record}`). Each
+column is `src`, an option, or what was given: the file `design/given/<name>/<state>.png` (also
+`.jpg`, `.webp`, `.svg` or `.html`). A cell with no such file shows "no state".
+
+Each row has the buttons `ok` and `wrong`. A click writes the verdict to `design/verdicts.json`. When
+the code that the `src` frame of the state loads changes, the verdict shows "read again".
+
 A page that does not load, or that throws, shows one finding in its place. The other pages open.
 
 ## 12. When something goes wrong

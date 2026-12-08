@@ -185,6 +185,118 @@ export function Frame<P, R extends AnyRecord>(
   return props.item === undefined ? <StateFrame {...props} /> : <ArgsFrame {...props} />;
 }
 
+export type CompareRow = { name: string; route: string; case: CaseName };
+
+export type CompareColumn = "src" | OptionName | { given: string };
+
+type CompareCellProps = {
+  row: string;
+  rows: readonly CompareRow[] | AnyRecord;
+  column: CompareColumn;
+  width: number;
+  height: number;
+};
+
+function CompareCell({ row, rows, column, width, height }: CompareCellProps) {
+  if (typeof column !== "string") {
+    const query = new URLSearchParams({ name: column.given, state: row });
+    const title = `${row} · given ${column.given}`;
+    return (
+      <FrameBox
+        src={`/_easel/given?${query.toString()}`}
+        title={title}
+        width={width}
+        height={height}
+      />
+    );
+  }
+
+  const option = column === "src" ? undefined : column;
+  const size = { option, width, height, title: `${row} · ${column}` };
+  if ("states" in rows) {
+    return <StateFrame of={rows} state={row} {...size} />;
+  }
+
+  const route = rows.find((one) => one.name === row);
+  return route === undefined ? null : (
+    <RouteFrame route={route.route} case={route.case} {...size} />
+  );
+}
+
+function VerdictPart({ state }: { state: string }) {
+  return (
+    <div className="easel-verdict-part">
+      <div>{state}</div>
+      <output data-easel-verdict={state}>not read</output>
+      <div>
+        {(["ok", "wrong"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            onClick={(event) =>
+              event.currentTarget.dispatchEvent(
+                new CustomEvent("easel:verdict", { detail: { state, value }, bubbles: true }),
+              )
+            }
+          >
+            {value}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Compare({
+  rows,
+  columns,
+  width = 480,
+  height = 300,
+}: {
+  rows: readonly CompareRow[] | AnyRecord;
+  columns: readonly CompareColumn[];
+  width?: number;
+  height?: number;
+}) {
+  const names = "states" in rows ? Object.keys(rows.states) : rows.map((row) => row.name);
+  const labels = columns.map((column) =>
+    typeof column === "string" ? column : `given ${column.given}`,
+  );
+
+  return (
+    <table className="easel-compare" style={{ borderSpacing: 16 }}>
+      <thead>
+        <tr>
+          <th scope="col">state</th>
+          {labels.map((label) => (
+            <th key={label} scope="col">
+              {label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {names.map((name) => (
+          <tr key={name} data-easel-state={name}>
+            <th scope="row" style={{ verticalAlign: "top", textAlign: "left" }}>
+              <VerdictPart state={name} />
+            </th>
+            {columns.map((column, at) => (
+              <td
+                key={labels[at]}
+                style={{ verticalAlign: "top" }}
+                data-easel-state-frame={column === "src" ? name : undefined}
+              >
+                <CompareCell row={name} rows={rows} column={column} width={width} height={height} />
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function RuleLine({ rule }: { rule: BehaviorRule }) {
   const [word, text] =
     "must" in rule

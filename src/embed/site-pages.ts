@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { z } from "zod";
 
 import { frameWatch } from "./frames";
+import { pageShownEvent } from "./verdict";
 
 export type SitePage = { path: string; file: string; load: () => Promise<unknown> };
 
@@ -88,6 +89,7 @@ export const pageMount = operation({
 
       host.dataset.easelPage = "done";
       frameWatch.run({ input: host });
+      host.dispatchEvent(new Event(pageShownEvent, { bubbles: true }));
     };
     root.render(createElement("div", { ref: shown }, createElement(Page)));
 

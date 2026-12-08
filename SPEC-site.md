@@ -198,15 +198,20 @@ After this delta:
 
 ### The compare grid and the verdict
 
-35. `<Compare rows={states} columns={["src", "place", given]} />` is a recipe component: one row for
-    each state, one column for `src`, for each option, and for what was given. An empty cell shows
-    that a column has no such state.
-36. "What was given" is an image or an HTML file in `design/given/`: the live screen, an old design,
-    or a Doop frame. Doop is never a source of a frame.
-37. A verdict keeps `{ page, state, value, code }`. `code` is a hash of the files of the module graph
-    of the frame of that state. When the hash changes, the verdict shows "read again".
-38. A person sets a verdict on the page. It goes to `design/annotations.json` through the HMR channel
-    (`easel:verdict`), with no `fetch` in the page.
+35. `<Compare rows={rows} columns={["src", "place", { given: "live" }]} />` is a recipe component of
+    `easel/frame`: one row for each state, one column for `src`, for each option, and for what was
+    given. The rows are a list `[{ name, route, case }]` of a screen, or the behavior record of an
+    item. An empty cell shows that a column has no such state.
+36. "What was given" is a file `design/given/<name>/<state>.<png|jpg|jpeg|webp|svg|html>`: the live
+    screen, an old design, or a Doop frame. The plugin serves it at `/_easel/given?name=&state=`.
+    Doop is never a source of a frame.
+37. A verdict keeps `{ page, state, value, code }`, with the value `ok` or `wrong`. `code` is a hash
+    of the files of the app that the `src` frame of that state loaded (its resource entries, with no
+    `node_modules`). When the hash changes, the verdict shows "read again". easel raises the resource
+    buffer of each frame to 10000, as a frame of create loads more than the 250 of the browser.
+38. A person sets a verdict on the page. It goes to `design/verdicts.json` through the HMR channel
+    (`easel:verdict`), with no `fetch` in the page. It does not go to `design/annotations.json`:
+    the stage `easel-annotations` reads each entry there as a note on an element.
 
 ## Current behavior
 

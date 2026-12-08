@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { canvasModule, canvasPath, canvasScript } from "./canvas.server";
 import { envWrite } from "./env.server";
+import { givenPath, givenServe } from "./given.server";
 import { layersModule } from "./layers";
 import {
   optionAsked,
@@ -29,7 +30,15 @@ import {
 } from "./site.server";
 import { saveSnapshot } from "./snapshot.server";
 import { snapshotEvent } from "./stage";
+import { codeEvent, verdictEvent, verdictsAsk, verdictsEvent } from "./verdict";
+import { codeAnswer, verdictRead, verdictSave } from "./verdict.server";
 import { designChange, designLayers, dropEarlyRpc, graphViews, injectStage } from "./walk.server";
+
+const resourceTimingTag = {
+  tag: "script",
+  children: "performance.setResourceTimingBufferSize(10000);",
+  injectTo: "head-prepend" as const,
+};
 
 export type EaselViteOptions = {
   app: string;
@@ -94,6 +103,7 @@ export function easel(options: EaselViteOptions): Plugin {
   const canvas = join(import.meta.dirname, "canvas.tsx");
   const site = join(import.meta.dirname, "site.tsx");
   const sitePages = join(import.meta.dirname, "site-pages.ts");
+  const verdictClient = join(import.meta.dirname, "verdict.ts");
   const front = options.copy ?? options.app;
   const design =
     options.design ??
@@ -158,6 +168,23 @@ export function easel(options: EaselViteOptions): Plugin {
       server.httpServer?.on("upgrade", (request, socket) => {
         if (request.url?.startsWith("/rpc")) socket.destroy();
       });
+      server.ws.on(verdictsAsk, async (_body: unknown, client) => {
+        const verdicts = await scope.run(verdictRead, { input: design });
+        client.send(verdictsEvent, { verdicts });
+      });
+      server.ws.on(verdictEvent, async (body: unknown) => {
+        const out = await scope.run(verdictSave, { input: { design, body } });
+        if (out.kind === "saved") {
+          server.ws.send(verdictsEvent, { verdicts: out.verdicts });
+        }
+      });
+      server.ws.on(codeEvent, async (body: unknown, client) => {
+        const input = { root: server.config.root, app: options.app, body };
+        const out = await scope.run(codeAnswer, { input });
+        if (out.kind === "code") {
+          client.send(codeEvent, { state: out.state, code: out.code });
+        }
+      });
       server.ws.on(snapshotEvent, async (body: unknown) => {
         const origin =
           server.resolvedUrls?.local[0] ?? `http://127.0.0.1:${server.config.server.port}/`;
@@ -165,6 +192,16 @@ export function easel(options: EaselViteOptions): Plugin {
         if (out.kind === "bad") {
           server.config.logger.warn(`easel: a snapshot was refused: ${out.why}`);
         }
+      });
+      server.middlewares.use(async (request, response, next) => {
+        const asked = new URL(request.url ?? "", "http://easel.local");
+        if (asked.pathname !== givenPath) return next();
+
+        const name = asked.searchParams.get("name") ?? "";
+        const state = asked.searchParams.get("state") ?? "";
+        const html = await scope.run(givenServe, { input: { design, name, state } });
+        response.setHeader("content-type", "text/html; charset=utf-8");
+        response.end(html);
       });
       server.middlewares.use(async (request, response, next) => {
         const url = request.url ?? "";
@@ -188,7 +225,9 @@ export function easel(options: EaselViteOptions): Plugin {
     transformIndexHtml: (html, context) => {
       const plain = scope.run(dropEarlyRpc, { input: html });
       const option = scope.run(optionAsked, { input: context.originalUrl });
-      return option === null ? plain : scope.run(optionHtml, { input: { html: plain, option } });
+      const shown =
+        option === null ? plain : scope.run(optionHtml, { input: { html: plain, option } });
+      return { html: shown, tags: [resourceTimingTag] };
     },
     resolveId: async (id, importer) => {
       const option =
@@ -213,7 +252,7 @@ export function easel(options: EaselViteOptions): Plugin {
 
       const shell = shellIds.get(id);
       if (shell !== undefined) {
-        const input = { kind: shell, design, root, site, load: sitePages };
+        const input = { kind: shell, design, root, site, load: sitePages, verdict: verdictClient };
         return scope.run(shellModule, { input });
       }
 

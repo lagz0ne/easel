@@ -735,6 +735,9 @@ embed.boxAt found writes{}
 embed.boxAt none writes{}
 embed.canvasModule value writes{}
 embed.canvasPage value writes{}
+embed.codeAnswer bad writes{}
+embed.codeAnswer code writes{}
+embed.codeFiles value writes{}
 embed.contractBase made writes{}
 embed.contractBase noSchema writes{}
 embed.contractBase unmade writes{}
@@ -750,6 +753,10 @@ embed.envTypes value writes{}
 embed.envWrite same writes{}
 embed.envWrite written writes{}
 embed.fileExists value writes{}
+embed.givenFile html writes{}
+embed.givenFile image writes{}
+embed.givenFile none writes{}
+embed.givenServe value writes{}
 embed.graphViews value writes{}
 embed.injectStage injected writes{}
 embed.injectStage noCapsules writes{}
@@ -814,6 +821,9 @@ embed.stampSrc value writes{}
 embed.stampViews value writes{}
 embed.staticClass value writes{}
 embed.topDeclarations value writes{}
+embed.verdictRead value writes{}
+embed.verdictSave bad writes{}
+embed.verdictSave saved writes{}
 embed.viewOpenings value writes{}
 embed.virtualId value writes{}
 embed.wireCall decode writes{}

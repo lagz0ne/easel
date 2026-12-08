@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { expect, onTestFinished, test } from "vite-plus/test";
 
-import { Behavior, type BehaviorRecord, Frame } from "@/embed/frame";
+import { Behavior, type BehaviorRecord, Compare, Frame } from "@/embed/frame";
 
 function shown(node: ReactNode) {
   const box = document.body.appendChild(document.createElement("div"));
@@ -134,4 +134,58 @@ test("a record with no moves, hidden behavior or rules says none for each", () =
     "none",
     "none",
   ]);
+});
+
+const cellsOf = (box: HTMLElement) =>
+  [...box.querySelectorAll<HTMLElement>("tbody tr")].map((row) => [
+    row.dataset.easelState,
+    ...[...row.querySelectorAll("iframe")].map((frame) => frame.dataset.easelSrc),
+  ]);
+
+test("a compare grid of a screen has one row for each state and one column for src, each option and what was given", () => {
+  const box = shown(
+    <Compare
+      rows={[
+        { name: "list", route: "/_admin", case: "admin" },
+        { name: "empty", route: "/_admin", case: "admin-empty" },
+      ]}
+      columns={["src", "place", { given: "doop" }]}
+    />,
+  );
+
+  expect([...box.querySelectorAll("thead th")].map((head) => head.textContent)).toEqual([
+    "state",
+    "src",
+    "place",
+    "given doop",
+  ]);
+  expect(cellsOf(box)).toEqual([
+    [
+      "list",
+      "/_admin?easel-case=admin",
+      "/_admin?easel-case=admin&option=place",
+      "/_easel/given?name=doop&state=list",
+    ],
+    [
+      "empty",
+      "/_admin?easel-case=admin-empty",
+      "/_admin?easel-case=admin-empty&option=place",
+      "/_easel/given?name=doop&state=empty",
+    ],
+  ]);
+  expect(box.querySelector("iframe")?.title).toBe("list · src");
+});
+
+test("a compare grid of an item has one row for each state of its record", () => {
+  const box = shown(<Compare rows={badgeRecord} columns={["src", "bold"]} width={200} />);
+
+  const rows = cellsOf(box).map(([name, ...cells]) => [
+    name,
+    ...cells.map((cell) => new URL(cell ?? "", "http://easel.test").searchParams.get("option")),
+  ]);
+  expect(rows).toEqual([
+    ["open", null, "bold"],
+    ["late", null, "bold"],
+  ]);
+  expect(box.querySelector("iframe")?.width).toBe("200");
 });

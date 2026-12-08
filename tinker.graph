@@ -485,6 +485,9 @@ embed.baseValue exits{value} faults{} reads{} writes{} calls{embed.baseChance,em
 embed.boxAt exits{found,none} faults{} reads{} writes{} calls{} uses{} tree{.filter(&&) .toSorted if} own{2} depth{1} reach{0} weight{2}
 embed.canvasModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: .map .map} own{1} depth{1} reach{0} weight{1}
 embed.canvasPage exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
+embed.codeAnswer exits{bad,code} faults{} reads{} writes{} calls{embed.codeFiles} uses{} tree{if embed.codeFiles .map(.catch)} own{1} depth{3} reach{1} weight{10}
+embed.codeAsk exits{asked,off} faults{} reads{} writes{} calls{embed.hotChannel} uses{} tree{embed.hotChannel || if .map} own{2} depth{1} reach{1} weight{7}
+embed.codeFiles exits{value} faults{} reads{} writes{} calls{} uses{} tree{.flatMap(?: && && ?:(?:))} own{9} depth{3} reach{0} weight{9}
 embed.contractBase exits{made,noSchema,unmade} faults{} reads{} writes{} calls{embed.baseValue,embed.schemaOf} uses{} tree{embed.schemaOf if embed.baseValue || if ?? .map(??) if} own{4} depth{4} reach{12} weight{121}
 embed.declarationName exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??) if ?:} own{3} depth{1} reach{0} weight{3}
 embed.declarationOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| ?:} own{2} depth{1} reach{0} weight{2}
@@ -498,8 +501,11 @@ embed.fileExists exits{value} faults{} reads{} writes{} calls{} uses{} tree{.the
 embed.frameSeen exits{away,stopped,waits} faults{} reads{} writes{} calls{} uses{embed.frameLine} tree{if(&& if) if if} own{6} depth{2} reach{0} weight{6}
 embed.frameStart exits{started} faults{} reads{} writes{} calls{} uses{embed.frameLine} tree{for(.addEventListener(&&) setTimeout(&&) ??)} own{3} depth{2} reach{0} weight{3}
 embed.frameWatch exits{watched} faults{} reads{} writes{} calls{embed.frameSeen,embed.frameStart} uses{} tree{IntersectionObserver(if for(if(embed.frameSeen)) embed.frameStart) .addEventListener(embed.frameStart) for} own{8} depth{5} reach{2} weight{34}
+embed.givenFile exits{html,image,none} faults{} reads{} writes{} calls{} uses{} tree{.every(&&) if .map(.catch ?:) .find || if ?:} own{7} depth{2} reach{0} weight{7}
+embed.givenServe exits{value} faults{} reads{} writes{} calls{embed.givenFile} uses{} tree{embed.givenFile switch(case case case(?: ?:))} own{5} depth{2} reach{1} weight{12}
 embed.graphViews exits{value} faults{} reads{} writes{} calls{} uses{} tree{for(if ?? ?? .map(.filter) ?? ??)} own{3} depth{3} reach{0} weight{3}
 embed.holdCanvas exits{alone,held} faults{} reads{} writes{} calls{} uses{} tree{|| if fn fn} own{2} depth{1} reach{0} weight{2}
+embed.hotChannel exits{off,on} faults{} reads{} writes{} calls{} uses{} tree{&& ?: ?: || if} own{5} depth{1} reach{0} weight{5}
 embed.injectStage exits{injected,noCapsules} faults{} reads{} writes{} calls{embed.insertAt,embed.scopeLists} uses{} tree{if embed.scopeLists embed.insertAt} own{1} depth{1} reach{2} weight{5}
 embed.inlineAssets exits{value} faults{} reads{} writes{} calls{embed.assetData} uses{} tree{.map(??) .filter(&&) for(embed.assetData) .replace(|| ?:)} own{5} depth{2} reach{1} weight{11}
 embed.insertAt exits{value} faults{} reads{} writes{} calls{} uses{} tree{.sort .reduce} own{0} depth{1} reach{0} weight{0}
@@ -558,6 +564,10 @@ embed.stampSrc exits{value} faults{} reads{} writes{} calls{embed.elementOpening
 embed.stampViews exits{value} faults{} reads{} writes{} calls{embed.insertAt,embed.viewOpenings} uses{} tree{embed.viewOpenings .map embed.insertAt} own{0} depth{3} reach{8} weight{36}
 embed.staticClass exits{value} faults{} reads{} writes{} calls{} uses{} tree{.find(&&) || if} own{3} depth{1} reach{0} weight{3}
 embed.topDeclarations exits{value} faults{} reads{} writes{} calls{embed.declarationName,embed.declarationOf} uses{} tree{.flatMap(embed.declarationOf ?:(embed.declarationName) ?:)} own{4} depth{3} reach{2} weight{19}
+embed.verdictRead exits{value} faults{} reads{} writes{} calls{} uses{} tree{.catch || ?:} own{2} depth{1} reach{0} weight{2}
+embed.verdictSave exits{bad,saved} faults{} reads{} writes{} calls{embed.verdictRead} uses{} tree{if(??) embed.verdictRead .filter(||)} own{2} depth{1} reach{1} weight{4}
+embed.verdictShow exits{value} faults{} reads{} writes{} calls{} uses{} tree{?? ?: .map(?? .find(&&) && ?:(?:))} own{8} depth{3} reach{0} weight{8}
+embed.verdictStart exits{off,on} faults{} reads{} writes{} calls{embed.codeAsk,embed.hotChannel,embed.verdictShow} uses{} tree{embed.hotChannel if .addEventListener(?: if ??) .addEventListener(embed.verdictShow) .addEventListener(if if setTimeout(embed.codeAsk)) fn(&& ?: ?: embed.verdictShow) fn(if if embed.verdictShow)} own{18} depth{4} reach{3} weight{41}
 embed.viewOpenings exits{value} faults{} reads{} writes{} calls{embed.elementOpenings,embed.topDeclarations} uses{embed.jsx} tree{embed.topDeclarations embed.elementOpenings .flatMap(.find(&&) || if)} own{4} depth{3} reach{6} weight{36}
 embed.virtualId exits{value} faults{} reads{} writes{} calls{embed.withOption} uses{} tree{if && if if ?:(embed.withOption)} own{5} depth{1} reach{1} weight{6}
 embed.wireCall exits{decode,encode,failed,invalid,link,missing,refused,value} faults{} reads{} writes{} calls{embed.wireReply,embed.wireStamp} uses{} tree{embed.wireReply if embed.wireStamp} own{1} depth{4} reach{28} weight{211}
@@ -1925,5 +1935,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{274} lines{62668}
+outside tests files{277} lines{62956}
 outside vendor files{26} lines{3747}

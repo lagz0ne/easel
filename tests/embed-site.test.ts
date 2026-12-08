@@ -108,10 +108,19 @@ test("the site module imports the shell and one loader for each page", async () 
   const pages = await scope.run(pageTree, { input: design });
 
   const code = scope.run(siteModule, {
-    input: { site: "/easel/site.tsx", load: "/easel/site-pages.ts", pages },
+    input: {
+      site: "/easel/site.tsx",
+      load: "/easel/site-pages.ts",
+      verdict: "/easel/verdict.ts",
+      pages,
+    },
   });
   expect(code).toContain('import { EaselSite } from "/easel/site.tsx";');
   expect(code).toContain('import { sitePagesLoad } from "/easel/site-pages.ts";');
+  expect(code).toContain('import { verdictStart } from "/easel/verdict.ts";');
+  expect(code).toContain(
+    "scope.run(verdictStart, { input: { root: document.body, page: current } });",
+  );
   expect(code).toContain(
     `{ path: "a/b", file: "design/pages/a/b.tsx", load: () => import(${JSON.stringify(join(design, "pages", "a", "b.tsx"))}) }`,
   );
@@ -153,9 +162,13 @@ test("the Vite server serves a page route, the canvas at /easel with no index pa
 
   expect((await get("/easel")).text).toContain('src="/@easel/canvas"');
   expect((await get("/easel/a/b")).text).toContain('src="/@easel/site"');
+  expect((await get("/_easel/item?item=x")).text).toContain(
+    "<script>performance.setResourceTimingBufferSize(10000);</script>",
+  );
   expect((await get("/easel/a/none")).text).toContain('src="/@easel/site"');
 
   expect((await get("/_easel/item?item=x")).text).toContain('src="/@easel/item"');
+  expect((await get("/_easel/given?name=live&state=list")).text).toContain("no state list in live");
 
   const added = new Promise((resolve) => server.watcher.once("add", resolve));
   await Bun.write(join(design, "pages", "a", "c.tsx"), page("c"));
@@ -221,7 +234,7 @@ test("each exported component of a file of src gets its source, so a frame can a
 test("the shell module of the site lists the pages, and the one of an item takes design/preview.tsx when it exists", async () => {
   const scope = await scopeOf();
   const { root, design } = await appWithPages({ "a/b.tsx": page("b") });
-  const input = { design, root, site: "/s.tsx", load: "/l.ts" };
+  const input = { design, root, site: "/s.tsx", load: "/l.ts", verdict: "/v.ts" };
 
   expect(await scope.run(shellModule, { input: { ...input, kind: "site" } })).toContain(
     'path: "a/b"',
