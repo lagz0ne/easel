@@ -374,6 +374,7 @@ cli.optionBlobOf value writes{}
 cli.optionCellCount value writes{}
 cli.optionCheck value writes{}
 cli.optionDrop value writes{}
+cli.optionFreshErrors value writes{}
 cli.optionGit value writes{}
 cli.optionGitText value writes{}
 cli.optionKind value writes{}

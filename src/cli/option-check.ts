@@ -163,6 +163,22 @@ export const typeErrors = operation({
   },
 });
 
+export const freshErrors = operation({
+  label: "cli.optionFreshErrors",
+  input: z.object({ tree: z.string(), app: z.string(), root: z.string(), home: z.string() }),
+  depends: { typeErrors },
+  run: async ({ typeErrors }, { input: { tree, app, root, home } }) => {
+    const [errors, known] = await Promise.all([
+      typeErrors.run({ input: { tree, app } }),
+      typeErrors.run({ input: { tree: root, app: home } }),
+    ]);
+
+    const seen = new Set(known.map((one) => `${one.path} ${one.message}`));
+    const fresh = errors.filter((one) => !seen.has(`${one.path} ${one.message}`));
+    return { fresh, known: known.length };
+  },
+});
+
 const behindFile = z.object({
   path: z.string(),
   start: z.string(),
@@ -210,11 +226,15 @@ export const behindLines = operation({
 export const optionCheck = operation({
   label: "cli.optionCheck",
   input: checkInput,
-  depends: { behindLines, mergedTree, typeErrors, fixtureFindings, say },
+  depends: { behindLines, mergedTree, freshErrors, fixtureFindings, say },
   run: async (deps, { input }) => {
     const behind = await deps.behindLines.run({ input });
     const merged = await deps.mergedTree.run({ input });
-    const errors = await deps.typeErrors.run({ input: { tree: merged.tree, app: merged.app } });
+    const { tree, app } = merged;
+    const types = await deps.freshErrors.run({
+      input: { tree, app, root: input.root, home: input.home },
+    });
+    const errors = types.fresh;
     const own = new Set(merged.own);
     const mine = errors.filter((one) => own.has(one.path));
     const owed = [
@@ -241,12 +261,16 @@ export const optionCheck = operation({
             `owed: ${owed.length} files outside the option that delivery must change`,
             ...owed.map((path) => `  ${path}`),
           ];
+    const knownLines =
+      types.known === 0 ? [] : [`src: ${types.known} type errors without the option, not counted`];
     const result = { name: input.name, findings, owed };
     await Bun.write(
       join(input.home, "design", ".easel", "options", `${input.name}.json`),
       `${JSON.stringify(result, null, 2)}\n`,
     );
-    deps.say.run({ input: { json: result, text: [...findings, ...owedLines, head].join("\n") } });
+    deps.say.run({
+      input: { json: result, text: [...findings, ...owedLines, ...knownLines, head].join("\n") },
+    });
 
     return findings.length === 0 ? exits.ok : exits.no;
   },

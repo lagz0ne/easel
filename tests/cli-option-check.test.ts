@@ -58,6 +58,10 @@ async function repo() {
     join(app, "cmds", "server.ts"),
     'import type { Person } from "../src/admin/contract";\n\nexport const one: Person = { name: "a" };\n',
   );
+  await Bun.write(
+    join(app, "cmds", "pages.ts"),
+    'import { files } from "./files.gen";\n\nexport const pages = files;\n',
+  );
   await Bun.write(join(root, ".gitignore"), "node_modules\n.easel\n");
   await Bun.write(join(root, "package.json"), '{ "name": "root", "private": true }\n');
   await Bun.write(join(app, "package.json"), '{ "name": "app", "private": true }\n');
@@ -110,6 +114,7 @@ test("easel option check on an option that changes a contract lists the owed ser
   expect(text).toContain(
     "owed: 1 files outside the option that delivery must change\n  apps/app/cmds/server.ts\n",
   );
+  expect(text).toContain("src: 1 type errors without the option, not counted\n");
   expect(text).toContain("easel option check place: OK");
 
   const merged = join(app, "design", ".easel", "merged", "place");
