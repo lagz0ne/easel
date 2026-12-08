@@ -2,7 +2,8 @@
 
 Lead: easel-10 (the session of the person, 2026-12-08). Accepted: 2026-12-08, the person: "The top of
 the mission: accept", with "Discovery (options of a screen): in" and "Where the behavior of an item
-lives: typed". The option checks below are new after that accept, and wait for the person. Done: -.
+lives: typed". The option checks: accepted 2026-12-08, the person: "The option checks of the mission:
+accept". Done: -.
 
 The base: [docs/base.md](../docs/base.md). The person on 2026-12-08: "Focus much more on exploration
 because that'll cause the complexity. You said rendering off src, and that's where the breakpoint is.
@@ -75,8 +76,16 @@ values up to the screen Admin, with the behavior of each item, a counter-check a
       file that is behind gives one finding with its merge result. The types on the merged tree name
       the server file that the changed contract breaks. Not proven: a Tinker app, the size of create,
       a route that only an option has, the id of an element.
-- [ ] T0b the same proof on create (stop at the first criterion that fails): the screen Admin from
-      `src` with the answers of the embed, and one option that changes `admin` contract and its view.
+- [x] T0b the same proof on create (2026-12-08, `~/work/tmp/2026-12-08-easel-option-create/NOTES.md`,
+      create 96bb148e): each of the 4 criteria passed. The screen Admin shows from `src` with no copy,
+      with the answers of the embed. The option `place` (4 files: the contract, the view, the organism
+      `PeopleTable`, its fixture) shows beside it in one server, and `src` has no change. An edit of
+      `src` shows in both frames in 1.1 s. The types of the merged tree give 10 errors in 6 files, none
+      in a file of the option: `cmds/server.ts` and 5 test files, the work that delivery owes.
+      Findings for T1 and T1b: a frame from `src` has no element id and no view mark (F2); the graph
+      does not show a change of a contract field (F3); a new text key is in `packages/i18n`, so the
+      root of an option is the repo, not the app folder (F4); the plugin needs `design` apart from
+      `copy`, and one answers module for each option (F5). Not proven: N options at the size of create.
 - [ ] T1 `SPEC-site.md`: the option, the page tree, the frame of an item, the case of an item, the
       behavior record, the verdict, the id of an element. The glossary changes in the same ship.
 - [ ] T1b the option: the overlay in the Vite plugin, the merged tree, `easel option new|take|show|patch`.
