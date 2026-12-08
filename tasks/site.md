@@ -65,7 +65,7 @@ values up to the screen Admin, with the behavior of each item, a counter-check a
 
 ## Touching
 
-- `docs/base.md`, `tasks/site.md`
+- `docs/base.md`, `tasks/site.md`, `docs/handoff/site.md`
 
 ## Plan
 
@@ -86,12 +86,46 @@ values up to the screen Admin, with the behavior of each item, a counter-check a
       does not show a change of a contract field (F3); a new text key is in `packages/i18n`, so the
       root of an option is the repo, not the app folder (F4); the plugin needs `design` apart from
       `copy`, and one answers module for each option (F5). Not proven: N options at the size of create.
-- [ ] T1 `SPEC-site.md`: the option, the page tree, the frame of an item, the case of an item, the
-      behavior record, the verdict, the id of an element. The glossary changes in the same ship.
-- [ ] T1b the option: the overlay in the Vite plugin, the merged tree, `easel option new|take|show|patch`.
+- [x] T0c each finding of T0b has a proven fix, and each "not proven" item of T0 and T0b is proven
+      (2026-12-08, the same folder, create 96bb148e, 4 options: `place`, `place-sorted`, `audit`,
+      `no-refused`). The proof code is the model for T1b: `create/apps/app/design/overlay.ts`,
+      `ids.ts`, `option-show.ts`, `vite.config.ts`; results in `NOTES.md`.
+  - Element id (F2): the plugin makes it at its transform, from the view id, the tag, the static
+    class and the count of equal elements before it. 60 ids in the Admin frame; each one is equal in
+    `src` and in each option; the id of an `h1` stays after a wrap in a `div`.
+  - Root (F4): the paths of an option are from the repo root. `place` adds a text key in
+    `packages/i18n`, and its frame shows the text.
+  - Reader (F3): the changes by class come from the files and from the JSON schema of each contract
+    member: `+ admin.list output<list>.people[].place:string`. For views and operations, the graph
+    stage of `tinker check` on the merged tree gives the change: `view src/admin/refused.tsx#Refused:
+in tinker.graph, not in the code`.
+  - Fixture (the error that was not exact): `easel fixture check` on the merged tree gives
+    `design/fixtures/admin.ts:12 easel/answer admin.list three people.0.place Invalid input`.
+  - Plugin (F5): `design` apart from `copy`; one answers module for each option, with the cases and
+    fixtures that only the option has; a watcher on `design/options` that invalidates the modules of
+    the option on add and unlink; a new file behind an alias resolves in the option.
+  - `from`: `place-sorted` has 1 file on top of `place`. A removed file: `no-refused`; an import of
+    it gives `easel/option-removed` with the option, the file and the importer.
+  - A route that only an option has: `audit` shows `/_admin/audit`; `src` shows "no such page".
+  - Size: 5 frames of the Admin screen (`src` and 4 options) load in 2.5 s, 250 requests each; the
+    Vite server holds 659 MB.
+  - Checks on the merged trees (offload): types give 6 owed files for `place` and `place-sorted`,
+    0 for the others, none in an option file; the lint of the app gives 0 findings on the option
+    files; `tinker check --no-tests` on `audit` is clean (tsc, lint, rules of 611 files, graph, budget).
+  - Behind on create: a change of `src/admin/contract.ts` gives one `easel/behind` line, and the
+    3-way merge is clean.
+  - Still open: an id for two equal elements changes when one more comes before them; the size with
+    10 or more options; a file of an option `from` another is not checked for "behind" its parent.
+- [ ] T1 `SPEC-site.md`: the option (as T0c proved it), the page tree, the frame of an item, the case
+      of an item, the behavior record, the verdict, the id of an element. The glossary changes in the
+      same ship.
+- [ ] T1b the option in easel: the overlay and the id in the Vite plugin (`design` apart from `copy`),
+      the merged tree, `easel option new|take|show|check|merge|patch`.
 - [ ] T2 page tree and site shell.
 - [ ] T3 frame and case of an item, from `src`.
 - [ ] T4 behavior record and its check.
 - [ ] T5 layer reader and its check (reads the code; tinkered#91 has no `renders` edges yet).
 - [ ] T6 the compare grid (counter-check and options) and the verdict.
-- [ ] T7 the first site in create, with the lead of `design-from-app`.
+- [ ] T7 the first site in create. Before it, agree with the lead of `create/design-from-app`
+      (`mission send`): the folder `apps/app/design/`, and typed behavior files in place of the `.md`
+      files of `src/ui`.

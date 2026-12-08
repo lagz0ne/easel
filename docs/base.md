@@ -116,9 +116,11 @@ design/
       check.tsx            the counter-check with what was given
       options.tsx          the compare grid: `src` and each option, state by state
   options/
-    people-by-role/        only the changed files, at their paths of the app
-      src/admin/admin.tsx
-      src/admin/contract.ts
+    place/                 only the changed files, at their paths from the repo root
+      option.json          the start version of each file, `from`, `removed`
+      apps/app/src/admin/contract.ts
+      apps/app/src/admin/admin.tsx
+      packages/i18n/src/messages/app/admin.vi.ts
   cases/  fixtures/        the answers (exist today)
 ```
 
@@ -165,9 +167,10 @@ options change more than the look:
 
 ### The option
 
-An option is a named set of changed files of the app in `design/options/<name>/`. Each file has the
-path that it has in the app. A frame with an option shows the app with these files in the place of
-the files of `src`. All other files come from `src`.
+An option is a named set of changed files in `design/options/<name>/`. Each file has the path that
+it has from the root of the repo, because a change can be outside the app folder (a text of a shared
+package). A frame with an option shows the app with these files in the place of the files of the
+repo. All other files come from the repo.
 
 1. An option holds only the changed files. So the option is the size of the change.
 2. Each file of an option records the version of the `src` file that it started from. When `src`
