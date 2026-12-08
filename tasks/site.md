@@ -68,9 +68,15 @@ values up to the screen Admin, with the behavior of each item, a counter-check a
 
 ## Plan
 
-- [ ] T0 proof of the option, in `~/work/tmp` (stop at the first criterion that fails): one Vite
-      server shows `src` and 2 options side by side; an option changes a contract; an edit of `src`
-      shows in each; a changed file that is behind gives a finding; the types run on the merged tree.
+- [x] T0 proof of the option (2026-12-08, `~/work/tmp/2026-12-08-easel-option-spike/NOTES.md`): each of
+      the 5 criteria passed on a plain React app with a zod contract, with the Vite of easel. One server
+      shows `src` and 2 options side by side. An option that adds a field to a contract shows the base
+      answer with that field. An edit of `src` shows in each frame in less than 1 s with no reload. A
+      file that is behind gives one finding with its merge result. The types on the merged tree name
+      the server file that the changed contract breaks. Not proven: a Tinker app, the size of create,
+      a route that only an option has, the id of an element.
+- [ ] T0b the same proof on create (stop at the first criterion that fails): the screen Admin from
+      `src` with the answers of the embed, and one option that changes `admin` contract and its view.
 - [ ] T1 `SPEC-site.md`: the option, the page tree, the frame of an item, the case of an item, the
       behavior record, the verdict, the id of an element. The glossary changes in the same ship.
 - [ ] T1b the option: the overlay in the Vite plugin, the merged tree, `easel option new|take|show|patch`.
