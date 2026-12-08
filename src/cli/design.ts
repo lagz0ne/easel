@@ -12,6 +12,7 @@ import { fixtureCheck, fixtureCommand, fixtureList, fixtureNew } from "./design-
 import { designLook, lookCommand } from "./design-look";
 import { designPush, pushCommand } from "./design-push";
 import { exits } from "./exit";
+import { optionCommand, optionRun } from "./option";
 import { say } from "./output";
 
 const appPath = z
@@ -22,14 +23,23 @@ const appPath = z
   .refine((path) => !path.split(/[\\/]/).includes(".."), "a path inside the app, with no ..")
   .refine((path) => path.split(/[\\/]/)[0] !== "design", "a path outside design/");
 
-export const designCommand = z.discriminatedUnion("kind", [
+const designCopyCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("copy"), paths: z.array(appPath).min(1), force: z.boolean() }),
   z.object({ kind: z.literal("patch") }),
   z.object({ kind: z.literal("ids") }),
   z.object({ kind: z.literal("fixture"), act: fixtureCommand }),
+]);
+
+const designHomeCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("look"), act: lookCommand }),
   z.object({ kind: z.literal("annotations") }),
   z.object({ kind: z.literal("push"), act: pushCommand }),
+  z.object({ kind: z.literal("option"), act: optionCommand }),
+]);
+
+export const designCommand = z.discriminatedUnion("kind", [
+  ...designCopyCommand.options,
+  ...designHomeCommand.options,
 ]);
 
 export type DesignCommand = z.infer<typeof designCommand>;
@@ -325,35 +335,43 @@ export const designFixture = operation({
   },
 });
 
+export const designAtHome = operation({
+  label: "cli.designAtHome",
+  input: designHomeCommand,
+  depends: { designHome, designLook, designAnnotations, designPush, optionRun },
+  run: (deps, { input }) => {
+    const home = resolve(deps.designHome);
+    switch (input.kind) {
+      case "look":
+        return deps.designLook.run({ input: { home, ...input.act } });
+      case "annotations":
+        return deps.designAnnotations.run({ input: home });
+      case "push":
+        return deps.designPush.run({ input: { home, ...input.act } });
+      case "option":
+        return deps.optionRun.run({ input: { home, act: input.act } });
+    }
+  },
+});
+
 export const designRun = operation({
   label: "cli.design",
   input: designCommand,
-  depends: {
-    designCopy,
-    designPatch,
-    designIds,
-    designFixture,
-    designHome,
-    designLook,
-    designAnnotations,
-    designPush,
-  },
+  depends: { designCopy, designPatch, designIds, designFixture, designAtHome },
   run: (deps, { input }) => {
-    switch (input.kind) {
+    const atHome = designHomeCommand.safeParse(input);
+    if (atHome.success) return deps.designAtHome.run({ input: atHome.data });
+
+    const copyCommand = designCopyCommand.parse(input);
+    switch (copyCommand.kind) {
       case "copy":
-        return deps.designCopy.run({ input });
+        return deps.designCopy.run({ input: copyCommand });
       case "patch":
         return deps.designPatch.run();
       case "ids":
         return deps.designIds.run();
       case "fixture":
-        return deps.designFixture.run({ input: input.act });
-      case "look":
-        return deps.designLook.run({ input: { home: resolve(deps.designHome), ...input.act } });
-      case "annotations":
-        return deps.designAnnotations.run({ input: resolve(deps.designHome) });
-      case "push":
-        return deps.designPush.run({ input: { home: resolve(deps.designHome), ...input.act } });
+        return deps.designFixture.run({ input: copyCommand.act });
     }
   },
 });

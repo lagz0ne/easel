@@ -147,6 +147,15 @@ const help = `easel: the canvas CLI. Every command takes --json (one JSON value 
                                                    hold, and exit 1 when there is one; --baseline writes that file
   easel push <canvas>                              put each changed snapshot of design/.easel/snapshots on the canvas,
                                                    and keep the frame ids in design/.easel/pushed.json
+  easel option new <name> [--from <other>]         make design/options/<name>/ with option.json; a frame with
+                                                   ?option=<name> shows src with the files of the option in their place
+  easel option take <name> <path>... [--remove]    copy each file of the repo into the option at its path from the repo
+                                                   root, and keep its start version; --remove records a removed file
+  easel option show <name>                         list each change of the option by class: look, composition, client
+                                                   state, data, place, words, answers
+  easel option merge <name>                        merge each file that is behind src (3-way); exit 1 on a conflict
+  easel option patch <name>                        print the patch of the option for src; apply it with git apply -3
+  easel option drop <name>                         remove design/options/<name>/
   easel next [--canvas <k>] [--n <n>] [--wait <s>] [--lease <s>]
                                                    claim the oldest waiting request; prints it and its claim, and
                                                    the element under its point when easel push put its frame
@@ -212,6 +221,8 @@ const options = {
   base: { type: "string" },
   api: { type: "string" },
   baseline: { type: "boolean" },
+  from: { type: "string" },
+  remove: { type: "boolean" },
   ready: { type: "boolean" },
   out: { type: "string", short: "o" },
   password: { type: "string" },
@@ -1068,6 +1079,46 @@ const designInvocations = [
     .transform(({ values }): unknown => ({
       at: values.server,
       command: { kind: "design", act: { kind: "ids" } },
+    })),
+  z
+    .object({
+      positionals: z.tuple([z.literal("option"), z.literal("new"), z.string()]),
+      values: z.strictObject({ ...common, from: z.string().optional() }),
+    })
+    .transform(({ positionals: [, , name], values }): unknown => ({
+      at: values.server,
+      command: {
+        kind: "design",
+        act: { kind: "option", act: { kind: "new", name, from: values.from } },
+      },
+    })),
+  z
+    .object({
+      positionals: z.tuple(
+        [z.literal("option"), z.literal("take"), z.string(), z.string()],
+        z.string(),
+      ),
+      values: z.strictObject({ ...common, remove: z.boolean().optional() }),
+    })
+    .transform(({ positionals: [, , name, ...paths], values }): unknown => ({
+      at: values.server,
+      command: {
+        kind: "design",
+        act: { kind: "option", act: { kind: "take", name, paths, remove: values.remove ?? false } },
+      },
+    })),
+  z
+    .object({
+      positionals: z.tuple([
+        z.literal("option"),
+        z.enum(["show", "merge", "patch", "drop"]),
+        z.string(),
+      ]),
+      values: z.strictObject(common),
+    })
+    .transform(({ positionals: [, kind, name], values }): unknown => ({
+      at: values.server,
+      command: { kind: "design", act: { kind: "option", act: { kind, name } } },
     })),
 ] as const;
 
