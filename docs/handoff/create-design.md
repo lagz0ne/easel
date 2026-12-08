@@ -1,8 +1,8 @@
 # Handoff: create-design
 
-Written 2026-12-02 by lead 51fa4bc. Repo: `~/dev/easel` and `~/dev/create-design` (local git, no remote, D8).
+Written 2026-12-02 by lead 51fa4bc. Updated 2026-12-08 by lead 3f1e059 at retire. Repo: `~/dev/easel` and `~/dev/create-design` (local git, no remote, D8).
 Mission page: `tasks/create-design.md` (top v4, accepted 2026-12-02 with D1, D2, D4, D7, D8). Leads so far:
-easel-48 (proposal), 51fa4bc. Do not resume them.
+easel-48 (proposal), 51fa4bc, 3f1e059. Do not resume them.
 
 ## Goal
 
@@ -49,6 +49,15 @@ real views of create, drift in both directions at each live commit, and a gate f
    setter in `case-cells.ts`. A cell that a loader resets goes in `caseLate`.
 
 ## Waiting on the human
+
+- Retired 2026-12-08 on the word of the person ("Retire"). The leg p2 is parked as next: where the easel
+  package lives in create. Pick A: the tgz of embed-pack.sh in `apps/app/design/vendor`, a `file:`
+  dependency, because it needs no publish. B: GitHub Packages.
+- web_search for createe (2026-12-05): the person said yes. The spec with 7 guardrails went to
+  create/media-tools (fec924a); create owns it. The research is in
+  `~/work/tmp/2026-12-05-websearch-research/NOTES.md`. Not sent: the addendum (spotlighting, a taint rule
+  in code for `link_import`, a domain filter in our code, a gym injection case). Pick: send it.
+- YouTube download in create: the app side is on main; the farm worker request hq-fnz waits at the hub.
 
 - Direction (2026-12-04): the person: "no, we can sunset the easel-create when we are done. the canvas for create should show what's expected, not what we have here on easel". easel lives in the design part of create (easel/embed,
   `SPEC-embed.md`). Now: the 37 states of `app/design/fake/*-states.ts` as fixtures and cases (embed T3c
