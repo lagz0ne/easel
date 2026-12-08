@@ -156,6 +156,9 @@ const help = `easel: the canvas CLI. Every command takes --json (one JSON value 
   easel option merge <name>                        merge each file that is behind src (3-way); exit 1 on a conflict
   easel option patch <name>                        print the patch of the option for src; apply it with git apply -3
   easel option drop <name>                         remove design/options/<name>/
+  easel option check <name>                        make the merged tree of the option in design/.easel/merged/<name>/,
+                                                   and check it: the files that are behind, the types, the fixtures; it
+                                                   lists the owed files: the files outside the option that the types refuse
   easel next [--canvas <k>] [--n <n>] [--wait <s>] [--lease <s>]
                                                    claim the oldest waiting request; prints it and its claim, and
                                                    the element under its point when easel push put its frame
@@ -1111,7 +1114,7 @@ const designInvocations = [
     .object({
       positionals: z.tuple([
         z.literal("option"),
-        z.enum(["show", "merge", "patch", "drop"]),
+        z.enum(["show", "merge", "patch", "drop", "check"]),
         z.string(),
       ]),
       values: z.strictObject(common),

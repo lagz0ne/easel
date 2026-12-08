@@ -113,10 +113,10 @@ cli.deadline exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .t
 cli.deliveries exits{value} faults{?} reads{} writes{} calls{?,cli.channelInvalid,cli.channelUsage,cli.deliveriesText,cli.queueDeadline,cli.queueExitOf,cli.queueFault,cli.say} uses{} tree{if(cli.channelUsage) if(cli.channelInvalid) cli.queueDeadline ? if(cli.queueFault) if(cli.queueFault) ?:(cli.deliveriesText) cli.say cli.queueExitOf} own{5} depth{4} reach{13} weight{75}
 cli.deliveriesText exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(?:) .map(?: ?: ?: ?:(?:(?? ??)))} own{14} depth{3} reach{0} weight{14}
 cli.deny exits{value} faults{?} reads{} writes{} calls{?,cli.deadline,cli.exitOf,cli.faultExit,cli.say} uses{} tree{cli.deadline ? if(cli.faultExit) if(cli.faultExit) switch(case(cli.say) case(cli.say)) cli.exitOf} own{3} depth{3} reach{9} weight{48}
-cli.design exits{value} faults{} reads{} writes{} calls{cli.designAtHome,cli.designCopy,cli.designFixture,cli.designIds,cli.designPatch} uses{} tree{if(cli.designAtHome) switch(case(cli.designCopy) case(cli.designPatch) case(cli.designIds) case(cli.designFixture))} own{2} depth{11} reach{156} weight{2368}
+cli.design exits{value} faults{} reads{} writes{} calls{cli.designAtHome,cli.designCopy,cli.designFixture,cli.designIds,cli.designPatch} uses{} tree{if(cli.designAtHome) switch(case(cli.designCopy) case(cli.designPatch) case(cli.designIds) case(cli.designFixture))} own{2} depth{11} reach{164} weight{2470}
 cli.designAbsentPaths exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(.then .then) .filter} own{0} depth{2} reach{0} weight{0}
 cli.designAnnotations exits{value} faults{} reads{} writes{} calls{cli.copyIdViews,cli.say,embed.annotationFindings} uses{} tree{if(cli.say) .then .then if(?? cli.say) .then .then if(cli.say) cli.copyIdViews embed.annotationFindings if(cli.say) .flatMap cli.say} own{4} depth{4} reach{10} weight{68}
-cli.designAtHome exits{value} faults{} reads{} writes{} calls{cli.designAnnotations,cli.designLook,cli.designPush,cli.option} uses{} tree{switch(case(cli.designLook) case(cli.designAnnotations) case(cli.designPush) case(cli.option))} own{1} depth{10} reach{107} weight{1312}
+cli.designAtHome exits{value} faults{} reads{} writes{} calls{cli.designAnnotations,cli.designLook,cli.designPush,cli.option} uses{} tree{switch(case(cli.designLook) case(cli.designAnnotations) case(cli.designPush) case(cli.option))} own{1} depth{10} reach{143} weight{2054}
 cli.designCopy exits{value} faults{} reads{} writes{} calls{cli.designAbsentPaths,cli.designGit,cli.designUnsavedFiles,cli.designWriteCopy,cli.say} uses{} tree{cli.designGit if(cli.say) cli.designAbsentPaths if(cli.say) ?:(cli.designUnsavedFiles) if(cli.say) cli.designWriteCopy ?: cli.say} own{5} depth{3} reach{12} weight{31}
 cli.designDiffInTree exits{value} faults{} reads{} writes{} calls{cli.designGitText,cli.designPutCopy} uses{} tree{cli.designPutCopy .map cli.designGitText cli.designGitText cli.designGitText .filter} own{0} depth{2} reach{4} weight{5}
 cli.designFixture exits{value} faults{} reads{} writes{} calls{cli.fixtureCheck,cli.fixtureList,cli.fixtureNew} uses{} tree{switch(case(cli.fixtureNew) case(cli.fixtureList) case(cli.fixtureCheck))} own{1} depth{8} reach{32} weight{577}
@@ -231,30 +231,38 @@ cli.no exits{value} faults{} reads{} writes{} calls{cli.exitOf,cli.say} uses{} t
 cli.noCanvas exits{value} faults{} reads{} writes{} calls{cli.say} uses{} tree{cli.say} own{0} depth{1} reach{1} weight{2}
 cli.offKitText exits{value} faults{} reads{} writes{} calls{} uses{} tree{?:} own{1} depth{1} reach{0} weight{1}
 cli.open exits{value} faults{decode,encode,failed,invalid,link,missing,refused} reads{} writes{} calls{access.open/browser.link,cli.deadline,cli.exitOf,cli.faultExit,cli.say} uses{} tree{cli.deadline access.open/browser.link if(cli.faultExit) if(cli.faultExit) && ?: cli.say cli.exitOf} own{4} depth{3} reach{10} weight{46}
-cli.option exits{value} faults{} reads{} writes{} calls{cli.optionAct,cli.optionNew,cli.optionWhere,cli.pathExists,cli.say} uses{} tree{cli.optionWhere if(cli.say) if(cli.optionNew) cli.pathExists if(cli.say) cli.optionAct} own{3} depth{5} reach{29} weight{167}
-cli.optionAct exits{value} faults{} reads{} writes{} calls{cli.optionDrop,cli.optionMerge,cli.optionPatch,cli.optionShow,cli.optionTake} uses{} tree{switch(case(cli.optionTake) case(cli.optionShow) case(cli.optionMerge) case(cli.optionPatch) case(cli.optionDrop))} own{1} depth{5} reach{26} weight{156}
+cli.option exits{value} faults{} reads{} writes{} calls{cli.optionAct,cli.optionNew,cli.optionWhere,cli.pathExists,cli.say} uses{} tree{cli.optionWhere if(cli.say) if(cli.optionNew) cli.pathExists if(cli.say) cli.optionAct} own{3} depth{8} reach{65} weight{779}
+cli.optionAct exits{value} faults{} reads{} writes{} calls{cli.optionCheck,cli.optionDrop,cli.optionMerge,cli.optionPatch,cli.optionShow,cli.optionTake} uses{} tree{switch(case(cli.optionTake) case(cli.optionShow) case(cli.optionMerge) case(cli.optionPatch) case(cli.optionDrop) case(cli.optionCheck))} own{1} depth{8} reach{62} weight{768}
 cli.optionBefore exits{value} faults{} reads{} writes{} calls{cli.pathExists,embed.optionChain} uses{} tree{embed.optionChain for(cli.pathExists if)} own{3} depth{3} reach{3} weight{8}
 cli.optionBehind exits{value} faults{} reads{} writes{} calls{cli.optionBefore,cli.optionGitText,cli.pathExists,embed.optionRead} uses{} tree{embed.optionRead for(if cli.optionBefore cli.pathExists if cli.optionGitText if)} own{7} depth{4} reach{6} weight{24}
+cli.optionBehindLines exits{value} faults{} reads{} writes{} calls{cli.optionBehind,cli.optionMergeResult} uses{} tree{cli.optionBehind for(cli.optionMergeResult)} own{1} depth{4} reach{8} weight{30}
 cli.optionBlobOf exits{value} faults{} reads{} writes{} calls{cli.optionGitText} uses{} tree{cli.optionGitText} own{0} depth{1} reach{2} weight{1}
 cli.optionCellCount exits{value} faults{} reads{} writes{} calls{} uses{} tree{??} own{0} depth{0} reach{0} weight{0}
+cli.optionCheck exits{value} faults{} reads{} writes{} calls{cli.fixtureFindings,cli.optionBehindLines,cli.optionMergedTree,cli.optionTypeErrors,cli.say} uses{} tree{cli.optionBehindLines cli.optionMergedTree cli.optionTypeErrors .filter .filter .map cli.fixtureFindings .map ?: ?:(.map) cli.say ?:} own{3} depth{7} reach{43} weight{507}
 cli.optionDrop exits{value} faults{} reads{} writes{} calls{cli.say} uses{} tree{cli.say} own{0} depth{1} reach{1} weight{2}
 cli.optionGit exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 cli.optionGitText exits{value} faults{} reads{} writes{} calls{cli.optionGit} uses{} tree{cli.optionGit if} own{1} depth{1} reach{1} weight{1}
 cli.optionKind exits{value} faults{} reads{} writes{} calls{cli.optionCellCount} uses{} tree{.find if cli.optionCellCount cli.optionCellCount if ?:} own{3} depth{1} reach{1} weight{3}
+cli.optionLayerFiles exits{value} faults{} reads{} writes{} calls{embed.optionChain} uses{} tree{embed.optionChain for(.filter(&&) for for) .flatMap} own{6} depth{3} reach{2} weight{10}
 cli.optionLineCounts exits{value} faults{} reads{} writes{} calls{cli.optionGit} uses{} tree{if cli.optionGit} own{1} depth{1} reach{1} weight{1}
+cli.optionLinkModules exits{value} faults{} reads{} writes{} calls{cli.pathExists} uses{} tree{.filter .map for(?: cli.pathExists if ?:)} own{7} depth{2} reach{1} weight{8}
 cli.optionMerge exits{value} faults{} reads{} writes{} calls{cli.optionBehind,cli.optionMergeFile,cli.optionWriteRecord,cli.say,embed.optionRead} uses{} tree{cli.optionBehind if(cli.say) embed.optionRead for(cli.optionMergeFile) cli.optionWriteRecord .reduce .map cli.say .map ?:} own{3} depth{4} reach{11} weight{35}
 cli.optionMergeFile exits{value} faults{} reads{} writes{} calls{cli.optionBlobOf,cli.optionGit,cli.optionGitText} uses{} tree{if cli.optionGitText cli.optionGit cli.optionBlobOf if} own{2} depth{1} reach{3} weight{3}
+cli.optionMergeResult exits{value} faults{} reads{} writes{} calls{cli.optionGit,cli.optionGitText} uses{} tree{if cli.optionGitText cli.optionGit ?:} own{2} depth{1} reach{2} weight{3}
+cli.optionMergedTree exits{value} faults{} reads{} writes{} calls{cli.optionLayerFiles,cli.optionLinkModules,cli.optionRepoFiles,cli.pathExists} uses{} tree{cli.optionRepoFiles .filter for(cli.pathExists if) cli.optionLayerFiles for for cli.optionLinkModules .map} own{5} depth{3} reach{8} weight{24}
 cli.optionNew exits{value} faults{} reads{} writes{} calls{cli.optionWriteRecord,cli.pathExists,cli.say} uses{} tree{cli.pathExists if(cli.say) &&(cli.pathExists) if(cli.say) ?: cli.optionWriteRecord ?: cli.say} own{5} depth{1} reach{3} weight{7}
 cli.optionNewMatches exits{value} faults{} reads{} writes{} calls{} uses{} tree{?? ?? .filter} own{0} depth{1} reach{0} weight{0}
 cli.optionNotes exits{value} faults{} reads{} writes{} calls{cli.optionNewMatches} uses{} tree{if(cli.optionNewMatches .map) if cli.optionNewMatches .map} own{2} depth{2} reach{1} weight{2}
 cli.optionOwnFiles exits{value} faults{} reads{} writes{} calls{} uses{} tree{.filter .map .filter} own{0} depth{1} reach{0} weight{0}
 cli.optionPatch exits{value} faults{} reads{} writes{} calls{cli.optionGit,cli.optionPatchSides,cli.say} uses{} tree{cli.optionPatchSides cli.optionGit if cli.say} own{1} depth{2} reach{7} weight{13}
 cli.optionPatchSides exits{value} faults{} reads{} writes{} calls{cli.optionOwnFiles,cli.optionStartText,embed.optionRead} uses{} tree{embed.optionRead cli.optionOwnFiles for .filter(&&) .map ?? for(cli.optionStartText)} own{3} depth{2} reach{5} weight{11}
+cli.optionRepoFiles exits{value} faults{} reads{} writes{} calls{cli.optionGitText} uses{} tree{cli.optionGitText .filter} own{0} depth{1} reach{2} weight{1}
 cli.optionShow exits{value} faults{} reads{} writes{} calls{cli.optionOwnFiles,cli.optionShowFile,cli.say,embed.optionRead} uses{} tree{embed.optionRead cli.optionOwnFiles .map(cli.optionShowFile) ?? .map .map .filter .map(.filter) ?: ?: .flatMap || .map cli.say} own{3} depth{4} reach{13} weight{45}
 cli.optionShowFile exits{value} faults{} reads{} writes{} calls{cli.optionBefore,cli.optionKind,cli.optionLineCounts,cli.optionNotes,cli.pathExists} uses{} tree{cli.optionBefore cli.pathExists ?: cli.optionKind cli.optionNotes ?: cli.optionLineCounts ?: .map ?:} own{4} depth{3} reach{10} weight{17}
 cli.optionStartText exits{value} faults{} reads{} writes{} calls{cli.optionGitText} uses{} tree{|| if cli.optionGitText} own{2} depth{1} reach{2} weight{3}
 cli.optionTake exits{value} faults{} reads{} writes{} calls{cli.optionTakeOne,cli.optionWriteRecord,cli.say,embed.optionRead} uses{} tree{embed.optionRead ?? for(cli.optionTakeOne if(cli.say) if(cli.say) if) ?: cli.optionWriteRecord ?: .map cli.say} own{9} depth{4} reach{10} weight{37}
 cli.optionTakeOne exits{missing,outside,taken} faults{} reads{} writes{} calls{cli.optionBefore,cli.optionBlobOf,cli.pathExists} uses{} tree{|| if cli.optionBefore cli.pathExists if cli.optionBlobOf if} own{4} depth{3} reach{7} weight{12}
+cli.optionTypeErrors exits{value} faults{} reads{} writes{} calls{} uses{} tree{.flatMap(if)} own{2} depth{2} reach{0} weight{2}
 cli.optionWhere exits{found,noRepo} faults{} reads{} writes{} calls{cli.optionGit} uses{} tree{cli.optionGit if} own{1} depth{1} reach{1} weight{1}
 cli.optionWriteRecord exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 cli.pageNamed exits{value} faults{} reads{} writes{} calls{cli.say} uses{} tree{if .map cli.say} own{1} depth{1} reach{1} weight{3}
@@ -320,7 +328,7 @@ cli.requests exits{value} faults{?} reads{} writes{} calls{?,cli.queueBadLine,cl
 cli.resolveText exits{value} faults{} reads{} writes{} calls{} uses{} tree{switch(case case case case case)} own{1} depth{1} reach{0} weight{1}
 cli.revoke exits{value} faults{?} reads{} writes{} calls{?,cli.deadline,cli.exitOf,cli.faultExit,cli.say} uses{} tree{cli.deadline ? if(cli.faultExit) if(cli.faultExit) switch(case(cli.say) case(cli.say) case(cli.say)) cli.exitOf} own{3} depth{3} reach{9} weight{48}
 cli.rm exits{value} faults{?} reads{} writes{} calls{?,cli.framesDeadline,cli.framesExitOf,cli.framesFault,cli.say} uses{} tree{cli.framesDeadline ? if(cli.framesFault) if(cli.framesFault) switch(case(cli.say) case(cli.say) case(cli.say)) cli.framesExitOf} own{3} depth{3} reach{10} weight{51}
-cli.run exits{value} faults{} reads{} writes{} calls{cli.canvasRun,cli.design,cli.kitRun,cli.mcp,cli.open,cli.shell,cli.stage,cli.workRun} uses{} tree{if(cli.canvasRun) if(cli.workRun) if(cli.kitRun) if(cli.mcp) if(cli.open) if(cli.stage) if(cli.design) cli.shell} own{7} depth{12} reach{425} weight{6285}
+cli.run exits{value} faults{} reads{} writes{} calls{cli.canvasRun,cli.design,cli.kitRun,cli.mcp,cli.open,cli.shell,cli.stage,cli.workRun} uses{} tree{if(cli.canvasRun) if(cli.workRun) if(cli.kitRun) if(cli.mcp) if(cli.open) if(cli.stage) if(cli.design) cli.shell} own{7} depth{12} reach{433} weight{6413}
 cli.runStageApp exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?:} own{2} depth{1} reach{0} weight{2}
 cli.runTinkerCheck exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 cli.say exits{value} faults{} reads{} writes{} calls{} uses{} tree{if ?:} own{2} depth{1} reach{0} weight{2}
@@ -1871,6 +1879,7 @@ copy ?:(cli.printed cli.signedIn) cli.keepGranted cli.waited
 copy case(.map(?:) cli.say) cli.lookTellSet cli.pagesLs
 copy case(cli.forget cli.no) cli.waited cli.waited
 copy case(cli.say cli.lookStale) cli.lookTellSet cli.lookUndo
+copy for(cli.pathExists if) cli.optionBefore cli.optionMergedTree
 copy for(speed.frameDoc speed.toolCall) speed.seedCanvas speed.seedPages
 copy if(?? cli.say) cli.designAnnotations cli.fixturesGet
 copy if(cli.queueUsage cli.queueBadLine) cli.next cli.requests
@@ -1882,5 +1891,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{267} lines{61623}
+outside tests files{268} lines{61762}
 outside vendor files{26} lines{3747}

@@ -12,7 +12,8 @@ import { fixtureCheck, fixtureCommand, fixtureList, fixtureNew } from "./design-
 import { designLook, lookCommand } from "./design-look";
 import { designPush, pushCommand } from "./design-push";
 import { exits } from "./exit";
-import { optionCommand, optionRun } from "./option";
+import { optionCommand } from "./option";
+import { optionRun } from "./option-run";
 import { say } from "./output";
 
 const appPath = z
