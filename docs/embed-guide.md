@@ -366,7 +366,72 @@ The main easel gets snapshots only. It never opens a path into your machine.
    that view from `tinker.graph`.
 7. Do the change in `design/copy/`, then `easel resolve <claim> --text "<what changed>"`.
 
-## 11. When something goes wrong
+## 11. Pages: a design site with frames
+
+A page is a `.tsx` file in `design/pages/`. It shows at `/easel/<path>`, with no config and no restart.
+
+1. Write a page. Its default export is a component. It can also export `meta`:
+
+   ```tsx
+   import type { PageMeta } from "easel/embed";
+   import { Frame } from "easel/frame";
+   import { Badge } from "@/ui/Badge";
+
+   export const meta = { title: "Admin", order: 1 } satisfies PageMeta;
+
+   export default function AdminPage() {
+     return (
+       <>
+         <Frame route="/_admin" case="admin" width={1440} />
+         <Frame route="/_admin" case="admin" option="place" width={1024} />
+         <Frame item={Badge} args={{ tone: "danger" }} width={320} />
+       </>
+     );
+   }
+   ```
+
+   `design/pages/index.tsx` is the page at `/easel`. With no `index.tsx`, `/easel` stays the canvas.
+   A folder gives a level of the menu. The menu sorts by `order`, then by name.
+
+2. Put a frame of a route on a page: `<Frame route case width? height? option? />`. The case is a
+   file name of `design/cases/`. The option is a folder name of `design/options/`.
+3. Put a frame of an item on a page: `<Frame item args width? height? />`. The item is an exported
+   component of `src`. The args must fit its props, and must be JSON.
+4. To give an item the look of the app, write `design/preview.tsx`. Its default export wraps each item:
+
+   ```tsx
+   import type { ReactNode } from "react";
+
+   export default function Preview({ children }: { children: ReactNode }) {
+     return <div className="app">{children}</div>;
+   }
+   ```
+
+5. Let `tsc` read the pages. easel writes `design/easel-env.d.ts` with the names of the cases and the
+   options. Write `design/tsconfig.json`:
+
+   ```json
+   {
+     "extends": "../tsconfig.json",
+     "include": ["pages", "cases", "preview.tsx", "easel-env.d.ts"]
+   }
+   ```
+
+6. Check the pages:
+
+   ```sh
+   ./node_modules/.bin/easel check
+   ```
+
+   A frame with a case or an option that does not exist, or args that do not fit the item, gives one
+   finding: `design/pages/<file>:<line> easel/design-types <message>`, then its fix. A page that
+   `tsc` does not read gives a finding too. The last line is `easel check: OK` or
+   `easel check: <N> findings`. To run it in `tinker check`, add the stage `easel-check` to
+   `tinker.json` of the app, as in section 8.
+
+A page that does not load, or that throws, shows one finding in its place. The other pages open.
+
+## 12. When something goes wrong
 
 | What you see                                       | Cause and fix                                                                                                                                              |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -383,7 +448,7 @@ The main easel gets snapshots only. It never opens a path into your machine.
 | `easel copy` refuses                               | The copy has changes that no patch holds. Run `easel patch` first, or `easel copy ... --force`.                                                            |
 | `@tinkered/core` 0.38 or later                     | easel accepts `>=0.36.12 <0.38`. Ask the easel lead for a new package.                                                                                     |
 
-## 12. A start prompt for an agent in your repo
+## 13. A start prompt for an agent in your repo
 
 Give an agent this text, with the paths of your app:
 

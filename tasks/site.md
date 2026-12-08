@@ -126,8 +126,8 @@ in tinker.graph, not in the code`.
 - [x] T1b the option in easel: the overlay and the id in the Vite plugin (`design` apart from `copy`),
       the merged tree, `easel option new|take|show|check|merge|patch` (2026-12-08: febfe62 to 1af9af6; on create
       each of the 4 options checks OK, and `scripts/embed-check.sh` passes).
-- [ ] T2 page tree and site shell.
-- [ ] T3 frame and case of an item, from `src`.
+- [x] T2 page tree and site shell (2ecfabd): a `.tsx` file in `design/pages` is a page at `/easel/<path>`; the menu sorts by `meta.order`, then by name; a page that fails gives one finding, and the other pages open.
+- [x] T3 frame and case of an item, from `src` (6b4d345, c2ce777): `<Frame route case option width>` and `<Frame item args width>` from `easel/frame`; `design/easel-env.d.ts` gives `tsc` the names of the cases and options; `design/preview.tsx` wraps an item; `easel check` (stage bin `easel-check`) gives one finding for a wrong case, option or args. Proof on the create copy: `~/work/tmp/site-t3-easel-check-create.log`.
 - [ ] T4 behavior record and its check.
 - [ ] T5 layer reader and its check (reads the code; tinkered#91 has no `renders` edges yet).
 - [ ] T6 the compare grid (counter-check and options) and the verdict.
