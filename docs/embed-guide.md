@@ -368,7 +368,25 @@ The main easel gets snapshots only. It never opens a path into your machine.
 
 ## 11. Pages: a design site with frames
 
-A page is a `.tsx` file in `design/pages/`. It shows at `/easel/<path>`, with no config and no restart.
+A page is a `.tsx` file in `design/pages/`. It shows at `/easel/<path>`, with no restart.
+
+The site shows `src` itself, so it needs no copy. Write `design/vite.config.ts` as in section 4, with
+these changes:
+
+```ts
+export default defineConfig({
+  root: at("../cmds"),
+  plugins: [
+    easel({ app: at(".."), design: at("."), root: at("../../.."), entry: at("../cmds/browser.tsx") }),
+    react(),
+  ],
+  resolve: { alias: { "~": at("../tinker"), "@": at("../src") } },
+  server: { host: "127.0.0.1", port: 5392, strictPort: true, fs: { allow: [at("../../..")] } },
+});
+```
+
+- `root` of `easel()`: the root of the git repo. An option keeps each file at its path from this root.
+- `root` of the config, `entry` and `resolve.alias`: point them into the app, not into `copy/`.
 
 1. Write a page. Its default export is a component. It can also export `meta`:
 
@@ -394,7 +412,9 @@ A page is a `.tsx` file in `design/pages/`. It shows at `/easel/<path>`, with no
    A folder gives a level of the menu. The menu sorts by `order`, then by name.
 
 2. Put a frame of a route on a page: `<Frame route case width? height? option? />`. The case is a
-   file name of `design/cases/`. The option is a folder name of `design/options/`.
+   file name of `design/cases/`. The option is a folder name of `design/options/`. To make an option,
+   run `./node_modules/.bin/easel option new <name>`. Then run `easel option take <name> <path>...` to
+   copy files of `src` into it, and change the copies. `easel option --help` lists the other commands.
 3. Put a frame of an item on a page: `<Frame item args width? height? />`. The item is an exported
    component of `src`. The args must fit its props, and must be JSON.
 4. To give an item the look of the app, write `design/preview.tsx`. Its default export wraps each item:
@@ -437,6 +457,10 @@ A page is a `.tsx` file in `design/pages/`. It shows at `/easel/<path>`, with no
      "include": ["pages", "cases", "preview.tsx", "easel-env.d.ts"]
    }
    ```
+
+   Add the declaration files of the app that the pages need. For example, `preview.tsx` imports the
+   CSS of the app: add the `.d.ts` that declares CSS imports (in create: `"../cmds/css.d.ts"`). Without
+   it, `easel check` gives `TS2882` for the import.
 
 7. Check the pages:
 

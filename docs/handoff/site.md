@@ -20,26 +20,26 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
 - T5, the layer check `easel/layer`: 88d3f11.
 - T6, `<Compare rows columns>`, `design/given/`, the verdict in `design/verdicts.json` with "read again": d0fedda.
 - T7 fix: an option frame keeps its option after an HMR update (`optionHtml` and a src with `?t=`): 5796359.
-- The guide (`docs/embed-guide.md`) has section 11: pages, frames, records, compare grid, verdict, `easel check`.
+- The guide (`docs/embed-guide.md`) has section 11: pages, frames, records, compare grid, verdict, `easel check`, the
+  Vite config of the site (no copy, `root` of `easel()`), `easel option new|take`, and the CSS `.d.ts` in the design tsconfig.
+- Land: the site is in create at bba3e200 (create task T1317): `apps/app/design/`, `apps/app/vendor/easel-0.0.0-4137465.tgz`,
+  the stage `easel-check` in `apps/app/tinker.json`, `src/ui/atoms/badge/Badge.behavior.ts`. On a clean clone of
+  bba3e200: `easel check: OK`, 12 pages and 37 frames with no finding (`~/work/tmp/2026-12-08-site-land/main-pages.json`).
 
 ## In flight
 
-- T7 is done in the copy `~/work/tmp/2026-12-08-easel-option-create/create/apps/app/design/pages/`: 12 pages, `easel
-check: OK`, each page loads with no finding (`~/work/tmp/site-t7-pages.json`).
-- Landing the site in `~/dev/create` waits on the person (road leg `ask-create`): it needs files outside
-  `apps/app/design/` (package.json, bun.lock, tinker.json, tsconfig.json) and new `src/ui/**/*.behavior.ts`
-  files. The lead of create/design-from-app is closed.
+- Leg `confirm`: the person opens the site of create, sets one verdict, and confirms. The dev server runs from the clean
+  clone `~/work/tmp/2026-12-08-site-land/main/apps/app` (`bun --bun vp dev --config design/vite.config.ts`, port 5392).
+  Do not run `bun install` in `~/dev/create`: its `bun.lock` has the dirty lines of another agent.
 
 ## Next steps
 
-1. When the person says yes: copy the pages, cases, fixtures, given and `preview.tsx` of the copy into
-   `~/dev/create/apps/app/design/`, install the pack, add the stage `easel-check`, and ship it in create.
-2. Verify: CI gates green on the last commit (check:plain, build, smoke), `scripts/embed-check.sh` passes.
-3. The person opens the site of create, sets one verdict, and confirms.
+1. The person opens the site of create, sets one verdict, and confirms (leg `confirm`).
+2. Then fill "Done" in `tasks/site.md`, empty "Touching", and send the report.
 
 ## Waiting on the human
 
-- `ask-create`: may the site lead land the site in create (the files above)? Pick: yes.
+- `confirm`: the person opens `/easel/screens/admin/check` of create, sets ok or wrong, and confirms.
 
 ## How
 
@@ -71,6 +71,8 @@ cmds/embed-client.ts && bunx --no-install tinker check --write"`. vibea measures
 - tsc sorts a string union in its message: expect `"danger" | "plain"`, not the order of the source.
 - A ref callback of a parent runs after its children mount; `flushSync` in a ref callback does nothing.
 - `git clone --shared` under `~/work/tmp` is the way to work on create with no change in `~/dev/create`.
+- create's `scripts/ship.sh` makes `bun.lock` (name `bun.lock` in the paths) and `apps/app/tinker.graph` itself on HEAD
+  plus the ship. It does not read the dirty copies of the checkout. `tinker graph` counts `design/` (31 files).
 
 ## Start here
 
