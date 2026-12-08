@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -5,6 +6,7 @@ import { operation, resource } from "@tinkered/core";
 import {
   type Declaration,
   type ExportDefaultDeclarationKind,
+  type JSXAttributeItem,
   type JSXElementName,
   type JSXMemberExpressionObject,
   type Program,
@@ -20,6 +22,7 @@ export type HostOpening = {
   nameEnd: number;
   id: string | null;
   name: JSXElementName;
+  attributes: JSXAttributeItem[];
 };
 
 export type TopDeclaration = { start: number; end: number; name: string };
@@ -53,7 +56,14 @@ export const embedJsx = resource({
             mark?.type === "JSXAttribute" && mark.value?.type === "Literal" ? mark.value.value : "";
 
           const id = mark === undefined ? null : String(value);
-          found.push({ start: node.start, nameEnd: node.name.end, id, name: node.name });
+          const { attributes } = node;
+          found.push({
+            start: node.start,
+            nameEnd: node.name.end,
+            id,
+            name: node.name,
+            attributes,
+          });
         },
       }).visit(program);
       return found;
@@ -198,6 +208,56 @@ export const stampViews = operation({
       .map((opening): [number, string] => [opening.nameEnd, ` data-easel-view="${opening.view}"`]);
     const source = insertAt.run({ input: { source: input.source, inserts } });
     return { source, stamped: inserts.length };
+  },
+});
+
+export const staticClass = operation({
+  label: "embed.staticClass",
+  input: z.custom<JSXAttributeItem[]>(),
+  run: (_, { input: attributes }) => {
+    const found = attributes.find(
+      (one) =>
+        one.type === "JSXAttribute" &&
+        one.name.type === "JSXIdentifier" &&
+        one.name.name === "className",
+    );
+    if (found?.type !== "JSXAttribute" || found.value?.type !== "Literal") return "";
+
+    return String(found.value.value);
+  },
+});
+
+export const stampSrc = operation({
+  label: "embed.stampSrc",
+  input: viewSource,
+  depends: { embedJsx, insertAt, topDeclarations, elementOpenings, staticClass },
+  run: (deps, { input: { path, source, file } }) => {
+    const program = deps.embedJsx.parse(path, source);
+    const tops = deps.topDeclarations.run({ input: program });
+    const seen = new Map<string, number>();
+
+    const inserts = deps.elementOpenings.run({ input: program }).flatMap((opening) => {
+      const top = tops.find((one) => one.start <= opening.start && opening.start < one.end);
+      if (opening.id !== null || top === undefined) return [];
+
+      const view = `${file}#${top.name}`;
+      const tag = source.slice(opening.name.start, opening.name.end);
+      const style = deps.staticClass.run({ input: opening.attributes });
+      const what = `${view}|${tag}|${style}`;
+
+      const count = seen.get(what) ?? 0;
+      seen.set(what, count + 1);
+      const id = createHash("sha1").update(`${what}|${count}`).digest("hex").slice(0, 8);
+
+      const insert: [number, string] = [
+        opening.nameEnd,
+        ` ${easelIdName}="${id}" data-easel-view="${view}"`,
+      ];
+      return [insert];
+    });
+
+    const stamped = deps.insertAt.run({ input: { source, inserts } });
+    return { source: stamped, stamped: inserts.length };
   },
 });
 

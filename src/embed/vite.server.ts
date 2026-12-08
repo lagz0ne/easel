@@ -1,23 +1,35 @@
 import { readFile } from "node:fs/promises";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 
-import { createScope } from "@tinkered/core";
-import type { Plugin } from "vite-plus";
+import { createScope, operation } from "@tinkered/core";
+import type { Plugin, ViteDevServer } from "vite-plus";
+import { z } from "zod";
 
 import { canvasModule, canvasPage, canvasPath, canvasScript } from "./canvas.server";
 import { layersModule } from "./layers";
+import {
+  optionAsked,
+  optionHtml,
+  optionLayers,
+  optionResolve,
+  optionStale,
+  stampFile,
+  withOption,
+  withoutOption,
+} from "./option.server";
 import { saveSnapshot } from "./snapshot.server";
 import { snapshotEvent } from "./stage";
-import {
-  designChange,
-  designLayers,
-  dropEarlyRpc,
-  graphViews,
-  injectStage,
-  stampViews,
-} from "./walk.server";
+import { designChange, designLayers, dropEarlyRpc, graphViews, injectStage } from "./walk.server";
 
-export type EaselViteOptions = { app: string; copy: string; entry: string };
+export type EaselViteOptions = {
+  app: string;
+  entry: string;
+  copy?: string;
+  design?: string;
+  root?: string;
+};
+
+type AliasEntry = { find: string; replacement: string };
 
 const graphModule = "virtual:easel/graph";
 
@@ -27,6 +39,26 @@ const transportModule = "@tinkered/bun/client";
 
 const canvasId = "\0virtual:easel/canvas";
 
+export const virtualId = operation({
+  label: "embed.virtualId",
+  input: z.object({
+    plain: z.string(),
+    option: z.string().nullable(),
+    fromFront: z.boolean(),
+    client: z.string(),
+  }),
+  depends: { withOption },
+  run: ({ withOption }, { input: { plain, option, fromFront, client } }) => {
+    if (plain === graphModule) return `\0${plain}`;
+    if (plain === canvasScript) return canvasId;
+    if (plain === transportModule && fromFront) return client;
+    if (plain !== answersModule) return null;
+
+    const answers = `\0${plain}`;
+    return option === null ? answers : withOption.run({ input: { id: answers, option } });
+  },
+});
+
 export function easel(options: EaselViteOptions): Plugin {
   const scope = createScope();
 
@@ -34,7 +66,13 @@ export function easel(options: EaselViteOptions): Plugin {
   const wire = join(import.meta.dirname, "wire.ts");
   const client = join(import.meta.dirname, "client.ts");
   const canvas = join(import.meta.dirname, "canvas.tsx");
-  const src = join(options.copy, "src");
+  const front = options.copy ?? options.app;
+  const design =
+    options.design ??
+    (options.copy === undefined ? join(options.app, "design") : dirname(options.copy));
+  const root = options.root ?? options.app;
+  const where = { root, options: join(design, "options") };
+  const held: { server?: ViteDevServer; alias: AliasEntry[] } = { alias: [] };
 
   return {
     name: "easel",
@@ -42,8 +80,13 @@ export function easel(options: EaselViteOptions): Plugin {
     config: () => ({
       resolve: { dedupe: ["@tinkered/core", "@tinkered/react", "zod", "react", "react-dom"] },
     }),
+    configResolved: (config) => {
+      held.alias = config.resolve.alias.flatMap((one) =>
+        typeof one.find === "string" ? [{ find: one.find, replacement: one.replacement }] : [],
+      );
+    },
     configureServer: (server) => {
-      const design = dirname(options.copy);
+      held.server = server;
 
       const layersChanged = (path: string) => {
         if (scope.run(designChange, { input: { design, path } }).kind === "other") return;
@@ -60,9 +103,22 @@ export function easel(options: EaselViteOptions): Plugin {
         join(design, "fixtures"),
         join(design, "cases"),
         join(design, "annotations.json"),
+        where.options,
       ]);
       server.watcher.on("add", layersChanged);
       server.watcher.on("unlink", layersChanged);
+      for (const event of ["add", "unlink"] as const) {
+        server.watcher.on(event, (path) => {
+          const ids = [...server.moduleGraph.idToModuleMap.keys()];
+          const stale = scope.run(optionStale, { input: { path, options: where.options, ids } });
+          for (const id of stale) {
+            const loaded = server.moduleGraph.getModuleById(id);
+            if (loaded) server.moduleGraph.invalidateModule(loaded);
+          }
+
+          if (stale.length > 0) server.ws.send({ type: "full-reload" });
+        });
+      }
 
       server.httpServer?.on("upgrade", (request, socket) => {
         if (request.url?.startsWith("/rpc")) socket.destroy();
@@ -85,22 +141,40 @@ export function easel(options: EaselViteOptions): Plugin {
         response.end(html);
       });
     },
-    transformIndexHtml: (html) => scope.run(dropEarlyRpc, { input: html }),
-    resolveId: (id, importer) => {
-      if (id === graphModule || id === answersModule) return `\0${id}`;
-      if (id === canvasScript) return canvasId;
-      if (id === transportModule && importer?.startsWith(options.copy)) return client;
-      return null;
+    transformIndexHtml: (html, context) => {
+      const plain = scope.run(dropEarlyRpc, { input: html });
+      const option = scope.run(optionAsked, { input: context.originalUrl });
+      return option === null ? plain : scope.run(optionHtml, { input: { html: plain, option } });
+    },
+    resolveId: async (id, importer) => {
+      const option =
+        scope.run(optionAsked, { input: id }) ?? scope.run(optionAsked, { input: importer });
+      const plain = option === null ? id : scope.run(withoutOption, { input: id });
+      const fromFront = importer?.startsWith(front) === true;
+      const virtual = scope.run(virtualId, { input: { plain, option, fromFront, client } });
+      if (virtual !== null) return virtual;
+      if (option === null || held.server === undefined) return null;
+
+      const container = held.server.pluginContainer;
+      const input = { ...where, plain, importer, option, aliases: held.alias };
+      const resolve = (one: string, from?: string) => container.resolveId(one, from);
+      return scope.run(optionResolve, { input: { ...input, resolve } });
     },
     load: async (id) => {
       if (id === canvasId) {
-        const files = await scope.run(designLayers, { input: dirname(options.copy) });
+        const files = await scope.run(designLayers, { input: design });
         const input = { canvas, cases: files.cases, annotations: files.annotations };
         return scope.run(canvasModule, { input });
       }
 
       if (id === `\0${answersModule}`) {
-        const files = await scope.run(designLayers, { input: dirname(options.copy) });
+        const files = await scope.run(designLayers, { input: design });
+        return scope.run(layersModule, { input: files });
+      }
+
+      if (id.startsWith(`\0${answersModule}?`)) {
+        const option = scope.run(optionAsked, { input: id }) ?? "";
+        const files = await scope.run(optionLayers, { input: { ...where, design, option } });
         return scope.run(layersModule, { input: files });
       }
 
@@ -124,11 +198,9 @@ export function easel(options: EaselViteOptions): Plugin {
         return { code: out.source, map: null };
       }
 
-      if (!file.startsWith(src) || !file.endsWith(".tsx")) return null;
-
-      const input = { path: file, source: code, file: relative(options.copy, file) };
-      const out = await scope.run(stampViews, { input });
-      return out.stamped > 0 ? { code: out.source, map: null } : null;
+      const input = { ...where, file, code, app: options.app, copy: options.copy };
+      const stamped = scope.run(stampFile, { input });
+      return stamped === null ? null : { code: stamped, map: null };
     },
     closeBundle: async () => {
       await scope.close();
