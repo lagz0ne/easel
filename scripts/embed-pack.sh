@@ -39,7 +39,14 @@ const easel = join(import.meta.dir, "easel.js");
 const run = Bun.spawnSync([process.execPath, easel, "annotations", "check"], { stdio: ["inherit", "inherit", "inherit"] });
 process.exit(run.exitCode ?? 1);
 SHIM
-chmod +x "$pkg/bin/easel.js" "$pkg/bin/easel-annotations.js"
+cat >"$pkg/bin/easel-check.js" <<'SHIM'
+#!/usr/bin/env bun
+import { join } from "node:path";
+const easel = join(import.meta.dir, "easel.js");
+const run = Bun.spawnSync([process.execPath, easel, "check"], { stdio: ["inherit", "inherit", "inherit"] });
+process.exit(run.exitCode ?? 1);
+SHIM
+chmod +x "$pkg/bin/easel.js" "$pkg/bin/easel-annotations.js" "$pkg/bin/easel-check.js"
 
 version() {
   bun -e 'console.log(require(process.argv[1]).dependencies[process.argv[2]])' "$root/package.json" "$1"
@@ -51,7 +58,7 @@ cat >"$pkg/package.json" <<JSON
   "version": "0.0.0-$sha",
   "type": "module",
   "exports": { "./vite": "./src/embed/vite.js", "./embed": "./src/embed/layers.ts", "./frame": "./src/embed/frame.tsx" },
-  "bin": { "easel": "./bin/easel.js", "easel-annotations": "./bin/easel-annotations.js" },
+  "bin": { "easel": "./bin/easel.js", "easel-annotations": "./bin/easel-annotations.js", "easel-check": "./bin/easel-check.js" },
   "peerDependencies": { "@tinkered/core": ">=0.36.12 <0.38" },
   "dependencies": {
     "zod": "$(version zod)",

@@ -8,6 +8,7 @@ import { z } from "zod";
 import { addEaselIds } from "@/embed/walk.server";
 
 import { designAnnotations } from "./design-annotations";
+import { designCheck } from "./design-check";
 import { fixtureCheck, fixtureCommand, fixtureList, fixtureNew } from "./design-fixtures";
 import { designLook, lookCommand } from "./design-look";
 import { designPush, pushCommand } from "./design-push";
@@ -36,6 +37,7 @@ const designHomeCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("annotations") }),
   z.object({ kind: z.literal("push"), act: pushCommand }),
   z.object({ kind: z.literal("option"), act: optionCommand }),
+  z.object({ kind: z.literal("check") }),
 ]);
 
 export const designCommand = z.discriminatedUnion("kind", [
@@ -339,7 +341,7 @@ export const designFixture = operation({
 export const designAtHome = operation({
   label: "cli.designAtHome",
   input: designHomeCommand,
-  depends: { designHome, designLook, designAnnotations, designPush, optionRun },
+  depends: { designHome, designLook, designAnnotations, designPush, optionRun, designCheck },
   run: (deps, { input }) => {
     const home = resolve(deps.designHome);
     switch (input.kind) {
@@ -351,6 +353,8 @@ export const designAtHome = operation({
         return deps.designPush.run({ input: { home, ...input.act } });
       case "option":
         return deps.optionRun.run({ input: { home, act: input.act } });
+      case "check":
+        return deps.designCheck.run({ input: home });
     }
   },
 });

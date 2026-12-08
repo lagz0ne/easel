@@ -139,6 +139,8 @@ const help = `easel: the canvas CLI. Every command takes --json (one JSON value 
   easel fixture list                               list each answer and variant of design/fixtures/, and each case
   easel fixture check                              check each variant and case against its contract; one line for each bad
                                                    answer, and exit 1 when there is one
+  easel check                                      check the design part: write design/easel-env.d.ts, then tsc of
+                                                   design/tsconfig.json; one line for each finding, exit 1 on one
   easel annotations check                          check design/annotations.json against the easel ids of design/copy:
                                                    easel/annotation-moved when the view of an id changed, and
                                                    easel/annotation-gone when no element has the id; exit 1 on one
@@ -1046,6 +1048,15 @@ const designInvocations = [
     .transform(({ positionals: [, kind], values }): unknown => ({
       at: values.server,
       command: { kind: "design", act: { kind: "fixture", act: { kind } } },
+    })),
+  z
+    .object({
+      positionals: z.tuple([z.literal("check")]),
+      values: z.strictObject(common),
+    })
+    .transform(({ values }): unknown => ({
+      at: values.server,
+      command: { kind: "design", act: { kind: "check" } },
     })),
   z
     .object({

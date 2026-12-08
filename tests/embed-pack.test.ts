@@ -35,6 +35,7 @@ test(
     expect(manifest.bin).toEqual({
       easel: "./bin/easel.js",
       "easel-annotations": "./bin/easel-annotations.js",
+      "easel-check": "./bin/easel-check.js",
     });
     expect(manifest.peerDependencies).toEqual({ "@tinkered/core": ">=0.36.12 <0.38" });
     expect(Object.keys(manifest.dependencies).sort()).toEqual([
@@ -56,7 +57,7 @@ test(
 
     const bin = join(pkg, "bin");
     const chunks = readdirSync(bin).filter(
-      (name) => name !== "easel.js" && name !== "easel-annotations.js",
+      (name) => !["easel.js", "easel-annotations.js", "easel-check.js"].includes(name),
     );
     const heads = await Promise.all(
       chunks.map(async (name) => (await Bun.file(join(bin, name)).text()).startsWith("#!")),
@@ -69,6 +70,7 @@ test(
     const help = Bun.spawnSync([process.execPath, join(bin, "easel.js"), "--help"]);
     expect(help.exitCode).toBe(0);
     expect(help.stdout.toString()).toContain("easel annotations check");
+    expect(help.stdout.toString()).toContain("easel check ");
   },
   packWindowMs,
 );

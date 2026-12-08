@@ -225,6 +225,7 @@ cli.designAnnotations value writes{}
 cli.designAtHome value writes{frames.frames,frames.pages}
 cli.designAtHome value writes{frames.frames}
 cli.designAtHome value writes{}
+cli.designCheck value writes{}
 cli.designCopy value writes{}
 cli.designDiffInTree value writes{}
 cli.designFixture value writes{}
@@ -239,8 +240,10 @@ cli.designPush value writes{frames.frames}
 cli.designPush value writes{}
 cli.designPutCopy value writes{}
 cli.designReadBase value writes{}
+cli.designReadFiles value writes{}
 cli.designRepo value writes{}
 cli.designStripIds value writes{}
+cli.designUnread value writes{}
 cli.designUnsavedFiles value writes{}
 cli.designWriteCopy value writes{}
 cli.docOf value writes{}
