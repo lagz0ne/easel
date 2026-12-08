@@ -12,30 +12,34 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
 ## Done
 
 - T0, T0b, T0c: proofs only (f0786a7, caa4822, bd0b66f). T1: `SPEC-site.md` and the glossary (1c7a878).
-- T1b, the Vite plugin: febfe62, a67ca31, 3a64cbd. Frames from `src` and from `src` with an option, an id on each
-  element at the transform, one answers module for each option.
-- T1b, the CLI `easel option new|take|show|merge|patch|drop|check`: 6a5e697, 75e62d7, b25c94b, 602332e, ad501e2,
-  1af9af6.
-- T2, the page tree and the site shell: 2ecfabd. T3, `<Frame>` of a route and of an item, `design/easel-env.d.ts`,
-  `design/preview.tsx`: 6b4d345. T3, `easel check` and the stage bin `easel-check`: c2ce777. The guide has section 11.
-- The T1b proof on create (`~/work/tmp/2026-12-08-easel-option-create/`): each of the 4 options checks OK; `place`
-  owes the 6 files that T0c found; `option show` gives the T0 target lines in 0.2 s.
+- T1b, the option: the Vite plugin (febfe62, a67ca31, 3a64cbd) and the CLI `easel option` (6a5e697 to 1af9af6).
+- T2, the page tree and the site shell: 2ecfabd.
+- T3, `<Frame>` of a route and of an item, `design/easel-env.d.ts`, `design/preview.tsx`: 6b4d345. `easel check`
+  and the stage bin `easel-check`: c2ce777.
+- T4, the behavior record (`satisfies BehaviorRecord<typeof Item, states>`), `<Frame of state>`, `<Behavior of>`: 9b5ffe1.
+- T5, the layer check `easel/layer`: 88d3f11.
+- T6, `<Compare rows columns>`, `design/given/`, the verdict in `design/verdicts.json` with "read again": d0fedda.
+- T7 fix: an option frame keeps its option after an HMR update (`optionHtml` and a src with `?t=`): 5796359.
+- The guide (`docs/embed-guide.md`) has section 11: pages, frames, records, compare grid, verdict, `easel check`.
 
 ## In flight
 
-- None. `scripts/embed-check.sh` passed after T3 (`~/work/tmp/site-embed-check-t3.log`).
+- T7 is done in the copy `~/work/tmp/2026-12-08-easel-option-create/create/apps/app/design/pages/`: 12 pages, `easel
+check: OK`, each page loads with no finding (`~/work/tmp/site-t7-pages.json`).
+- Landing the site in `~/dev/create` waits on the person (road leg `ask-create`): it needs files outside
+  `apps/app/design/` (package.json, bun.lock, tinker.json, tsconfig.json) and new `src/ui/**/*.behavior.ts`
+  files. The lead of create/design-from-app is closed.
 
 ## Next steps
 
-1. T4 to T7 of the plan in `tasks/site.md`. Rule 14 (an item case by name) comes with T4.
-2. T7 needs the yes of the lead of create/design-from-app. `mission send easel/create-design` fails: two leads
-   have that name. Talk to create/design-from-app. Tell it: `easel check` finds
-   `design/fixtures/account.ts:10` TS2739 (no `admin`, `actedBy`), and `design/tsconfig.json` must include
-   `pages` and `easel-env.d.ts`.
+1. When the person says yes: copy the pages, cases, fixtures, given and `preview.tsx` of the copy into
+   `~/dev/create/apps/app/design/`, install the pack, add the stage `easel-check`, and ship it in create.
+2. Verify: CI gates green on the last commit (check:plain, build, smoke), `scripts/embed-check.sh` passes.
+3. The person opens the site of create, sets one verdict, and confirms.
 
 ## Waiting on the human
 
-- None.
+- `ask-create`: may the site lead land the site in create (the files above)? Pick: yes.
 
 ## How
 
@@ -49,6 +53,11 @@ cmds/embed-client.ts && bunx --no-install tinker check --write"`. vibea measures
 - Quick tests: `offload --timeout 5min -- bun --bun vp test run <files>`.
 
 ## Traps
+
+- A frame of create loads more than 250 resources: the plugin raises the buffer to 10000, or the code hash of a
+  verdict changes from load to load.
+- A tsc message sorts a string union: expect `"late" | "plain"`, not the order of the source.
+- `tinker/plain` refuses a helper function such as `behavior()`: use a type and `satisfies`.
 
 - A ship formats the named files after your graph write. Format first, or the test line count of the graph moves.
 - An op that runs only in the own scope of the Vite plugin does not count for the exits stage. Test it directly.
