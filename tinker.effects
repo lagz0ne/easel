@@ -170,6 +170,7 @@ cli.approve value writes{access.logins,access.users}
 cli.approve value writes{}
 cli.badImageText value writes{}
 cli.bearer value writes{}
+cli.behaviorTests value writes{}
 cli.busy value writes{}
 cli.callNext value writes{queue.requests}
 cli.callNext value writes{}

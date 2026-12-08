@@ -13,6 +13,11 @@ import { say } from "./output";
 
 const shownConfig = z.object({ files: z.array(z.string()).default([]) }).loose();
 
+const behaviorFix =
+  "fix: name only the states of the record in moves, and give each state args that fit the props of the item";
+
+const testFix = "fix: name a test file of the app and the title of a test in it: <file>#<title>";
+
 const typesFix =
   "fix: change the file so tsc passes: a case of design/cases, an option of design/options, args that fit the props of the item";
 
@@ -48,10 +53,46 @@ export const designUnread = operation({
   },
 });
 
+export const behaviorTests = operation({
+  label: "cli.behaviorTests",
+  input: z.string(),
+  run: async (_, { input: home }) => {
+    const records = await Array.fromAsync(
+      new Bun.Glob("src/**/*.behavior.{ts,tsx}").scan({ cwd: home }),
+    );
+    const found = await Promise.all(
+      records.sort().map(async (record) => {
+        const text = await Bun.file(join(home, record)).text();
+        const named = [...text.matchAll(/test:\s*["'`]([^"'`#]+)#([^"'`]+)["'`]/g)];
+        const missing = await Promise.all(
+          named.map(async (ref) => {
+            const [, testFile = "", title = ""] = ref;
+
+            const held = Bun.file(join(home, testFile));
+            const testText = (await held.exists()) ? await held.text() : "";
+            const quoted = ['"', "'", "`"].some((mark) =>
+              testText.includes(`${mark}${title}${mark}`),
+            );
+
+            const line = text.slice(0, ref.index).split("\n").length;
+            return quoted
+              ? []
+              : [
+                  `${record}:${line} easel/behavior-test the test ${testFile}#${title} does not exist\n  ${testFix}`,
+                ];
+          }),
+        );
+        return missing.flat();
+      }),
+    );
+    return found.flat();
+  },
+});
+
 export const designCheck = operation({
   label: "cli.designCheck",
   input: z.string(),
-  depends: { envWrite, pathExists, designUnread, typeErrors, say },
+  depends: { envWrite, pathExists, designUnread, typeErrors, behaviorTests, say },
   run: async (deps, { input: home }) => {
     const design = join(home, "design");
     await deps.envWrite.run({ input: design });
@@ -59,7 +100,7 @@ export const designCheck = operation({
     const findings: string[] = [];
     if (!(await deps.pathExists.run({ input: join(design, "tsconfig.json") }))) {
       findings.push(
-        `design/tsconfig.json easel/design-types the design part has no tsconfig\n  fix: write design/tsconfig.json as in step 3 of the guide, with "pages" and "${envFile}" in its include`,
+        `design/tsconfig.json easel/design-types the design part has no tsconfig\n  fix: write design/tsconfig.json as in section 11 of the guide, with "pages" and "${envFile}" in its include`,
       );
     } else {
       findings.push(...(await deps.designUnread.run({ input: { home, design } })));
@@ -68,11 +109,17 @@ export const designCheck = operation({
         ...errors
           .filter((one) => one.path.startsWith("design/"))
           .map((one) => `${one.path}:${one.line} easel/design-types ${one.message}\n  ${typesFix}`),
+        ...errors
+          .filter((one) => /\.behavior\.tsx?$/.test(one.path))
+          .map((one) => `${one.path}:${one.line} easel/behavior ${one.message}\n  ${behaviorFix}`),
       );
     }
+    findings.push(...(await deps.behaviorTests.run({ input: home })));
 
     const head =
-      findings.length === 0 ? "easel check: OK" : `easel check: ${findings.length} findings`;
+      findings.length === 0
+        ? "easel check: OK"
+        : `easel check: ${findings.length} ${findings.length === 1 ? "finding" : "findings"}`;
     deps.say.run({ input: { json: { findings }, text: [...findings, head].join("\n") } });
     return findings.length === 0 ? exits.ok : exits.no;
   },

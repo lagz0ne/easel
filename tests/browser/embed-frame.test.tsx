@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { expect, onTestFinished, test } from "vite-plus/test";
 
-import { Frame } from "@/embed/frame";
+import { Behavior, type BehaviorRecord, Frame } from "@/embed/frame";
 
 function shown(node: ReactNode) {
   const box = document.body.appendChild(document.createElement("div"));
@@ -70,4 +70,68 @@ test("a frame of an item that easel did not stamp gives one finding with its fix
   expect(box.textContent).toBe(
     "easel/frame-item Unknown has no source: import it from a file of src/ui",
   );
+});
+
+const badgeRecord = {
+  item: Badge,
+  states: {
+    open: { args: { tone: "plain", label: "Open" } },
+    late: { args: { tone: "danger", label: "Late" }, note: "past the due date" },
+  },
+  moves: [{ from: "open", to: "late", by: "the due date passes" }],
+  hidden: ["a screen reader reads the tone"],
+  rules: [
+    { must: "show the label", test: "tests/ui/badge.test.tsx#shows the label" },
+    { may: "shorten a long label" },
+    { mustNot: "wrap the label" },
+  ],
+} satisfies BehaviorRecord<typeof Badge, "open" | "late">;
+
+const listOf = (box: HTMLElement, name: string) =>
+  [...box.querySelectorAll(`section[aria-label="${name}"] li`)].map((item) => item.textContent);
+
+test("a frame of a state asks the item with the args of that state, and shows its note", () => {
+  const box = shown(<Frame of={badgeRecord} state="late" width={240} />);
+
+  const src = new URL(frameOf(box).src ?? "", "http://easel.test");
+  expect(src.searchParams.get("item")).toBe("apps/app/src/ui/atoms/Badge.tsx#Badge");
+  expect(JSON.parse(src.searchParams.get("args") ?? "null")).toEqual({
+    tone: "danger",
+    label: "Late",
+  });
+  expect(frameOf(box).title).toBe("Badge · late at 240");
+  expect(box.querySelector(".easel-note")?.textContent).toBe(" · past the due date");
+});
+
+test("a frame of a state that a record has not gives one finding", () => {
+  const loose: BehaviorRecord<typeof Badge, string> = badgeRecord;
+  const box = shown(<Frame of={loose} state="gone" />);
+
+  expect(box.textContent).toBe("easel/frame-state the record has no state gone");
+});
+
+test("the behavior of an item shows a frame for each state, the moves, the hidden behavior and the rules", () => {
+  const box = shown(<Behavior of={badgeRecord} />);
+
+  expect([...box.querySelectorAll("iframe")].map((frame) => frame.title)).toEqual([
+    "Badge · open at 320",
+    "Badge · late at 320",
+  ]);
+  expect(listOf(box, "moves")).toEqual(["open → late: the due date passes"]);
+  expect(listOf(box, "hidden")).toEqual(["a screen reader reads the tone"]);
+  expect(listOf(box, "rules")).toEqual([
+    "must: show the label (test: tests/ui/badge.test.tsx#shows the label)",
+    "may: shorten a long label",
+    "must not: wrap the label",
+  ]);
+});
+
+test("a record with no moves, hidden behavior or rules says none for each", () => {
+  const box = shown(<Behavior of={{ item: Badge, states: { open: badgeRecord.states.open } }} />);
+
+  expect([...box.querySelectorAll("section p")].map((line) => line.textContent)).toEqual([
+    "none",
+    "none",
+    "none",
+  ]);
 });

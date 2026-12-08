@@ -127,7 +127,7 @@ test("a change in design/pages is a change of the pages", async () => {
   expect(change("/app/src/list.tsx")).toBe("other");
 });
 
-test("the Vite server serves a page route, the canvas at /easel with no index page, and a new page with no restart", async () => {
+test("the Vite server serves a page route, the canvas at /easel with no index page, and a new page or preview with no restart", async () => {
   const { root, app, design } = await appWithPages({ "a/b.tsx": page("b") });
   const server = await createServer({
     root: join(app, "cmds"),
@@ -167,6 +167,16 @@ test("the Vite server serves a page route, the canvas at /easel with no index pa
   await added;
   const code = await server.transformRequest("/@easel/site");
   expect(String(code?.code)).toContain('path: "a/c"');
+
+  const plainItem = await server.transformRequest("/@easel/item");
+  expect(String(plainItem?.code)).not.toContain("preview.tsx");
+  await Bun.write(
+    join(design, "preview.tsx"),
+    "export default function Preview() {\n  return null;\n}\n",
+  );
+  expect((await get("/_easel/item?item=x")).text).toContain('src="/@easel/item"');
+  const item = await server.transformRequest("/@easel/item");
+  expect(String(item?.code)).toContain("preview.tsx");
 }, 60_000);
 
 test("the shell page of each kind loads its own script, and the item module mounts the item of the query in the preview of the design part", async () => {

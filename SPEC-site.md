@@ -111,21 +111,27 @@ After this delta:
     sends the source and the args to `/_easel/item`. Args are JSON values only, as the URL args of
     Storybook. `design/preview.tsx` wraps the item, as `preview.tsx` of Storybook: it gives the look
     and the i18n of the app.
-14. An item case is a named set of args in its behavior record (rule 16). A frame can name it:
-    `<Frame item={Button} state="pressed" />`. Then the args come from the record.
+14. An item case is a state of the behavior record of the item (rule 16). A frame names it:
+    `<Frame of={record} state="pressed" />`. Then the args come from the record. `tsc` refuses a state
+    that the record does not have.
 15. A frame starts only near the view, 4 at a time (SPEC-embed canvas rules). An edit of `src` shows
     in each frame in less than 3 s, with no reload (T0b: 1.1 s).
 
 ### The behavior record
 
 16. The record of an item is `<Item>.behavior.ts` beside the item in `src/ui/`. The app owns it, as
-    it owns the `.md` file today. It exports `behavior(Item, { states, moves, hidden, rules })`:
+    it owns the `.md` file today. Its default export is an object with a type from `easel/frame`:
+    `{ item, states, moves, hidden, rules } satisfies BehaviorRecord<typeof Item, "<state>" | ...>`.
+    The import is `import type`, so `src` has no runtime import of easel. A helper `behavior()` is
+    not possible: the Tinker rule `tinker/plain` makes each named function an operation.
     - `states`: `{ <name>: { args, note? } }`. The args are typed by the props of the item.
     - `moves`: `[{ from, to, by }]`, where `from` and `to` are state names.
     - `hidden`: a list of texts: a behavior that no frame shows, such as a focus trap.
     - `rules`: `[{ must | may | mustNot: <text>, test?: "<test file>#<title>" }]`.
-17. `easel check` refuses a record when a move names a state that does not exist, or a rule names a
-    test that does not exist. A state is its own case, so each state has one frame.
+17. `tsc` refuses a record with a move to a state that does not exist, a state that the type does not
+    name, a name of the type with no state, or args that do not fit. `easel check` gives each as
+    `easel/behavior`. It also refuses a rule that names a test that does not exist
+    (`easel/behavior-test`). A state is its own case, so each state has one frame.
 18. A page of an item places `<Behavior of={record} />`. It shows a frame for each state, the moves
     as a list, the hidden behavior and the rules.
 

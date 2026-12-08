@@ -407,7 +407,28 @@ A page is a `.tsx` file in `design/pages/`. It shows at `/easel/<path>`, with no
    }
    ```
 
-5. Let `tsc` read the pages. easel writes `design/easel-env.d.ts` with the names of the cases and the
+5. To show the behavior of an item, write `<Item>.behavior.ts` beside the item in `src/ui/`:
+
+   ```ts
+   import type { BehaviorRecord } from "easel/frame";
+   import { Badge } from "./Badge";
+
+   export default {
+     item: Badge,
+     states: {
+       open: { args: { tone: "plain", label: "Open" } },
+       late: { args: { tone: "danger", label: "Late" }, note: "past the due date" },
+     },
+     moves: [{ from: "open", to: "late", by: "the due date passes" }],
+     hidden: ["a screen reader reads the tone"],
+     rules: [{ must: "show the label", test: "tests/ui/badge.test.tsx#shows the label" }],
+   } satisfies BehaviorRecord<typeof Badge, "open" | "late">;
+   ```
+
+   A page places `<Behavior of={record} />`: a frame for each state, the moves, the hidden behavior
+   and the rules. `<Frame of={record} state="late" />` places one state.
+
+6. Let `tsc` read the pages. easel writes `design/easel-env.d.ts` with the names of the cases and the
    options. Write `design/tsconfig.json`:
 
    ```json
@@ -417,7 +438,7 @@ A page is a `.tsx` file in `design/pages/`. It shows at `/easel/<path>`, with no
    }
    ```
 
-6. Check the pages:
+7. Check the pages:
 
    ```sh
    ./node_modules/.bin/easel check
@@ -425,7 +446,8 @@ A page is a `.tsx` file in `design/pages/`. It shows at `/easel/<path>`, with no
 
    A frame with a case or an option that does not exist, or args that do not fit the item, gives one
    finding: `design/pages/<file>:<line> easel/design-types <message>`, then its fix. A page that
-   `tsc` does not read gives a finding too. The last line is `easel check: OK` or
+   `tsc` does not read gives a finding too. A record with a move to a state that it has not, or with a
+   rule that names a test that does not exist, gives `easel/behavior` or `easel/behavior-test`. The last line is `easel check: OK` or
    `easel check: <N> findings`. To run it in `tinker check`, add the stage `easel-check` to
    `tinker.json` of the app, as in section 8.
 

@@ -174,6 +174,11 @@ export function easel(options: EaselViteOptions): Plugin {
         const shown = scope.run(siteShown, { input: { url, pages } });
         if (shown.kind === "other") return next();
 
+        const itemShell = server.moduleGraph.getModuleById(itemId);
+        if (shown.kind === "item" && itemShell) {
+          server.moduleGraph.invalidateModule(itemShell);
+        }
+
         const page = scope.run(shellPage, { input: shown.kind });
         const html = await server.transformIndexHtml(url, page);
         response.setHeader("content-type", "text/html; charset=utf-8");
