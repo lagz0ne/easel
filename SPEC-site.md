@@ -1,0 +1,239 @@
+# Spec delta: `site`, the design site of a Tinker app
+
+Status: draft of 2026-12-08. Mission: [tasks/site.md](tasks/site.md) (accepted 2026-12-08, the option
+checks too). The base: [docs/base.md](docs/base.md). Proofs: T0
+`~/work/tmp/2026-12-08-easel-option-spike/NOTES.md`, T0b and T0c
+`~/work/tmp/2026-12-08-easel-option-create/NOTES.md` (create `96bb148e`). The model code of T0c is in
+`~/work/tmp/2026-12-08-easel-option-create/create/apps/app/design/`.
+
+## Objective
+
+The person on 2026-12-08: "we aim it to be primitive so agent can build supportive tooling for
+project, in this case, more of canvas oriented tooling". And: "Focus much more on exploration because
+that'll cause the complexity. You said rendering off src, and that's where the breakpoint is. Some
+changes are not simply just styling changed".
+
+After this delta:
+
+- an agent writes TSX pages in `design/pages/`, and easel serves them as a site with a menu;
+- a frame shows one item or one route of `src` with a case, and easel never copies `src`;
+- an option holds only the changed files, and a frame shows `src` with one option;
+- a reader gives the changes of an option by class, and the server work that it owes;
+- a behavior record, the layers and the frames of a page have checks in `tinker check`;
+- a person sets a verdict on a state, and the verdict asks to read again after a change of the code.
+
+## Words of this spec
+
+- **design part:** the folder `<app>/design/` of the app repo, as in SPEC-embed. easel writes only here.
+- **page:** a TSX file in `design/pages/`. Its path is its route under `/easel/`.
+- **page tree:** the pages and folders of `design/pages/`, with a title and an order for each.
+- **site shell:** the part of the page that easel draws: the menu, the title, and the findings of a page.
+- **item:** one exported component of `src/ui/<layer>/` of the app.
+- **layer:** one level of the design system: `tokens` (the look values), `atoms`, `molecules`,
+  `organisms`, `templates`. A screen is above each layer.
+- **frame:** one item, view or route of the app, with one case, at one width, in an iframe.
+- **case:** one named input of an item or a route: the args of an item, or the answers, presets,
+  clock and clicks of a route (SPEC-embed rule 12).
+- **behavior record:** a typed file beside an item. It gives the states, the moves, the hidden
+  behavior and the rules of the item.
+- **option:** a named set of changed files in `design/options/<name>/`, at their paths from the
+  repo root, with `option.json`.
+- **start version:** the git blob id of the file in `src` that a file of an option started from.
+- **behind:** the state of a file of an option when its file in `src` is not at the start version.
+- **merged tree:** a folder with the files of the repo and the files of one option in their place.
+- **owed file:** a file outside the option that the types of the merged tree refuse. Delivery must
+  change it when the person picks the option.
+- **element id:** the value of `data-easel-id`. The plugin makes it at its transform (rule 9).
+- **verdict:** an annotation of a person on one state of a counter-check: `ok` or `wrong`.
+
+## Prior art
+
+- fumadocs and Nextra: the files of a folder give the page tree and the menu (`meta.json`). easel
+  takes the page tree from `design/pages/` and an optional `meta` export.
+- Storybook CSF 3: a story is a component and its args, and `satisfies Meta<typeof C>` types the
+  args. A frame of an item takes its args the same way, so `tsc` refuses a wrong arg.
+- Gatsby theme shadowing and Docusaurus swizzling: a file at the same path wins over the file of
+  the base. OverlayFS does the same for a folder. An option is this overlay (T0, T0b, T0c).
+- `git merge-file` and copier: a 3-way merge from a start version. A file that is behind gets it.
+- Lovable `lovable-tagger` and LocatorJS: an id on each host JSX element at the transform.
+- Chromatic review: one verdict for each snapshot, and a new review after a change.
+- Atomic Design (Brad Frost), and `apps/app/src/ui/layers.md` of create: the layers and their rule.
+
+## The decisions
+
+### The design part
+
+1. The files of easel in the app are in `design/`: `pages/`, `options/`, `cases/`, `fixtures/`,
+   `annotations.json`, `vite.config.ts` and `.easel/` (local data, not in git).
+2. The easel Vite plugin takes `{ app, design, root, entry }`. `root` is the repo root (T0c F4).
+   `copy` stays optional for the embed of SPEC-embed. With no `copy`, a frame shows `src`.
+3. easel never writes to `src` or to a file outside `design/`. A pick gives a patch (rule 21).
+
+### Pages and the page tree
+
+4. A page is a TSX file in `design/pages/`. Its default export is a React component with no props.
+   It can export `meta = { title?, order? } satisfies PageMeta`. A folder can have `index.tsx`.
+5. The route of `design/pages/a/b.tsx` is `/easel/a/b`. easel reads the folder at each request
+   of the page tree, so a new file shows with no change of a config and no restart.
+6. The site shell shows the menu from the folders, in `order`, then by name. A page that throws, or
+   that does not load, shows one finding in its place:
+   `design/pages/<path> easel/page <message>`. The other pages open.
+7. A page uses the lint and the types of the app, through `tinker check` of the design part. The
+   lint of the app keeps `design/` out (the embed guide, step 3). The check of pages is the outside
+   stage `easel check` in `tinker.json`.
+8. With no `design/pages/index.tsx`, `/easel` shows the canvas of SPEC-embed rule 14. So the embed
+   works as before, and its canvas is the default page.
+
+### The element id
+
+9. The plugin gives each host JSX element of a `.tsx` file in `src` an id at its transform:
+   `sha1(view | tag | static class | n).slice(0, 8)`. The view is `<file>#<declaration>`, as in
+   `tinker.graph`. `n` counts the equal elements before it in the same view. The element also gets
+   `data-easel-view`. The file in an option gets the id of its path in `src`, so an id is equal in
+   each column (T0c: 60 ids of the screen Admin, equal in `src` and in 4 options).
+10. Known limit: the id of the second of two equal elements changes when one more equal element comes
+    before it. An annotation on it gives `easel/annotation-moved` (SPEC-embed rule 17).
+
+### Frames and cases
+
+11. `<Frame>` is a component that a page places. It is an iframe of the Vite server of the design
+    part, so the frame and the page have one origin.
+12. A frame of a route: `<Frame route="/_admin" case="admin" width={1440} option?="place" />`. The
+    `case` prop is a key of the cases of the design part. Its type comes from `design/cases/`, so a
+    frame with no case or a case that does not exist fails `tsc`.
+13. A frame of an item: `<Frame item={Button} args={{ tone: "danger" }} width={320} />`. The type of
+    `args` is `ComponentProps<typeof Button>`, so a wrong arg fails `tsc` with one line. easel
+    mounts the item alone at the route `/_easel/item`, with the look of the app and its i18n.
+14. An item case is a named set of args in its behavior record (rule 16). A frame can name it:
+    `<Frame item={Button} state="pressed" />`. Then the args come from the record.
+15. A frame starts only near the view, 4 at a time (SPEC-embed canvas rules). An edit of `src` shows
+    in each frame in less than 3 s, with no reload (T0b: 1.1 s).
+
+### The behavior record
+
+16. The record of an item is `<Item>.behavior.ts` beside the item in `src/ui/`. The app owns it, as
+    it owns the `.md` file today. It exports `behavior(Item, { states, moves, hidden, rules })`:
+    - `states`: `{ <name>: { args, note? } }`. The args are typed by the props of the item.
+    - `moves`: `[{ from, to, by }]`, where `from` and `to` are state names.
+    - `hidden`: a list of texts: a behavior that no frame shows, such as a focus trap.
+    - `rules`: `[{ must | may | mustNot: <text>, test?: "<test file>#<title>" }]`.
+17. `easel check` refuses a record when a move names a state that does not exist, or a rule names a
+    test that does not exist. A state is its own case, so each state has one frame.
+18. A page of an item places `<Behavior of={record} />`. It shows a frame for each state, the moves
+    as a list, the hidden behavior and the rules.
+
+### Layers
+
+19. A reader gives the layer of each item from its folder, and the items that it imports (the
+    imports of the code, until the `renders` edges of lagz0ne/tinkered#91 ship).
+20. `easel check` gives `easel/layer <file>:<line> <item> (<layer>) uses <other> (<higher layer>)`
+    for a use of a higher layer, with the fix: move the item up, or move the use out. A use of the
+    same layer or a lower layer passes. A screen may use each layer.
+
+### The option
+
+21. An option is `design/options/<name>/`. It holds:
+    - the changed files, at their paths from the repo root;
+    - `option.json`: `{ from?, files: { <path>: <start version> }, removed?: [<path>] }`.
+22. A frame with `?option=<name>` shows `src` with the files of the option in their place. The plugin
+    resolves each import in the module graph of the option: `<file>?option=<name>`. A file of the
+    option wins; a file of the `from` option comes next; then the file of the repo. A new file behind
+    an alias resolves in the option (T0c).
+23. An import of a removed file stops the build of the frame with one line:
+    `easel/option-removed: the option <name> removes <path>, and <importer> imports it.`
+24. Each option has its own answers module, with the cases and the fixtures that only the option has.
+    A changed contract checks the fixtures with the contract of the option (T0b "fails at once").
+25. A watcher on `design/options/` invalidates the modules of an option and of each option `from`
+    it, at each add, change and unlink of a file.
+26. Behind: when the blob of a file in `src` is not its start version, `easel option check` gives
+    `easel/behind <option> <path>` and the result of `git merge-file` (clean, or N conflicts), with the
+    fix `easel option merge <name>`. A file of an option `from` another also checks against the
+    file of the parent option.
+27. The merged tree of an option is `design/.easel/merged/<name>/`: the files that git tracks and the
+    new files of the working tree, then the option. `easel option check` runs on it: the types, the
+    fixture check, and `tinker check --no-tests`. A file of the option with a finding fails the check.
+    A file outside the option with a type error is an owed file, not a failure.
+28. A frame of an option that the check refused shows the finding, not the frame.
+
+### The changes by class
+
+29. `easel option show <name>` lists each file with its class, its state (`changed`, `new`,
+    `removed`) and its line count, then the total of each class and the owed files:
+    - look: a `.css` file, or a file of the layer `tokens`;
+    - composition: a view with the same cells, or a removed view;
+    - client state: a view with another count of cells;
+    - data: a contract. The line lists each field that changed, from the JSON schema of each member:
+      `+ admin.list output<list>.people[].place:string`;
+    - place: a file of routes. The line lists each new route;
+    - words: a file of texts, with each new text key;
+    - answers: a fixture or a case of the option.
+      A file of `src/ui/` also gives its layer and the files that use it.
+
+### The life of an option
+
+30. `easel option new <name> [--from <other>]` makes the folder and `option.json`.
+31. `easel option take <name> <path>...` copies each file from `src` (or from the `from` option)
+    into the option, and records its start version. `--remove` records a removed file.
+32. `easel option merge <name>` does the 3-way merge of each file that is behind, and moves its start
+    version. A conflict stays in the file with the marks of git, and the check refuses it.
+33. `easel option patch <name>` prints a patch from the start versions to the files of the option,
+    with the removed files. `git apply -3` on `src` accepts it.
+34. `easel option drop <name>` removes the folder. A page that names the option shows the finding
+    `easel/option-gone <name>` in that frame, and the page opens.
+
+### The compare grid and the verdict
+
+35. `<Compare rows={states} columns={["src", "place", given]} />` is a recipe component: one row for
+    each state, one column for `src`, for each option, and for what was given. An empty cell shows
+    that a column has no such state.
+36. "What was given" is an image or an HTML file in `design/given/`: the live screen, an old design,
+    or a Doop frame. Doop is never a source of a frame.
+37. A verdict keeps `{ page, state, value, code }`. `code` is a hash of the files of the module graph
+    of the frame of that state. When the hash changes, the verdict shows "read again".
+38. A person sets a verdict on the page. It goes to `design/annotations.json` through the HMR channel
+    (`easel:verdict`), with no `fetch` in the page.
+
+## Current behavior
+
+- The embed shows frames of `design/copy/`, a whole copy of the frontend at a base commit.
+- `/easel` is one fixed canvas. A page cannot place a frame.
+- An element id is written into the copy by `easel ids`. A frame from `src` has none.
+- There is no option, no behavior record, no layer check and no verdict.
+
+## New behavior, in ships
+
+1. T1 this spec and the glossary.
+2. T1b the option: the plugin with `design` apart from `copy`, rules 9, 21 to 28; then the CLI,
+   rules 29 to 34. Run the proof again: the 4 options of T0c show as in its `NOTES.md`.
+3. T2 the page tree and the site shell, rules 4 to 8.
+4. T3 frames and cases of an item, rules 11 to 15.
+5. T4 the behavior record and its check, rules 16 to 18.
+6. T5 the layer reader and its check, rules 19 and 20.
+7. T6 the compare grid and the verdict, rules 35 to 38.
+8. T7 the first site in create, after the lead of `create/design-from-app` agrees.
+
+## Success criteria
+
+The "Success" part of [tasks/site.md](tasks/site.md).
+
+## Boundaries
+
+- Always: easel writes only in `design/`. A patch goes to `src` only when a person applies it.
+- Always: a frame shows `src`, or `src` with one option. No copy of `src` for a new frame.
+- Never: a run of the server for an option. An option gives only answers.
+- Never: a change of the hosted main easel.
+- Never: a change in the repo create outside `apps/app/design/` before its lead agrees.
+
+## Open questions
+
+1. The size with 10 or more options. Pick: measure in T1b with 10 copies of `place`. If one server
+   holds more than 1.5 GB, start the module graph of an option only when a frame asks for it.
+2. The behavior record in `src/ui/` of create: the app owns it, so its lead writes it. Pick: easel
+   gives the type and the check; T7 asks the lead of `create/design-from-app` to write the records.
+
+## Out of scope (deferred)
+
+- A run of the server for an option, and an option that changes the schema of a database.
+- MDX pages.
+- A page on the hosted main easel, and a snapshot share of a page.
+- An app that does not use Tinker.

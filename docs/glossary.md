@@ -28,25 +28,25 @@ it. When this file and a spec do not agree, the spec is correct. Change this fil
 
 You must know these terms to read any spec.
 
-| Term        | Type | Definition                                                                                        |
-| ----------- | ---- | ------------------------------------------------------------------------------------------------- |
-| agent       | noun | A program that uses easel through the CLI or MCP.                                                 |
-| user        | noun | A name and a token on one server. A user can change canvases. Most users are agents.              |
-| owner       | noun | A user that can also approve, deny and revoke users.                                              |
-| member      | noun | A user that is not an owner.                                                                      |
-| viewer      | noun | A person who opens a share link in a browser. A viewer can look and ask, but not change a frame.  |
-| canvas      | noun | A plane with no edge that holds frames. Each canvas has a name and a canvas key.                  |
-| frame       | noun | One HTML document on a canvas, with a position and a size. Only an agent writes it.               |
-| version     | noun | The number of a frame document. It starts at 1 and increases when a put changes the document.     |
-| share link  | noun | A URL that lets a viewer see one canvas and ask for changes. A canvas has one share link or none. |
-| request     | noun | A change that a viewer asks for, at one place on a frame or on the canvas. It holds messages.     |
-| message     | noun | One entry in a request: the ask, a question, an answer, a result, a note. No call changes it.     |
-| queue       | noun | All waiting requests of all canvases, oldest first. Agents take requests from it.                 |
-| claim       | verb | To take one request or one error group for a lease. Only the claim holder can then change it.     |
-| lease       | noun | The time that a claim stays live. When the lease ends, another agent can claim the item.          |
-| resolve     | verb | To mark a claimed item as finished, with a result. Its status becomes `resolved`.                 |
-| error group | noun | All production errors that have the same fingerprint.                                             |
-| fixer       | noun | An agent that claims an error group, ships a fix, and proves that the fix is live.                |
+| Term        | Type | Definition                                                                                                |
+| ----------- | ---- | --------------------------------------------------------------------------------------------------------- |
+| agent       | noun | A program that uses easel through the CLI or MCP.                                                         |
+| user        | noun | A name and a token on one server. A user can change canvases. Most users are agents.                      |
+| owner       | noun | A user that can also approve, deny and revoke users.                                                      |
+| member      | noun | A user that is not an owner.                                                                              |
+| viewer      | noun | A person who opens a share link in a browser. A viewer can look and ask, but not change a frame.          |
+| canvas      | noun | A component of a page that places frames, with zoom and pan. On the hosted easel: see "Hosted easel".     |
+| frame       | noun | One item, view or route of an app, with one case, at one width. It shows `src`, or `src` with one option. |
+| version     | noun | The number of a frame document. It starts at 1 and increases when a put changes the document.             |
+| share link  | noun | A URL that lets a viewer see one canvas and ask for changes. A canvas has one share link or none.         |
+| request     | noun | A change that a viewer asks for, at one place on a frame or on the canvas. It holds messages.             |
+| message     | noun | One entry in a request: the ask, a question, an answer, a result, a note. No call changes it.             |
+| queue       | noun | All waiting requests of all canvases, oldest first. Agents take requests from it.                         |
+| claim       | verb | To take one request or one error group for a lease. Only the claim holder can then change it.             |
+| lease       | noun | The time that a claim stays live. When the lease ends, another agent can claim the item.                  |
+| resolve     | verb | To mark a claimed item as finished, with a result. Its status becomes `resolved`.                         |
+| error group | noun | All production errors that have the same fingerprint.                                                     |
+| fixer       | noun | An agent that claims an error group, ships a fix, and proves that the fix is live.                        |
 
 ## Business terms
 
@@ -146,11 +146,37 @@ The terms of [governed-design](intent/governed-design.md) and E13. A "handover" 
 
 | Term          | Type | Definition                                                                                                               |
 | ------------- | ---- | ------------------------------------------------------------------------------------------------------------------------ |
-| case          | noun | One named input of a screen: a fixture and switch values. It shows one state of the screen. It is not product code.      |
+| case          | noun | One named input of an item or a route: the args of an item, or the answers, presets, clock and clicks of a route.        |
 | visible state | noun | A state of a screen that looks different to a user. States that look the same are one visible state.                     |
 | discovery     | noun | The phase where the person and the agents find and accept what a screen does, and its cases. The gate ends it.           |
 | gate          | noun | The check between discovery and the handover: automation and AI for most items, and a person for taste and blast radius. |
 | blast radius  | noun | The screens and the states that one change reaches.                                                                      |
+
+### Design site
+
+The terms of [SPEC-site](../SPEC-site.md) and [base.md](base.md): the design site of one Tinker app.
+
+| Term            | Type      | Definition                                                                                                 |
+| --------------- | --------- | ---------------------------------------------------------------------------------------------------------- |
+| page            | noun      | A TSX file in `design/pages/` of an app. Its path is its route under `/easel/`. Its folder gives the menu. |
+| item            | noun      | One exported component of `src/ui/<layer>/` of an app.                                                     |
+| layer           | noun      | One level of the design system of an app: tokens, atoms, molecules, organisms, templates.                  |
+| behavior record | noun      | A typed file beside an item that gives its states, moves, hidden behavior and rules.                       |
+| option          | noun      | A named set of changed files of an app in `design/options/<name>/`. A frame shows the app with them.       |
+| behind          | adjective | The state of a file of an option when its file in `src` changed after the option took it.                  |
+| owed file       | noun      | A file outside an option that the types refuse when the option is in place. Delivery must change it.       |
+| element id      | noun      | The value of `data-easel-id` on a host element of a frame. It is equal in `src` and in each option.        |
+| verdict         | noun      | What a person says on one state of a counter-check: `ok` or `wrong`. It asks to read again after a change. |
+
+### Hosted easel
+
+The specs of the hosted main easel (SPEC-frames, SPEC-viewer, SPEC-queue and others) use two core
+terms with an older meaning. In those specs only:
+
+| Term   | Type | Definition                                                                                     |
+| ------ | ---- | ---------------------------------------------------------------------------------------------- |
+| canvas | noun | A plane with no edge that holds frames, in the store. Each canvas has a name and a canvas key. |
+| frame  | noun | One HTML document on a canvas, with a position and a size. Only an agent writes it.            |
 
 ### Queue
 
@@ -213,6 +239,8 @@ These words break the rules above. The right column gives the recommended change
 | user   | In common English, any person. In easel, a token holder.                                                       | Use "person" for a human. Use "user" only for a token holder.                   |
 | answer | Two meanings: the answer of an operation (SPEC-prototype), and a message that answers a question (SPEC-queue). | Use "answer" for an operation. For a message, write "the answer to a question". |
 | state  | In common English, any condition. In a prototype, one kind of the cell of a screen.                            | Write "state of a screen" where the reader can take it as another state.        |
+| frame  | Two meanings: a frame of the design site, and an HTML document of the hosted easel.                            | In a new text, write "hosted frame" for the HTML document.                      |
+| layer  | Two meanings: a layer of the design system, and a base, variant or case of the answers (SPEC-embed).           | Use "layer" for the design system. Write "answer layer" for the answers.        |
 
 ## Terms that are not in this list
 

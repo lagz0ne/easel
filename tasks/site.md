@@ -1,6 +1,6 @@
 # Mission: site (easel serves the pages of a design part)
 
-Lead: easel-10 (the session of the person, 2026-12-08). Accepted: 2026-12-08, the person: "The top of
+Lead: easel-10 (the session of the person, 2026-12-08), then the lead `easel/site` (2026-12-08). Accepted: 2026-12-08, the person: "The top of
 the mission: accept", with "Discovery (options of a screen): in" and "Where the behavior of an item
 lives: typed". The option checks: accepted 2026-12-08, the person: "The option checks of the mission:
 accept". Done: -.
@@ -65,7 +65,7 @@ values up to the screen Admin, with the behavior of each item, a counter-check a
 
 ## Touching
 
-- `docs/base.md`, `tasks/site.md`, `docs/handoff/site.md`
+- `docs/base.md`, `tasks/site.md`, `docs/handoff/site.md`, `SPEC-site.md`, `docs/glossary.md`
 
 ## Plan
 
@@ -116,7 +116,7 @@ in tinker.graph, not in the code`.
     3-way merge is clean.
   - Still open: an id for two equal elements changes when one more comes before them; the size with
     10 or more options; a file of an option `from` another is not checked for "behind" its parent.
-- [ ] T1 `SPEC-site.md`: the option (as T0c proved it), the page tree, the frame of an item, the case
+- [x] T1 `SPEC-site.md` (2026-12-08): the option (as T0c proved it), the page tree, the frame of an item, the case
       of an item, the behavior record, the verdict, the id of an element. The glossary changes in the
       same ship.
 - [ ] T1b the option in easel: the overlay and the id in the Vite plugin (`design` apart from `copy`),
