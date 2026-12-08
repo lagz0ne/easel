@@ -251,7 +251,7 @@ cli.optionLinkModules exits{value} faults{} reads{} writes{} calls{cli.optionLin
 cli.optionMerge exits{value} faults{} reads{} writes{} calls{cli.optionBehind,cli.optionMergeFile,cli.optionWriteRecord,cli.say,embed.optionRead} uses{} tree{cli.optionBehind if(cli.say) embed.optionRead for(cli.optionMergeFile) cli.optionWriteRecord .reduce .map cli.say .map ?:} own{3} depth{4} reach{11} weight{35}
 cli.optionMergeFile exits{value} faults{} reads{} writes{} calls{cli.optionBlobOf,cli.optionGit,cli.optionGitText} uses{} tree{if cli.optionGitText cli.optionGit cli.optionBlobOf if} own{2} depth{1} reach{3} weight{3}
 cli.optionMergeResult exits{value} faults{} reads{} writes{} calls{cli.optionGit,cli.optionGitText} uses{} tree{if cli.optionGitText cli.optionGit ?:} own{2} depth{1} reach{2} weight{3}
-cli.optionMergedTree exits{value} faults{} reads{} writes{} calls{cli.optionLayerFiles,cli.optionLinkModules,cli.optionRepoFiles,cli.pathExists} uses{} tree{cli.optionRepoFiles .filter for(cli.pathExists if) cli.optionLayerFiles for for cli.optionLinkModules .map} own{5} depth{4} reach{10} weight{31}
+cli.optionMergedTree exits{value} faults{} reads{} writes{} calls{cli.optionLayerFiles,cli.optionLinkModules,cli.optionRepoFiles,cli.pathExists} uses{} tree{cli.optionRepoFiles .map .filter(.some) for(cli.pathExists if) cli.optionLayerFiles for for cli.optionLinkModules .map} own{5} depth{4} reach{10} weight{31}
 cli.optionModuleNames exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(?:(.map))} own{2} depth{3} reach{0} weight{2}
 cli.optionNew exits{value} faults{} reads{} writes{} calls{cli.optionWriteRecord,cli.pathExists,cli.say} uses{} tree{cli.pathExists if(cli.say) &&(cli.pathExists) if(cli.say) ?: cli.optionWriteRecord ?: cli.say} own{5} depth{1} reach{3} weight{7}
 cli.optionNewMatches exits{value} faults{} reads{} writes{} calls{} uses{} tree{?? ?? .filter} own{0} depth{1} reach{0} weight{0}
@@ -1894,5 +1894,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{268} lines{61799}
+outside tests files{268} lines{61812}
 outside vendor files{26} lines{3747}

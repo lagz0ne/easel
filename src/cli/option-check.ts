@@ -110,11 +110,15 @@ export const mergedTree = operation({
   input: checkInput,
   depends: { repoFiles, optionLayerFiles, linkModules, pathExists },
   run: async (deps, { input: { home, root, options, name } }) => {
-    const tree = join(home, "design", ".easel", "merged", name);
+    const local = join(home, "design", ".easel");
+    const tree = join(local, "merged", name);
     await rm(tree, { recursive: true, force: true });
+    await Bun.write(join(local, ".gitignore"), "*\n");
+
     const paths = await deps.repoFiles.run({ input: root });
-    const optionsPath = relative(root, options);
-    for (const path of paths.filter((one) => !one.startsWith(`${optionsPath}/`))) {
+    const apart = [relative(root, options), relative(root, local)].map((path) => `${path}/`);
+    const kept = paths.filter((one) => !apart.some((folder) => one.startsWith(folder)));
+    for (const path of kept) {
       if (!(await deps.pathExists.run({ input: join(root, path) }))) continue;
 
       await mkdir(dirname(join(tree, path)), { recursive: true });

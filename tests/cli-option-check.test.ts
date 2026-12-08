@@ -62,7 +62,7 @@ async function repo() {
     join(app, "cmds", "pages.ts"),
     'import { files } from "./files.gen";\n\nexport const pages = files;\n',
   );
-  await Bun.write(join(root, ".gitignore"), "node_modules\n.easel\n");
+  await Bun.write(join(root, ".gitignore"), "node_modules\n");
   await Bun.write(join(root, "package.json"), '{ "name": "root", "private": true }\n');
   await Bun.write(join(app, "package.json"), '{ "name": "app", "private": true }\n');
 
@@ -181,6 +181,21 @@ test("easel option check reads a workspace package of the option, not the one of
   const exit = await easelIn.run({ kind: "check", name: "more" });
   expect(easelIn.out()).toContain("easel option check more: OK");
   expect(exit).toBe(0);
+}, 120_000);
+
+test("easel option check keeps design/.easel out of git and out of the next merged tree", async () => {
+  const { root, app } = await repo();
+  const easelIn = await easel(app);
+  await easelIn.run({ kind: "new", name: "twice" });
+  await easelIn.run({ kind: "take", name: "twice", paths: ["src/count.ts"], remove: false });
+
+  expect(await easelIn.run({ kind: "check", name: "twice" })).toBe(0);
+  expect(await easelIn.run({ kind: "check", name: "twice" })).toBe(0);
+  const merged = join(app, "design", ".easel", "merged", "twice", "apps", "app");
+  expect(await Bun.file(join(merged, "design", ".easel", "options", "twice.json")).exists()).toBe(
+    false,
+  );
+  expect((await git(root, "status", "--porcelain")).text).not.toContain(".easel");
 }, 120_000);
 
 test("easel option check names a file that src removed after the option took it", async () => {
