@@ -158,7 +158,7 @@ in tinker.graph, not in the code`.
 - [ ] T10 the canvas of the site (the person 2026-12-09: "the goal here is canvas as primitives", then "Go with A · one
       canvas, sections"; SPEC-site.md rules 39 to 46). The page switch was the slow part: with the CPU 4 times slower,
       the median switch was 1.5 s (warm) and 2.9 s (cold), because each page starts its frames again.
-  - [ ] T10a the chart `site-canvas` and its model `SiteCanvas.tla`. Check: `scripts/statecharts.sh --check site-canvas`.
+  - [x] T10a (916b5d5, graph 6f3d072) the chart `site-canvas` and its model `SiteCanvas.tla`. Check: `scripts/statecharts.sh --check site-canvas`.
   - [ ] T10b the canvas: each page is a board, each top folder a section; pan, zoom and pinch; the menu and the address
         move the camera; frames go live at rest, in view, at 30% or more, the centre first, one at a time. Check: the
         browser tests of each rule of the chart; `review-speed-cpu.ts` gives a median from a tap to a painted frame

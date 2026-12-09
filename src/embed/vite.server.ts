@@ -211,7 +211,6 @@ export function easel(options: EaselViteOptions): Plugin {
   const canvas = join(import.meta.dirname, "canvas.tsx");
   const site = join(import.meta.dirname, "site.tsx");
   const sitePages = join(import.meta.dirname, "site-pages.ts");
-  const verdictClient = join(import.meta.dirname, "verdict.ts");
   const front = options.copy ?? options.app;
   const design =
     options.design ??
@@ -392,7 +391,6 @@ export function easel(options: EaselViteOptions): Plugin {
           root,
           site,
           load: sitePages,
-          verdict: verdictClient,
           review,
         };
         return scope.run(shellModule, { input });

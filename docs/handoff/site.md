@@ -1,6 +1,6 @@
 # Handoff: site
 
-Written 2026-12-08 by the lead of easel/site. Repo: `~/dev/easel`. Mission page: `tasks/site.md` (top accepted
+Written 2026-12-09 by the lead of easel/site. Repo: `~/dev/easel`. Mission page: `tasks/site.md` (top accepted
 2026-12-08, the option checks too). The road and the open streams: `mission road easel/site`,
 `mission ledger easel/site --verify`.
 
@@ -25,28 +25,37 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
 - Land: the site is in create at bba3e200 (create task T1317): `apps/app/design/`, `apps/app/vendor/easel-0.0.0-4137465.tgz`,
   the stage `easel-check` in `apps/app/tinker.json`, `src/ui/atoms/badge/Badge.behavior.ts`. On a clean clone of
   bba3e200: `easel check: OK`, 12 pages and 37 frames with no finding (`~/work/tmp/2026-12-08-site-land/main-pages.json`).
+- T8, the review site `easel review build|serve`: 211cc05; the CSS of item frames 60888c4.
+- T9, the look and the composition of shadcn/ui (`src/embed/site-ui.tsx`, `site-css.ts` from `bun cmds/site-css.ts`): 719a71c.
+- No password (the person 2026-12-09): the hub share link `preview share easel-review` (hq-2eb) gives
+  https://share.vibea.dev/<token>/ with no login. Use it only for a built site.
+- T10a, the canvas of the site (the person 2026-12-09 10:15: "Go with A · one canvas, sections"): SPEC-site.md rules 39
+  to 46, the chart `docs/statecharts/site-canvas.md` and its model `models/site/SiteCanvas.tla`: 916b5d5 (graph fix 6f3d072).
 
 ## In flight
 
-- T8, the review site, shipped at 211cc05 (the person 2026-12-09: "fix the speed before I confirm: build the review site"):
-  `easel review build|serve`. On the clean clone of create with pack 211cc05, the median page switch is 634 ms at 100 ms
-  more latency (the dev site: 2688 ms). The review server runs from `~/work/tmp/2026-12-08-site-land/main/apps/app` on
-  port 5394, as the preview `easel-review` (8 h from 2026-12-09 04:54 UTC).
-- Stream `review.land`: the pack 211cc05 goes into create when the lead of `create/design-from-app` says yes (it
-  claims `apps/app/package.json`). Change only the devDep path line, add the tgz, remove the old tgz, and name
-  `bun.lock` in create's ship.
+- T10b, the canvas (`src/embed/site-canvas.ts`, `site.tsx`, the shell in `frame.tsx`): each page is a board, each top
+  folder a section; wheel, drag, pinch and the zoom buttons move the camera; the menu, Back and Forward jump to a board
+  with no page load; frames go live at rest, in view, at 30% or more, the centre first, one at a time; far frames stop.
+  On the review build of create (CPU x4, 100 ms more latency, 390 px): the median from a menu tap to a painted frame is
+  759 ms warm and 829 ms cold (the page switch before: 1469 and 2870 ms). Stream `t10b`.
+- Stream `land-t9`: land the newest pack in create once, after the canvas work. The lead of `create/design-from-app`
+  claims `apps/app/package.json`: ask it first, change only the devDep path line, add the tgz, remove the old one, and
+  name `bun.lock` in create's ship.
 - Do not run `bun install` in `~/dev/create`: its `bun.lock` has the dirty lines of another agent.
 
 ## Next steps
 
-1. The person opens https://preview.vibea.dev/easel-review/easel/screens/admin/check, sets one verdict, and confirms
-   (leg `confirm`).
-2. Land the pack 211cc05 in create (stream `review.land`).
-3. Then fill "Done" in `tasks/site.md`, empty "Touching", run `preview rm easel-review`, and send the report.
+1. T10c: the behavior as a drawing (a frame for each state, an arrow for each move, a pin for each rule) and the compare
+   grid with a verdict pin on each row. A frame is not live to the pointer on the canvas now (`pointer-events: none`): a
+   mode to use a frame (double tap, as tldraw) is open.
+2. T10d: pictures in the review build, so that a shell shows the picture until its document paints.
+3. T10e: land the pack in create (stream `land-t9`), then the person confirms on the phone (leg `confirm`).
+4. Then fill "Done" in `tasks/site.md`, empty "Touching", free the claims, run `preview rm easel-review`, and report.
 
 ## Waiting on the human
 
-- `confirm`: the person opens `/easel/screens/admin/check` of the review site of create, sets ok or wrong, and confirms.
+- `confirm`: the person opens the review site of create on the phone, sets ok or wrong, and confirms.
 
 ## How
 
@@ -58,11 +67,23 @@ cmds/embed-client.ts && bunx --no-install tinker check --write"`. vibea measures
   `outside .claude files{1} lines{40}` from `tinker.graph`: offload and CI do not count it.
 - A pack for create: `scripts/embed-pack.sh <dir>`, then `bun add <tgz> --ignore-scripts` in the app of the copy.
 - Quick tests: `offload --timeout 5min -- bun --bun vp test run <files>`.
-- Phone speed: `bun ~/work/tmp/2026-12-08-site-land/review-speed.ts https://preview.vibea.dev/ <preview name> <out.json>`
+- Canvas speed: `bun ~/work/tmp/2026-12-08-site-land/review-speed-canvas.ts https://preview.vibea.dev/ easel-review <out.json>`
+  (CPU 4 times slower, 100 ms more latency, 390 px; exit 0 when the median from a menu tap to a painted frame is under 1 s).
+- The review build in the copy: `scripts/embed-pack.sh <dir>`, extract the tgz over the linked `node_modules/easel` of
+  `~/work/tmp/2026-12-08-site-land/main/apps/app`, then `bun node_modules/.bin/easel review build` and
+  `easel review serve --port 5394` as a background task (2 h limit).
+- Long checks: start the full check as a background Bash (`run_in_background`), not in a REPL script (600 s limit).
+- Page speed (old): `bun ~/work/tmp/2026-12-08-site-land/review-speed.ts https://preview.vibea.dev/ <preview name> <out.json>`
   (100 ms more latency through CDP; exit 0 when the median page switch is less than 1 s).
 - A preview for the person: `preview add <name> <port>` (skill `preview`); never ask for ssh.
 
 ## Traps
+
+- Write the graph before EVERY ship, a docs ship too: `tinker.graph` counts the lines of `docs/`. 916b5d5 did not, and
+  gates was red (#53) until 6f3d072.
+- A test poll with its own `timeout` must have the window of the test (`tests/waits-static.test.ts`, short-poll).
+- The full check is flaky under a load of 20 or more on vibea2 (speed-run, frames-app, pictures proxy): run it again.
+- Synthetic pointer events have no active pointer: `setPointerCapture` throws on them.
 
 - A frame of create loads more than 250 resources: the plugin raises the buffer to 10000, or the code hash of a
   verdict changes from load to load.

@@ -102,13 +102,19 @@ function FrameBox({
           </span>
         )}
       </figcaption>
-      <iframe
-        title={title}
-        data-easel-src={src}
-        width={width}
-        height={height}
-        className="block overflow-hidden rounded-lg border bg-white shadow-sm"
-      />
+      <div
+        data-slot="frame-shell"
+        className="overflow-hidden rounded-lg border bg-muted shadow-sm"
+        style={{ width, height }}
+      >
+        <iframe
+          title={title}
+          data-easel-src={src}
+          width={width}
+          height={height}
+          className="pointer-events-none block bg-white opacity-0 data-easel-painted:opacity-100"
+        />
+      </div>
     </figure>
   );
 }

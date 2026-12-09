@@ -102,7 +102,7 @@ test("/easel gives the canvas when design/pages has no index.tsx, a path under /
   expect(scope.run(siteShown, { input: { url: "/easel", pages: withIndex } }).kind).toBe("site");
 });
 
-test("the site module imports the shell and one loader for each page", async () => {
+test("the site module imports the shell, puts the pages in sections, and has one loader for each page", async () => {
   const scope = await scopeOf();
   const { design } = await appWithPages({ "a/b.tsx": page("b") });
   const pages = await scope.run(pageTree, { input: design });
@@ -111,16 +111,13 @@ test("the site module imports the shell and one loader for each page", async () 
     input: {
       site: "/easel/site.tsx",
       load: "/easel/site-pages.ts",
-      verdict: "/easel/verdict.ts",
       pages,
     },
   });
   expect(code).toContain('import { EaselSite } from "/easel/site.tsx";');
-  expect(code).toContain('import { sitePagesLoad } from "/easel/site-pages.ts";');
-  expect(code).toContain('import { verdictStart } from "/easel/verdict.ts";');
-  expect(code).toContain(
-    "scope.run(verdictStart, { input: { root: document.body, page: current } });",
-  );
+  expect(code).toContain('import { sitePagesLoad, siteSections } from "/easel/site-pages.ts";');
+  expect(code).toContain("const sections = scope.run(siteSections, { input: loaded });");
+  expect(code).not.toContain("verdictStart");
   expect(code).toContain(
     `{ path: "a/b", file: "design/pages/a/b.tsx", load: () => import(${JSON.stringify(join(design, "pages", "a", "b.tsx"))}) }`,
   );
@@ -234,7 +231,7 @@ test("each exported component of a file of src gets its source, so a frame can a
 test("the shell module of the site lists the pages, and the one of an item takes design/preview.tsx when it exists", async () => {
   const scope = await scopeOf();
   const { root, design } = await appWithPages({ "a/b.tsx": page("b") });
-  const input = { design, root, site: "/s.tsx", load: "/l.ts", verdict: "/v.ts" };
+  const input = { design, root, site: "/s.tsx", load: "/l.ts" };
 
   expect(await scope.run(shellModule, { input: { ...input, kind: "site" } })).toContain(
     'path: "a/b"',

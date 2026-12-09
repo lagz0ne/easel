@@ -1,10 +1,12 @@
 import type { Scope } from "@tinkered/core";
 
+import { canvasStart } from "./site-canvas";
 import { siteCss } from "./site-css";
 import { pageMount } from "./site-pages";
-import type { LoadedPage } from "./site-pages";
+import type { LoadedPage, SiteSection } from "./site-pages";
 import {
   Breadcrumb,
+  Button,
   Separator,
   Sidebar,
   SidebarContent,
@@ -21,10 +23,11 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "./site-ui";
+import { verdictStart } from "./verdict";
 
 const sidebarId = "easel-pages";
 
-const pageBox = "flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6";
+const pageBox = "flex min-w-0 flex-col gap-6 p-6";
 
 const finding = "easel-finding font-mono text-sm text-amber-400";
 
@@ -173,35 +176,18 @@ function MenuGroups({
   );
 }
 
-function PageArea({
-  page,
-  current,
-  scope,
-}: {
-  page: LoadedPage | undefined;
-  current: string;
-  scope: Pick<Scope.Handle, "run">;
-}) {
-  if (page === undefined) {
-    return (
-      <section aria-label="page" data-easel-page="done" className={pageBox}>
-        {`No page at /easel/${current}. Add design/pages/${current}.tsx.`}
-      </section>
-    );
-  }
-
+function BoardPage({ page, scope }: { page: LoadedPage; scope: Pick<Scope.Handle, "run"> }) {
   const { shown } = page;
   switch (shown.kind) {
     case "failed":
       return (
-        <section aria-label="page" data-easel-page="done" className={pageBox}>
+        <div data-easel-page="done" className={pageBox}>
           <p className={finding}>{`${page.file} easel/page ${shown.message}`}</p>
-        </section>
+        </div>
       );
     case "page":
       return (
-        <section
-          aria-label="page"
+        <div
           data-easel-page="loading"
           className={pageBox}
           ref={(host) => {
@@ -217,21 +203,141 @@ function PageArea({
   }
 }
 
-export function EaselSite({
+function Board({ page, scope }: { page: LoadedPage; scope: Pick<Scope.Handle, "run"> }) {
+  const parts = page.path === "" ? [] : page.path.split("/");
+  const title = page.title ?? parts.at(-1) ?? "home";
+  const crumb = [...parts.slice(0, -1), title].join(" / ");
+
+  return (
+    <article
+      data-easel-board={page.path}
+      data-easel-title={crumb}
+      aria-label={crumb}
+      className="flex w-max min-w-[480px] flex-col rounded-xl border bg-background shadow-sm"
+      ref={(board) => {
+        if (board !== null) scope.run(verdictStart, { input: { root: board, page: page.path } });
+      }}
+    >
+      <header className="flex items-baseline gap-3 border-b px-6 py-3">
+        <h3 className="text-lg font-semibold">{title}</h3>
+        <span className="font-mono text-xs text-muted-foreground">{page.file}</span>
+      </header>
+      <BoardPage page={page} scope={scope} />
+    </article>
+  );
+}
+
+function SiteHeader({ crumb, missing }: { crumb: string; missing: string | null }) {
+  return (
+    <header className="z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-4">
+      <SidebarTrigger target={sidebarId} />
+      <Separator orientation="vertical" className="mr-2 md:hidden" />
+      <div className="min-w-0 flex-1 overflow-hidden whitespace-nowrap">
+        <Breadcrumb parts={[crumb]} />
+      </div>
+      {missing === null ? null : (
+        <p data-easel-missing="" className={finding}>
+          {`No page at /easel/${missing}. Add design/pages/${missing}.tsx.`}
+        </p>
+      )}
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="max-md:hidden"
+          data-easel-zoom-step="out"
+          aria-label="zoom out"
+        >
+          −
+        </Button>
+        <output
+          data-easel-zoom-label=""
+          className="w-12 text-center text-xs text-muted-foreground tabular-nums max-md:hidden"
+        >
+          100%
+        </output>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="max-md:hidden"
+          data-easel-zoom-step="in"
+          aria-label="zoom in"
+        >
+          +
+        </Button>
+        <Button variant="outline" size="sm" data-easel-zoom-step="fit">
+          Fit page
+        </Button>
+      </div>
+    </header>
+  );
+}
+
+function SiteCanvas({
+  sections,
+  start,
+  scope,
+}: {
+  sections: readonly SiteSection[];
+  start: string;
+  scope: Pick<Scope.Handle, "run">;
+}) {
+  return (
+    <div
+      data-easel-canvas=""
+      role="region"
+      aria-label="canvas"
+      className="relative min-h-0 flex-1 touch-none overflow-hidden bg-[radial-gradient(var(--color-border)_1px,transparent_1px)] bg-size-[24px_24px] data-easel-moving:select-none"
+      ref={(canvas) => {
+        if (canvas === null) return;
+
+        const started = scope.run(canvasStart, { input: { canvas, start } });
+        return () => started.listening.abort();
+      }}
+    >
+      <div
+        data-easel-world=""
+        className="absolute top-0 left-0 flex w-max origin-top-left flex-col gap-24 p-16"
+      >
+        {sections.map((section, at) => (
+          <section
+            key={`${String(at)} ${section.name}`}
+            aria-label={section.name === "" ? "pages" : section.name}
+            data-easel-section={section.name}
+            className="flex flex-col gap-6"
+          >
+            <h2 className="text-3xl font-semibold text-muted-foreground">
+              {section.name === "" ? "pages" : section.name}
+            </h2>
+            <div className="flex items-start gap-16">
+              {section.pages.map((one) => (
+                <Board key={one.path} page={one} scope={scope} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SiteBody({
   pages,
-  current,
+  sections,
+  start,
+  missing,
   scope,
 }: {
   pages: readonly LoadedPage[];
-  current: string;
+  sections: readonly SiteSection[];
+  start: string;
+  missing: string | null;
   scope: Pick<Scope.Handle, "run">;
 }) {
   const home = pages.find((one) => one.path === "");
-  const page = pages.find((one) => one.path === current);
-  const parts = current === "" ? [home?.title ?? "home"] : current.split("/");
-  const crumbs = parts.map((part, at) =>
-    at === parts.length - 1 && page?.title !== undefined ? page.title : part,
-  );
+  const shown = pages.find((one) => one.path === start);
+  const parts = start === "" ? [] : start.split("/");
+  const crumb = [...parts.slice(0, -1), shown?.title ?? parts.at(-1) ?? "home"].join(" / ");
 
   return (
     <SidebarProvider>
@@ -254,18 +360,36 @@ export function EaselSite({
         </SidebarHeader>
         <SidebarContent>
           <nav aria-label="pages">
-            <MenuLevel folder="" pages={pages} current={current} level={0} home={home} />
+            <MenuLevel folder="" pages={pages} current={start} level={0} home={home} />
           </nav>
         </SidebarContent>
       </Sidebar>
       <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
-          <SidebarTrigger target={sidebarId} />
-          <Separator orientation="vertical" className="mr-2 md:hidden" />
-          <Breadcrumb parts={crumbs} />
-        </header>
-        <PageArea key={current} page={page} current={current} scope={scope} />
+        <div className="flex h-svh min-w-0 flex-col">
+          <SiteHeader crumb={crumb} missing={missing} />
+          <SiteCanvas sections={sections} start={start} scope={scope} />
+        </div>
       </SidebarInset>
     </SidebarProvider>
+  );
+}
+
+export function EaselSite({
+  pages,
+  sections,
+  current,
+  scope,
+}: {
+  pages: readonly LoadedPage[];
+  sections: readonly SiteSection[];
+  current: string;
+  scope: Pick<Scope.Handle, "run">;
+}) {
+  const page = pages.find((one) => one.path === current);
+  const start = page === undefined ? (sections[0]?.pages[0]?.path ?? "") : current;
+  const missing = page === undefined && current !== "" ? current : null;
+
+  return (
+    <SiteBody pages={pages} sections={sections} start={start} missing={missing} scope={scope} />
   );
 }

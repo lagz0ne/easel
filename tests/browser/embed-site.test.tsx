@@ -4,9 +4,12 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { expect, onTestFinished, test } from "vite-plus/test";
 
+import { Frame } from "@/embed/frame";
 import { EaselSite } from "@/embed/site";
-import { sitePagesLoad } from "@/embed/site-pages";
+import { framesLine, menuJump, readZoom, siteHistory } from "@/embed/site-canvas";
+import { siteSections, sitePagesLoad } from "@/embed/site-pages";
 import type { SitePage } from "@/embed/site-pages";
+import { verdictHot } from "@/embed/verdict";
 
 function Home() {
   return <p>the home page</p>;
@@ -18,6 +21,23 @@ function Button() {
 
 function Throws(): never {
   throw new Error("the page broke");
+}
+
+function Row() {
+  return (
+    <div style={{ display: "flex", gap: 16 }}>
+      {["a", "b", "c"].map((name) => (
+        <Frame
+          key={name}
+          route={`data:text/html,<p>${name}</p>`}
+          case={name}
+          width={200}
+          height={120}
+          title={name}
+        />
+      ))}
+    </div>
+  );
 }
 
 const pages: SitePage[] = [
@@ -46,6 +66,7 @@ const pages: SitePage[] = [
     file: "design/pages/atoms/throws.tsx",
     load: async () => ({ default: Throws }),
   },
+  { path: "frames/row", file: "design/pages/frames/row.tsx", load: async () => ({ default: Row }) },
   {
     path: "look",
     file: "design/pages/look.tsx",
@@ -55,22 +76,40 @@ const pages: SitePage[] = [
 ];
 
 async function shown(current: string) {
-  const scope = await createScope({ capsules: [exits({ store: localStorage })] }).ready;
+  const pushed: string[] = [];
+  const replaced: string[] = [];
+  const history = {
+    pushState: (_: unknown, __: string, url?: string | URL | null) => pushed.push(String(url)),
+    replaceState: (_: unknown, __: string, url?: string | URL | null) => replaced.push(String(url)),
+  };
+  const scope = await createScope({
+    tags: [siteHistory(() => history), verdictHot(() => undefined)],
+    capsules: [exits({ store: localStorage })],
+  }).ready;
   onTestFinished(() => void scope.close());
   const loaded = await scope.run(sitePagesLoad, { input: pages });
+  const sections = scope.run(siteSections, { input: loaded });
 
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
-  flushSync(() => root.render(<EaselSite pages={loaded} current={current} scope={scope} />));
+  flushSync(() =>
+    root.render(<EaselSite pages={loaded} sections={sections} current={current} scope={scope} />),
+  );
   onTestFinished(() => {
     root.unmount();
     box.remove();
   });
 
+  const canvas = box.querySelector<HTMLElement>("[data-easel-canvas]");
+  if (canvas === null) throw new Error("no canvas");
   await expect
-    .poll(() => box.querySelector("[data-easel-page]")?.getAttribute("data-easel-page"))
-    .toBe("done");
-  return box;
+    .poll(() =>
+      [...box.querySelectorAll("[data-easel-page]")].map((one) =>
+        one.getAttribute("data-easel-page"),
+      ),
+    )
+    .toEqual(Array.from({ length: pages.length }, () => "done"));
+  return { box, canvas, scope, pushed, replaced };
 }
 
 const menuOf = (box: HTMLElement) =>
@@ -78,8 +117,26 @@ const menuOf = (box: HTMLElement) =>
     (link) => `${link.getAttribute("href")} ${link.textContent}`,
   );
 
+const currentOf = (box: HTMLElement) =>
+  box.querySelector('nav a[aria-current="page"]')?.getAttribute("href");
+
+const boardOf = (box: HTMLElement, path: string) => {
+  const board = box.querySelector<HTMLElement>(`[data-easel-board="${path}"]`);
+  if (board === null) throw new Error(`no board ${path}`);
+  return board;
+};
+
+const atRest = (canvas: HTMLElement) =>
+  expect.poll(() => canvas.dataset.easelMoving, { timeout: 15_000 }).toBeUndefined();
+
+const zoomOf = (canvas: HTMLElement) => Number(canvas.dataset.easelZoom);
+
+const framesOf = (box: HTMLElement) => [
+  ...boardOf(box, "frames/row").querySelectorAll<HTMLIFrameElement>("iframe"),
+];
+
 test("the menu shows the folders and pages in their order, then by name, with the title of meta or the file name", async () => {
-  const box = await shown("atoms/button");
+  const { box } = await shown("atoms/button");
 
   expect(menuOf(box)).toEqual([
     "/easel Start",
@@ -88,30 +145,234 @@ test("the menu shows the folders and pages in their order, then by name, with th
     "/easel/atoms/broken broken",
     "/easel/atoms/button button",
     "/easel/atoms/throws throws",
+    "/easel/frames/row row",
     "/easel/plain plain",
   ]);
-  expect(box.querySelector('nav a[aria-current="page"]')?.textContent).toBe("button");
-  expect(box.querySelector("[data-easel-page]")?.textContent).toContain("the button page");
+  expect(currentOf(box)).toBe("/easel/atoms/button");
 });
 
-test("a page that does not load, that throws, or that exports no component gives one finding in its place", async () => {
-  expect((await shown("atoms/broken")).querySelector("[data-easel-page]")?.textContent).toBe(
-    "design/pages/atoms/broken.tsx easel/page no such module",
-  );
-  expect((await shown("atoms/throws")).querySelector("[data-easel-page]")?.textContent).toBe(
-    "design/pages/atoms/throws.tsx easel/page the page broke",
-  );
-  expect((await shown("plain")).querySelector("[data-easel-page]")?.textContent).toBe(
+test("the site is one canvas: each top folder is a section, each page a board in the order of the menu, and each page shows", async () => {
+  const { box } = await shown("");
+
+  const sections = [...box.querySelectorAll<HTMLElement>("[data-easel-section]")];
+  expect(sections.map((one) => one.getAttribute("aria-label"))).toEqual([
+    "pages",
+    "atoms",
+    "frames",
+    "pages",
+  ]);
+  expect(
+    sections.map((one) =>
+      [...one.querySelectorAll<HTMLElement>("[data-easel-board]")].map(
+        (board) => board.dataset.easelBoard,
+      ),
+    ),
+  ).toEqual([
+    ["", "look"],
+    ["atoms", "atoms/broken", "atoms/button", "atoms/throws"],
+    ["frames/row"],
+    ["plain"],
+  ]);
+  expect(boardOf(box, "atoms/button").textContent).toContain("the button page");
+  expect(boardOf(box, "atoms/button").getAttribute("aria-label")).toBe("atoms / button");
+});
+
+test("a page that does not load, that throws, or that exports no component gives one finding on its board, and the other boards show", async () => {
+  const { box } = await shown("");
+
+  const pageOf = (path: string) =>
+    boardOf(box, path).querySelector("[data-easel-page]")?.textContent;
+  expect(pageOf("atoms/broken")).toBe("design/pages/atoms/broken.tsx easel/page no such module");
+  expect(pageOf("atoms/throws")).toBe("design/pages/atoms/throws.tsx easel/page the page broke");
+  expect(pageOf("plain")).toBe(
     "design/pages/plain.tsx easel/page the default export is not a component",
   );
-  expect(menuOf(await shown("atoms/throws"))).toHaveLength(7);
+  expect(pageOf("look")).toBe("the home page");
 });
 
-test("a path with no page says so and keeps the menu", async () => {
-  const box = await shown("none");
+test("a path with no page says so, keeps the menu, and shows the first board", async () => {
+  const { box, canvas } = await shown("none");
 
-  expect(box.querySelector("[data-easel-page]")?.textContent).toBe(
+  expect(box.querySelector("[data-easel-missing]")?.textContent).toBe(
     "No page at /easel/none. Add design/pages/none.tsx.",
   );
-  expect(menuOf(box)).toHaveLength(7);
+  expect(menuOf(box)).toHaveLength(8);
+  expect(currentOf(box)).toBe("/easel");
+  await atRest(canvas);
+  expect(
+    boardOf(box, "").getBoundingClientRect().left - canvas.getBoundingClientRect().left,
+  ).toBeCloseTo(24, 0);
+});
+
+test("a tap on the menu moves the camera to the board of its page at 30% or more, with no page load, and the menu shows it at once", async () => {
+  const { box, canvas, pushed } = await shown("");
+  await atRest(canvas);
+  const link = box.querySelector<HTMLElement>('nav a[href="/easel/atoms/button"]');
+  link?.addEventListener("click", (event) => event.preventDefault(), { once: true });
+  link?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true }));
+  expect(pushed).toEqual([]);
+
+  link?.click();
+
+  expect(currentOf(box)).toBe("/easel/atoms/button");
+  expect(pushed).toEqual(["/easel/atoms/button"]);
+  expect(box.querySelector('[data-slot="breadcrumb-page"]')?.textContent).toBe("atoms / button");
+  const view = canvas.getBoundingClientRect();
+  const board = boardOf(box, "atoms/button").getBoundingClientRect();
+  expect(board.left - view.left).toBeCloseTo(24, 0);
+  expect(board.top - view.top).toBeCloseTo(24, 0);
+  expect(zoomOf(canvas)).toBeGreaterThanOrEqual(readZoom);
+  await atRest(canvas);
+  expect(currentOf(box)).toBe("/easel/atoms/button");
+  expect(box.isConnected).toBe(true);
+});
+
+test("Back moves the camera to the page of the address, and an address with no board moves nothing", async () => {
+  const { box, canvas, pushed, scope } = await shown("");
+  await atRest(canvas);
+
+  window.dispatchEvent(new PopStateEvent("popstate", { state: { path: "look" } }));
+
+  expect(currentOf(box)).toBe("/easel/look");
+  expect(
+    boardOf(box, "look").getBoundingClientRect().left - canvas.getBoundingClientRect().left,
+  ).toBeCloseTo(24, 0);
+  window.dispatchEvent(new PopStateEvent("popstate", { state: { path: "gone" } }));
+  expect(currentOf(box)).toBe("/easel/look");
+  expect(scope.run(menuJump, { input: { canvas, href: "/easel/gone", plain: true } })).toEqual({
+    kind: "no board",
+  });
+  expect(pushed).toEqual([]);
+});
+
+test("at rest, the menu and the address show the page at the centre of the view; during the move they wait", async () => {
+  const { box, canvas, replaced } = await shown("");
+  await atRest(canvas);
+  const view = canvas.getBoundingClientRect();
+  const board = boardOf(box, "plain").getBoundingClientRect();
+
+  canvas.dispatchEvent(
+    new WheelEvent("wheel", {
+      deltaX: board.left + board.width / 2 - (view.left + view.width / 2),
+      deltaY: board.top + board.height / 2 - (view.top + view.height / 2),
+      cancelable: true,
+    }),
+  );
+
+  expect(canvas.dataset.easelMoving).toBe("");
+  expect(currentOf(box)).toBe("/easel");
+  await atRest(canvas);
+  expect(currentOf(box)).toBe("/easel/plain");
+  expect(replaced).toEqual(["/easel/plain"]);
+});
+
+test("frames go live only at rest, in view, the centre first and one at a time; the shell stays on top until the document paints", async () => {
+  const { box, canvas, scope } = await shown("frames/row");
+  const order: string[] = [];
+  const watch = new MutationObserver((changes) => {
+    for (const change of changes) {
+      if (
+        change.target instanceof HTMLIFrameElement &&
+        change.target.dataset.easelLive !== undefined
+      ) {
+        order.push(change.target.title);
+      }
+    }
+  });
+  watch.observe(canvas, { attributes: true, attributeFilter: ["data-easel-live"], subtree: true });
+  onTestFinished(() => watch.disconnect());
+
+  expect(framesOf(box).filter((frame) => frame.dataset.easelLive !== undefined)).toEqual([]);
+  expect(scope.run(framesLine, { input: canvas })).toEqual({
+    kind: "moving",
+    started: 0,
+    stopped: 0,
+  });
+  await atRest(canvas);
+  await expect.poll(() => order.length).toBeGreaterThan(0);
+  const live = framesOf(box).filter(
+    (frame) => frame.dataset.easelLive !== undefined && frame.dataset.easelPainted === undefined,
+  );
+  expect(live.length).toBeLessThanOrEqual(1);
+  expect(order[0]).toBe("b");
+  await expect
+    .poll(() => framesOf(box).map((frame) => frame.dataset.easelPainted !== undefined))
+    .toEqual([true, true, true]);
+  expect(new Set(order)).toEqual(new Set(["a", "b", "c"]));
+  expect(framesOf(box).every((frame) => getComputedStyle(frame).opacity === "1")).toBe(true);
+});
+
+test("a shell is on top of a document that has not painted", async () => {
+  const { box } = await shown("");
+  const [frame] = framesOf(box);
+
+  expect(frame?.dataset.easelLive).toBeUndefined();
+  expect(frame === undefined ? "" : getComputedStyle(frame).opacity).toBe("0");
+  expect(frame?.parentElement?.getAttribute("data-slot")).toBe("frame-shell");
+});
+
+test("under 30% no frame goes live, and a far frame stops at rest", async () => {
+  const { box, canvas } = await shown("frames/row");
+  await atRest(canvas);
+  await expect
+    .poll(() => framesOf(box).map((frame) => frame.dataset.easelPainted !== undefined))
+    .toEqual([true, true, true]);
+
+  canvas.dispatchEvent(new WheelEvent("wheel", { deltaX: 20_000, cancelable: true }));
+  await atRest(canvas);
+
+  expect(
+    framesOf(box).map((frame) => [frame.dataset.easelLive, frame.getAttribute("src")]),
+  ).toEqual([
+    [undefined, "about:blank"],
+    [undefined, "about:blank"],
+    [undefined, "about:blank"],
+  ]);
+  canvas.dispatchEvent(new WheelEvent("wheel", { deltaX: -20_000, cancelable: true }));
+  canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: 300, ctrlKey: true, cancelable: true }));
+  await atRest(canvas);
+  expect(zoomOf(canvas)).toBeLessThan(readZoom);
+  expect(framesOf(box).filter((frame) => frame.dataset.easelLive !== undefined)).toEqual([]);
+});
+
+test("a drag pans, two fingers pinch, Ctrl and scroll zoom, and the buttons zoom and fit the page", async () => {
+  const { box, canvas } = await shown("look");
+  await atRest(canvas);
+  const world = canvas.firstElementChild;
+  if (!(world instanceof HTMLElement)) throw new Error("no world");
+  const place = () => world.getBoundingClientRect();
+  const pointer = (type: string, pointerId: number, clientX: number, clientY: number) =>
+    canvas.dispatchEvent(new PointerEvent(type, { pointerId, clientX, clientY, bubbles: true }));
+
+  pointer("pointermove", 9, 10, 10);
+  const before = place();
+  pointer("pointerdown", 1, 100, 100);
+  pointer("pointermove", 1, 150, 130);
+  expect(place().left - before.left).toBeCloseTo(50, 0);
+  expect(place().top - before.top).toBeCloseTo(30, 0);
+  const zoom = zoomOf(canvas);
+  pointer("pointerdown", 2, 200, 130);
+  pointer("pointermove", 2, 250, 130);
+  expect(zoomOf(canvas)).toBeCloseTo(Math.min(2, zoom * 2), 2);
+  pointer("pointerup", 2, 250, 130);
+  pointer("pointerup", 1, 150, 130);
+
+  const pinched = zoomOf(canvas);
+  canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -50, ctrlKey: true, cancelable: true }));
+  expect(zoomOf(canvas)).toBeCloseTo(Math.min(2, pinched * Math.exp(0.5)), 2);
+
+  const zoomed = zoomOf(canvas);
+  box.querySelector<HTMLElement>('[data-easel-zoom-step="out"]')?.click();
+  expect(zoomOf(canvas)).toBeCloseTo(zoomed / 1.25, 2);
+  box.querySelector<HTMLElement>('[data-easel-zoom-step="in"]')?.click();
+  expect(zoomOf(canvas)).toBeCloseTo(zoomed, 2);
+  expect(box.querySelector("[data-easel-zoom-label]")?.textContent).toBe(
+    `${String(Math.round(zoomed * 100))}%`,
+  );
+  await atRest(canvas);
+  box.querySelector<HTMLElement>('[data-easel-zoom-step="fit"]')?.click();
+  expect(
+    boardOf(box, currentOf(box)?.replace(/^\/easel\/?/, "") ?? "").getBoundingClientRect().left -
+      canvas.getBoundingClientRect().left,
+  ).toBeCloseTo(24, 0);
 });

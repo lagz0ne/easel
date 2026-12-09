@@ -4,7 +4,6 @@ import type { ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { z } from "zod";
 
-import { frameWatch } from "./frames";
 import { pageShownEvent } from "./verdict";
 
 export type SitePage = { path: string; file: string; load: () => Promise<unknown> };
@@ -64,6 +63,50 @@ export const sitePagesLoad = operation({
     Promise.all(pages.map((page) => pageLoad.run({ input: page }))),
 });
 
+export type SiteSection = { name: string; pages: LoadedPage[] };
+
+const loadedPage = z.custom<LoadedPage>(
+  (value) => typeof value === "object" && value !== null && "path" in value,
+);
+
+export const siteSections = operation({
+  label: "embed.siteSections",
+  input: z.array(loadedPage),
+  run: (_, { input: pages }) => {
+    const byPath = new Map(pages.map((page) => [page.path, page]));
+    const keys = new Map(
+      pages.map((page) => [
+        page.path,
+        (page.path === "" ? [] : page.path.split("/")).map((name, at, parts) => ({
+          name,
+          order: byPath.get(parts.slice(0, at + 1).join("/"))?.order ?? Number.POSITIVE_INFINITY,
+        })),
+      ]),
+    );
+    const sorted = [...pages].sort((one, other) => {
+      const mine = keys.get(one.path) ?? [];
+      const theirs = keys.get(other.path) ?? [];
+      const at = mine.findIndex((part, place) => part.name !== theirs[place]?.name);
+      const [left, right] = [mine[at], theirs[at]];
+      if (left === undefined || right === undefined) {
+        return mine.length - theirs.length;
+      }
+
+      return left.order - right.order || left.name.localeCompare(right.name);
+    });
+
+    return sorted.reduce<SiteSection[]>((sections, page) => {
+      const top = page.path.split("/")[0] ?? "";
+      const folder = top !== "" && pages.some((one) => one.path.startsWith(`${top}/`));
+      const name = folder ? top : "";
+      const last = sections.at(-1);
+      if (last === undefined || last.name !== name) return [...sections, { name, pages: [page] }];
+
+      return [...sections.slice(0, -1), { name, pages: [...last.pages, page] }];
+    }, []);
+  },
+});
+
 export const pageMount = operation({
   label: "embed.pageMount",
   input: z.object({
@@ -71,8 +114,7 @@ export const pageMount = operation({
     Page: component,
     file: z.string(),
   }),
-  depends: { frameWatch },
-  run: ({ frameWatch }, { input: { host, Page, file } }) => {
+  run: (_, { input: { host, Page, file } }) => {
     const box = host.ownerDocument.createElement("div");
     host.replaceChildren(box);
     const root = createRoot(box, {
@@ -88,7 +130,6 @@ export const pageMount = operation({
       if (element === null) return;
 
       host.dataset.easelPage = "done";
-      frameWatch.run({ input: host });
       host.dispatchEvent(new Event(pageShownEvent, { bubbles: true }));
     };
     root.render(createElement("div", { ref: shown }, createElement(Page)));

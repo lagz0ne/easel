@@ -86,10 +86,9 @@ export const siteModule = operation({
   input: z.object({
     site: z.string(),
     load: z.string(),
-    verdict: z.string(),
     pages: z.array(pageShape),
   }),
-  run: (_, { input: { site, load, verdict, pages } }) => {
+  run: (_, { input: { site, load, pages } }) => {
     const entries = pages.map(
       (page) =>
         `  { path: ${JSON.stringify(page.path)}, file: ${JSON.stringify(page.file)}, load: () => import(${JSON.stringify(page.at)}) },`,
@@ -99,16 +98,15 @@ export const siteModule = operation({
       'import { createElement } from "react";',
       'import { createRoot } from "react-dom/client";',
       `import { EaselSite } from ${JSON.stringify(site)};`,
-      `import { sitePagesLoad } from ${JSON.stringify(load)};`,
-      `import { verdictStart } from ${JSON.stringify(verdict)};`,
+      `import { sitePagesLoad, siteSections } from ${JSON.stringify(load)};`,
       "const pages = [",
       ...entries,
       "];",
       `const current = decodeURIComponent(location.pathname.slice(${sitePath.length}).replace(/^\\/+|\\/+$/g, ""));`,
       "const scope = await createScope({ capsules: [] }).ready;",
       "const loaded = await scope.run(sitePagesLoad, { input: pages });",
-      'createRoot(document.getElementById("easel")).render(createElement(EaselSite, { pages: loaded, current, scope }));',
-      "scope.run(verdictStart, { input: { root: document.body, page: current } });",
+      "const sections = scope.run(siteSections, { input: loaded });",
+      'createRoot(document.getElementById("easel")).render(createElement(EaselSite, { pages: loaded, sections, current, scope }));',
       "",
     ];
     return lines.join("\n");
@@ -201,15 +199,14 @@ export const shellModule = operation({
     root: z.string(),
     site: z.string(),
     load: z.string(),
-    verdict: z.string(),
     review: z.object({ app: z.string() }).optional(),
   }),
   depends: { pageTree, siteModule, itemModule, reviewItemModule, reviewItemFiles },
-  run: async (deps, { input: { kind, design, root, site, load, verdict, review } }) => {
+  run: async (deps, { input: { kind, design, root, site, load, review } }) => {
     switch (kind) {
       case "site": {
         const pages = await deps.pageTree.run({ input: design });
-        return deps.siteModule.run({ input: { site, load, verdict, pages } });
+        return deps.siteModule.run({ input: { site, load, pages } });
       }
       case "item": {
         const preview = join(design, "preview.tsx");

@@ -485,8 +485,16 @@ embed.baseText exits{value} faults{} reads{} writes{} calls{} uses{} tree{|| ?: 
 embed.baseType exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??(.find)) if ?:} own{3} depth{2} reach{0} weight{3}
 embed.baseValue exits{value} faults{} reads{} writes{} calls{embed.baseChance,embed.baseChoose,embed.baseResolve,embed.baseStep} uses{} tree{for(embed.baseResolve for(embed.baseChance embed.baseChoose if embed.baseResolve) embed.baseStep || if .map)} own{9} depth{4} reach{10} weight{116}
 embed.boxAt exits{found,none} faults{} reads{} writes{} calls{} uses{} tree{.filter(&&) .toSorted if} own{2} depth{1} reach{0} weight{2}
+embed.cameraDrag exits{free,held,let go,panned,pinched} faults{} reads{} writes{} calls{embed.cameraMove,embed.cameraZoomAt} uses{embed.siteCamera} tree{switch(case case case) if .find if(embed.cameraMove) ?: embed.cameraZoomAt} own{4} depth{1} reach{2} weight{6}
+embed.cameraJump exits{jumped,no board} faults{} reads{} writes{} calls{embed.cameraMove,embed.pageShow} uses{embed.siteCamera} tree{|| if embed.cameraMove embed.pageShow} own{2} depth{2} reach{3} weight{13}
+embed.cameraMove exits{moved} faults{} reads{} writes{} calls{} uses{embed.siteCamera} tree{if if .setTimeout} own{2} depth{1} reach{0} weight{2}
+embed.cameraRest exits{rested} faults{} reads{} writes{} calls{embed.framesLine,embed.pageShow} uses{embed.siteCamera} tree{.map(??) .sort && if(embed.pageShow) embed.framesLine} own{2} depth{3} reach{3} weight{35}
+embed.cameraStep exits{fitted,zoomed} faults{} reads{} writes{} calls{embed.cameraJump,embed.cameraZoomAt} uses{embed.siteCamera} tree{switch(case(embed.cameraZoomAt) case(embed.cameraZoomAt) case(embed.cameraJump))} own{1} depth{3} reach{5} weight{28}
+embed.cameraWheel exits{panned,zoomed} faults{} reads{} writes{} calls{embed.cameraMove,embed.cameraZoomAt} uses{embed.siteCamera} tree{if(embed.cameraZoomAt) embed.cameraMove} own{1} depth{1} reach{2} weight{4}
+embed.cameraZoomAt exits{moved} faults{} reads{} writes{} calls{embed.cameraMove} uses{embed.siteCamera} tree{embed.cameraMove} own{0} depth{1} reach{1} weight{2}
 embed.canvasModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: .map .map} own{1} depth{1} reach{0} weight{1}
 embed.canvasPage exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
+embed.canvasStart exits{started} faults{} reads{} writes{} calls{embed.cameraDrag,embed.cameraJump,embed.cameraRest,embed.cameraStep,embed.cameraWheel,embed.framesLine,embed.menuJump} uses{embed.siteCamera} tree{.addEventListener(|| embed.cameraWheel) .addEventListener(?: if embed.cameraDrag) .addEventListener(embed.cameraDrag) for(.addEventListener(embed.cameraDrag)) .addEventListener(embed.cameraRest) .addEventListener(embed.framesLine) .addEventListener(if(embed.cameraJump) embed.framesLine) .addEventListener(?: || if(embed.cameraStep)) .addEventListener(?: || ?? embed.menuJump if) .addEventListener(&& ?: ?: embed.cameraJump) embed.cameraJump} own{23} depth{4} reach{11} weight{88}
 embed.codeAnswer exits{bad,code} faults{} reads{} writes{} calls{embed.codeFiles} uses{} tree{if embed.codeFiles .map(.catch)} own{1} depth{3} reach{1} weight{10}
 embed.codeAsk exits{asked,off} faults{} reads{} writes{} calls{embed.hotChannel} uses{} tree{embed.hotChannel || if .map} own{2} depth{5} reach{2} weight{25}
 embed.codeFiles exits{value} faults{} reads{} writes{} calls{} uses{} tree{.flatMap(?: && && ?:(?:))} own{9} depth{3} reach{0} weight{9}
@@ -503,6 +511,7 @@ embed.fileExists exits{value} faults{} reads{} writes{} calls{} uses{} tree{.the
 embed.frameSeen exits{away,stopped,waits} faults{} reads{} writes{} calls{} uses{embed.frameLine} tree{if(&& if) if if} own{6} depth{2} reach{0} weight{6}
 embed.frameStart exits{started} faults{} reads{} writes{} calls{} uses{embed.frameLine} tree{for(.addEventListener(&&) setTimeout(&&) ??)} own{3} depth{2} reach{0} weight{3}
 embed.frameWatch exits{watched} faults{} reads{} writes{} calls{embed.frameSeen,embed.frameStart} uses{} tree{IntersectionObserver(if for(if(embed.frameSeen)) embed.frameStart) .addEventListener(embed.frameStart) for} own{8} depth{5} reach{2} weight{34}
+embed.framesLine exits{lined,moving} faults{} reads{} writes{} calls{} uses{embed.siteCamera} tree{if .map(&& ||) .filter(&&) for .filter(&&) ?:(.filter(&&) .sort) for(.addEventListener(if) setTimeout(|| if) ??)} own{16} depth{3} reach{0} weight{16}
 embed.givenFile exits{html,image,none} faults{} reads{} writes{} calls{} uses{} tree{.every(&&) if .map(.catch ?:) .find || if ?:} own{7} depth{2} reach{0} weight{7}
 embed.givenServe exits{value} faults{} reads{} writes{} calls{embed.givenFile} uses{} tree{embed.givenFile switch(case case case(?: ?:))} own{5} depth{2} reach{1} weight{12}
 embed.graphViews exits{value} faults{} reads{} writes{} calls{} uses{} tree{for(if ?? ?? .map(.filter) ?? ??)} own{3} depth{3} reach{0} weight{3}
@@ -528,6 +537,8 @@ embed.layerStart exits{bad,start} faults{} reads{} writes{} calls{embed.contract
 embed.layersModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: .map .map .map ?? .map} own{1} depth{1} reach{0} weight{1}
 embed.lookFindings exits{judged,off} faults{} reads{} writes{} calls{embed.appKit,kit.check} uses{} tree{embed.appKit kit.check if .map .map .filter} own{1} depth{8} reach{45} weight{489}
 embed.markStyle exits{marked,unmarked} faults{} reads{} writes{} calls{} uses{} tree{.filter || if .map} own{2} depth{1} reach{0} weight{2}
+embed.menuJump exits{jumped,no board,not a page} faults{} reads{} writes{} calls{embed.cameraJump} uses{} tree{|| if embed.cameraJump && if} own{4} depth{2} reach{4} weight{17}
+embed.menuMark exits{marked} faults{} reads{} writes{} calls{} uses{} tree{?: for(?:) if(??)} own{5} depth{2} reach{0} weight{5}
 embed.missBanner exits{hidden,shown} faults{} reads{} writes{} calls{} uses{} tree{|| if ??} own{2} depth{1} reach{0} weight{2}
 embed.optionAdded exits{value} faults{} reads{} writes{} calls{embed.optionChain,embed.optionTarget} uses{} tree{embed.optionTarget || if embed.optionChain for(if)} own{5} depth{3} reach{3} weight{15}
 embed.optionAsked exits{value} faults{} reads{} writes{} calls{} uses{} tree{if} own{1} depth{1} reach{0} weight{1}
@@ -545,8 +556,9 @@ embed.packageImports exits{value} faults{} reads{} writes{} calls{} uses{} tree{
 embed.pageBoxes exits{value} faults{} reads{} writes{} calls{} uses{} tree{.flatMap(?? || if)} own{3} depth{2} reach{0} weight{3}
 embed.pageHtml exits{value} faults{} reads{} writes{} calls{} uses{} tree{if for for .filter(&&) for(.find if(.map))} own{7} depth{3} reach{0} weight{7}
 embed.pageLoad exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .then if(?:) if} own{4} depth{2} reach{0} weight{4}
-embed.pageMount exits{value} faults{} reads{} writes{} calls{embed.frameWatch} uses{} tree{fn(?:) fn(if embed.frameWatch)} own{4} depth{6} reach{3} weight{50}
+embed.pageMount exits{value} faults{} reads{} writes{} calls{} uses{} tree{fn(?:) fn(if)} own{4} depth{2} reach{0} weight{4}
 embed.pageQuiet exits{quiet} faults{} reads{} writes{} calls{} uses{} tree{?: ?: MutationObserver} own{2} depth{1} reach{0} weight{2}
+embed.pageShow exits{shown} faults{} reads{} writes{} calls{embed.menuMark} uses{embed.siteCamera} tree{embed.menuMark || if if else} own{4} depth{2} reach{1} weight{9}
 embed.pageTree exits{value} faults{} reads{} writes{} calls{} uses{} tree{.catch .filter(&&) .map(?:) .sort} own{3} depth{2} reach{0} weight{3}
 embed.resolveAsk exits{value} faults{} reads{} writes{} calls{embed.optionAsked,embed.reviewOwnId,embed.withoutOption} uses{} tree{??(embed.optionAsked embed.optionAsked) ?:(embed.withoutOption) embed.reviewOwnId} own{1} depth{2} reach{3} weight{9}
 embed.reviewAnswer exits{value} faults{} reads{} writes{} calls{embed.reviewAppAnswer,embed.reviewAsked,embed.reviewBuiltFile,embed.reviewGivenAnswer,embed.reviewGivenFile,embed.reviewHotAnswer,embed.reviewPartDir,embed.reviewRoute,embed.reviewShellAnswer} uses{} tree{embed.reviewAsked embed.reviewRoute switch(case(embed.reviewHotAnswer) case(embed.reviewBuiltFile) case(embed.reviewGivenAnswer) case(embed.reviewGivenFile) case(embed.reviewShellAnswer) case(embed.reviewShellAnswer embed.reviewPartDir) case(embed.reviewAppAnswer))} own{1} depth{4} reach{24} weight{142}
@@ -585,6 +597,7 @@ embed.siteCssSources exits{value} faults{} reads{} writes{} calls{} uses{} tree{
 embed.siteModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map} own{0} depth{1} reach{0} weight{0}
 embed.sitePage exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.sitePagesLoad exits{value} faults{} reads{} writes{} calls{embed.pageLoad} uses{} tree{.map(embed.pageLoad)} own{0} depth{3} reach{1} weight{8}
+embed.siteSections exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map .map(?: .map(??)) .sort(?? ?? .findIndex || if ||) .reduce(?? &&(.some) ?: || if)} own{12} depth{2} reach{0} weight{12}
 embed.siteShown exits{canvas,item,other,site} faults{} reads{} writes{} calls{} uses{} tree{?? if .some if if && if} own{5} depth{1} reach{0} weight{5}
 embed.snapshotBase exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .catch ?:} own{1} depth{1} reach{0} weight{1}
 embed.snapshotSend exits{refused,sent,skipped} faults{} reads{} writes{} calls{embed.pageBoxes,embed.pageHtml} uses{} tree{|| if embed.pageBoxes embed.pageHtml ?:} own{3} depth{3} reach{2} weight{13}
@@ -1971,5 +1984,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{54} lines{2502}
 outside scripts files{2} lines{59}
-outside tests files{279} lines{63465}
+outside tests files{279} lines{63694}
 outside vendor files{26} lines{3747}
