@@ -158,13 +158,39 @@ test("the review record keeps the entries, and drops virtual ids and queries fro
       isEntry: true,
       moduleIds: ["/x/a.tsx?option=wide", "\0virtual:easel/answers", "/x/a.tsx"],
       css: ["a.css"],
+      imports: [],
     },
-    { fileName: "b.js", name: "b", isEntry: false, moduleIds: ["/x/b.tsx"], css: [] },
+    { fileName: "b.js", name: "b", isEntry: false, moduleIds: ["/x/b.tsx"], css: [], imports: [] },
   ];
   expect(scope.run(reviewRecord, { input: { chunks } })).toEqual({
     entries: [{ name: "app", file: "a.js", css: ["a.css"] }],
     modules: { "a.js": ["/x/a.tsx"], "b.js": ["/x/b.tsx"] },
   });
+});
+
+test("an entry of the review record has the CSS of each chunk that it imports, also through other chunks, and the CSS of an import comes first", async () => {
+  const scope = await scopeOf();
+  const chunk = (fileName: string, css: string[], imports: string[], isEntry = false) => ({
+    fileName,
+    name: fileName.replace(".js", ""),
+    isEntry,
+    moduleIds: [],
+    css,
+    imports,
+  });
+  const chunks = [
+    chunk("item.js", [], ["preview.js", "shared.js"], true),
+    chunk("preview.js", [], ["style.js"]),
+    chunk("style.js", ["style.css"], ["shared.js"]),
+    chunk("shared.js", ["shared.css", "style.css"], ["style.js"]),
+    chunk("lazy.js", ["lazy.css"], []),
+  ];
+
+  const record = scope.run(reviewRecord, { input: { chunks } });
+
+  expect(record.entries).toEqual([
+    { name: "item", file: "item.js", css: ["shared.css", "style.css"] },
+  ]);
 });
 
 async function builtPlace() {

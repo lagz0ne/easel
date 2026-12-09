@@ -45,23 +45,56 @@ export const reviewKey = "easelReview";
 
 export const reviewFile = "easel-review.json";
 
+const reviewChunk = z.object({
+  fileName: z.string(),
+  name: z.string(),
+  isEntry: z.boolean(),
+  moduleIds: z.array(z.string()),
+  css: z.array(z.string()),
+  imports: z.array(z.string()),
+});
+
+export const reviewEntryCss = operation({
+  label: "embed.reviewEntryCss",
+  input: z.object({ entry: z.string(), chunks: z.array(reviewChunk) }),
+  run: (_, { input: { entry, chunks } }) => {
+    const none = { css: [], imports: [] };
+    const byFile = new Map<string, { css: string[]; imports: string[] }>(
+      chunks.map((chunk) => [chunk.fileName, chunk]),
+    );
+    const seen = new Set<string>();
+    const css: string[] = [];
+    const stack = [{ file: entry, done: false }];
+
+    for (let top = stack.pop(); top !== undefined; top = stack.pop()) {
+      const chunk = byFile.get(top.file) ?? none;
+      if (top.done) {
+        css.push(...chunk.css);
+        continue;
+      }
+
+      if (seen.has(top.file)) continue;
+      seen.add(top.file);
+      const next = chunk.imports.toReversed().map((file) => ({ file, done: false }));
+      stack.push({ file: top.file, done: true }, ...next);
+    }
+
+    return [...new Set(css)];
+  },
+});
+
 export const reviewRecord = operation({
   label: "embed.reviewRecord",
-  input: z.object({
-    chunks: z.array(
-      z.object({
-        fileName: z.string(),
-        name: z.string(),
-        isEntry: z.boolean(),
-        moduleIds: z.array(z.string()),
-        css: z.array(z.string()),
-      }),
-    ),
-  }),
-  run: (_, { input: { chunks } }) => {
+  input: z.object({ chunks: z.array(reviewChunk) }),
+  depends: { reviewEntryCss },
+  run: (deps, { input: { chunks } }) => {
     const entries = chunks
       .filter((chunk) => chunk.isEntry)
-      .map((chunk) => ({ name: chunk.name, file: chunk.fileName, css: chunk.css }));
+      .map((chunk) => ({
+        name: chunk.name,
+        file: chunk.fileName,
+        css: deps.reviewEntryCss.run({ input: { entry: chunk.fileName, chunks } }),
+      }));
     const modules = Object.fromEntries(
       chunks.map((chunk) => [
         chunk.fileName,
@@ -412,6 +445,7 @@ export function easel(options: EaselViteOptions): Plugin {
                 isEntry: one.isEntry,
                 moduleIds: one.moduleIds,
                 css: [...(one.viteMetadata?.importedCss ?? [])],
+                imports: one.imports,
               },
             ]
           : [],

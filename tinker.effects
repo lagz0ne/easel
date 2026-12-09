@@ -814,6 +814,7 @@ embed.reviewAsked value writes{}
 embed.reviewBuiltFile value writes{}
 embed.reviewBuiltRead value writes{}
 embed.reviewCodeUrls value writes{}
+embed.reviewEntryCss value writes{}
 embed.reviewFileAnswer value writes{}
 embed.reviewGivenAnswer value writes{}
 embed.reviewGivenFile value writes{}

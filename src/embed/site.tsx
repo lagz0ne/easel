@@ -4,6 +4,7 @@ import { pageMount } from "./site-pages";
 import type { LoadedPage } from "./site-pages";
 
 const siteStyle = `
+html { background: #121212; }
 .easel-site { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; background: #121212; color: #e8e8e8; font: 14px/1.4 system-ui, sans-serif; }
 .easel-site nav { padding: 24px 16px; border-right: 1px solid #2a2a2a; }
 .easel-site nav ul { list-style: none; margin: 0; padding: 0 0 0 12px; }

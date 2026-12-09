@@ -555,6 +555,7 @@ embed.reviewAsked exits{value} faults{} reads{} writes{} calls{} uses{} tree{??}
 embed.reviewBuiltFile exits{value} faults{} reads{} writes{} calls{embed.reviewFileAnswer,embed.reviewInside,embed.reviewNone,embed.reviewPartDir} uses{} tree{?:(?? ??) embed.reviewPartDir ?:(embed.reviewInside) ?:(embed.reviewNone embed.reviewFileAnswer)} own{3} depth{2} reach{4} weight{13}
 embed.reviewBuiltRead exits{value} faults{} reads{} writes{} calls{} uses{} tree{if ?:} own{2} depth{1} reach{0} weight{2}
 embed.reviewCodeUrls exits{value} faults{} reads{} writes{} calls{embed.reviewBuiltRead,embed.reviewPartDir} uses{} tree{.map(if ?:(?? ??) embed.reviewPartDir ?:(embed.reviewBuiltRead) ??) .map} own{6} depth{3} reach{2} weight{20}
+embed.reviewEntryCss exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map for(?? if if .map)} own{5} depth{2} reach{0} weight{5}
 embed.reviewFileAnswer exits{value} faults{} reads{} writes{} calls{} uses{} tree{?:} own{1} depth{1} reach{0} weight{1}
 embed.reviewGivenAnswer exits{value} faults{} reads{} writes{} calls{embed.givenServe,embed.reviewPage} uses{} tree{?? ?? embed.givenServe embed.reviewPage} own{0} depth{2} reach{3} weight{12}
 embed.reviewGivenFile exits{value} faults{} reads{} writes{} calls{embed.reviewFileAnswer,embed.reviewInside,embed.reviewNone} uses{} tree{?:(embed.reviewInside) ?:(embed.reviewNone embed.reviewFileAnswer)} own{2} depth{2} reach{3} weight{9}
@@ -569,7 +570,7 @@ embed.reviewOwnId exits{value} faults{} reads{} writes{} calls{} uses{} tree{if 
 embed.reviewPage exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.reviewPartDir exits{value} faults{} reads{} writes{} calls{} uses{} tree{if || if} own{3} depth{1} reach{0} weight{3}
 embed.reviewParts exits{value} faults{} reads{} writes{} calls{} uses{} tree{.catch .filter(&&) .map(?:) .filter} own{3} depth{2} reach{0} weight{3}
-embed.reviewRecord exits{value} faults{} reads{} writes{} calls{} uses{} tree{.filter .map .map(.filter .map(??))} own{0} depth{2} reach{0} weight{0}
+embed.reviewRecord exits{value} faults{} reads{} writes{} calls{embed.reviewEntryCss} uses{} tree{.filter .map(embed.reviewEntryCss) .map(.filter .map(??))} own{0} depth{3} reach{1} weight{9}
 embed.reviewRoute exits{value} faults{} reads{} writes{} calls{} uses{} tree{&& if if if if if ?:} own{7} depth{1} reach{0} weight{7}
 embed.reviewShell exits{html,missing} faults{} reads{} writes{} calls{embed.reviewBuiltRead,embed.reviewHtml} uses{} tree{embed.reviewBuiltRead .find if embed.reviewHtml} own{1} depth{1} reach{2} weight{3}
 embed.reviewShellAnswer exits{value} faults{} reads{} writes{} calls{embed.reviewNone,embed.reviewPage,embed.reviewShell} uses{} tree{?:(embed.reviewShell) ?:(embed.reviewPage embed.reviewNone)} own{2} depth{2} reach{5} weight{13}
@@ -1967,5 +1968,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{278} lines{63422}
+outside tests files{278} lines{63445}
 outside vendor files{26} lines{3747}
