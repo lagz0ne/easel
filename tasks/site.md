@@ -42,6 +42,9 @@ values up to the screen Admin, with the behavior of each item, a counter-check a
 - The first site: create has the pages of 1 look page, 3 atoms, 2 molecules, 2 organisms, the template
   `ListPage` and the screen Admin. No page uses `tests/specimens` or `scripts/canvas` of create.
 - The embed works as before: `scripts/embed-check.sh` passes, and its canvas is the default page.
+- Canvas (the person, 2026-12-09: "Go with A · one canvas, sections"): the site is one canvas, with a section for
+  each folder of `design/pages`. A tap on the menu moves the camera, and no page loads again. Behavior and compare show
+  as frames, arrows and pins, not as text.
 - Review on a phone (the person, 2026-12-09: "fix the speed before I confirm: build the review site"): `easel review
 build` makes the site, each frame as hashed bundles, and `easel review serve` serves it. Through
   `preview.vibea.dev`, with 100 ms more latency, the median page switch is less than 1 s (the dev site: 2.7 s).
@@ -76,7 +79,8 @@ build` makes the site, each frame as hashed bundles, and `easel review serve` se
   `src/cli/design.ts`, `cmds/easel.ts`, `tests/embed-option.test.ts`, `tests/embed-site.test.ts`,
   `tests/browser/embed-site.test.tsx`, `tests/cli-option*.test.ts`, `src/embed/verdict*.ts`, `src/embed/review*`,
   `src/cli/review.ts`, `tests/embed-review.test.ts`, `docs/embed-guide.md`, `src/embed/frame.tsx`,
-  `cmds/site-css.ts`
+  `cmds/site-css.ts`, `docs/statecharts/models/site/`, `docs/statecharts/site-canvas.md`, `docs/statecharts/charts.tsv`,
+  `docs/statecharts/README.md`
 
 ## Plan
 
@@ -145,11 +149,22 @@ in tinker.graph, not in the code`.
       item frames (hashed files under `design/.easel/review/`); `easel review serve` serves them, the given files, and the
       verdict and code over HTTP (the code from the build manifest); `verdict.ts` uses HTTP when no HMR channel is there.
       Check: `review-speed.ts` (Verify) exits 0 on the build of create.
-- [ ] T9 the look of shadcn/ui (the person 2026-12-09: "make use of shadcn and its styling", "as well as their composition
+- [x] T9 the look of shadcn/ui (719a71c) (the person 2026-12-09: "make use of shadcn and its styling", "as well as their composition
       rules"): the site shell and the parts of `easel/frame` are made of parts with the composition of shadcn/ui
       (`Sidebar`, `SidebarMenu`, `SidebarInset`, `Card`, `Table`, `Badge`, `Button`, `data-slot`) in
       `src/embed/site-ui.tsx`, with the dark neutral tokens of shadcn/ui. Their CSS is compiled one time with Tailwind into
       `src/embed/site-css.ts` (`bun cmds/site-css.ts`); a test fails when it is not current. On a phone the sidebar is a
       sheet. No new dependency of the app. Check: the screenshots of the review site of create at 390 px and 1280 px.
-- [ ] T10 the speed on a phone CPU: with the CPU 4 times slower, the median page switch is 1.5 s (warm) and 2.9 s (cold),
-      because each app frame runs 92 modules of the app. Check: `review-speed-cpu.ts` median under 1 s.
+- [ ] T10 the canvas of the site (the person 2026-12-09: "the goal here is canvas as primitives", then "Go with A · one
+      canvas, sections"; SPEC-site.md rules 39 to 46). The page switch was the slow part: with the CPU 4 times slower,
+      the median switch was 1.5 s (warm) and 2.9 s (cold), because each page starts its frames again.
+  - [ ] T10a the chart `site-canvas` and its model `SiteCanvas.tla`. Check: `scripts/statecharts.sh --check site-canvas`.
+  - [ ] T10b the canvas: each page is a board, each top folder a section; pan, zoom and pinch; the menu and the address
+        move the camera; frames go live at rest, in view, at 30% or more, the centre first, one at a time. Check: the
+        browser tests of each rule of the chart; `review-speed-cpu.ts` gives a median from a tap to a painted frame
+        under 1 s.
+  - [ ] T10c the behavior as a drawing: a frame for each state, an arrow for each move, a pin for each rule; the compare
+        grid with a verdict pin on each row. Check: browser tests; screenshots at 390 px and 1280 px.
+  - [ ] T10d pictures in the review build: the shell of a frame shows its picture until the document paints.
+  - [ ] T10e the land in create (the pack, with the yes of the lead of `create/design-from-app`), and the person
+        confirms on the phone.

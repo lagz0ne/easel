@@ -85,3 +85,4 @@ stage-pin	models/stage/Pin.tla	models/stage/Pin.cfg	models/stage/Pin.view.mjs	ho
 stage-pin-no-key-check	models/stage/Pin.tla	models/stage/PinNoKeyCheck.cfg	models/stage/Pin.view.mjs	breaks
 stage-walk	models/stage/Walk.tla	models/stage/Walk.cfg	models/stage/Walk.view.mjs	holds
 stage-walk-pin-off-stage	models/stage/Walk.tla	models/stage/WalkPinOffStage.cfg	models/stage/Walk.view.mjs	breaks
+site-canvas	models/site/SiteCanvas.tla	models/site/SiteCanvas.cfg	models/site/SiteCanvas.view.mjs	holds

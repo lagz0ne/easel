@@ -99,6 +99,7 @@ Each chart's page has the chart, its rules in plain words, and what the model le
 | [stage-pin-no-key-check](stage-pin-no-key-check.md)                               | stage  | Why an add checks the stage key in its transaction: else a request is saved on a gone key                            |
 | [stage-walk](stage-walk.md)                                                       | stage  | The walk player: a link or a pick shows the frame of the next step, Back, Compare, and a pin on the frame that shows |
 | [stage-walk-pin-off-stage](stage-walk-pin-off-stage.md)                           | stage  | Why Request is off while the screen shows a state that no frame has: else the pin goes on another frame              |
+| [site-canvas](site-canvas.md)                                                     | site   | The design site as one canvas: the menu moves the camera, frames go live at rest, one load at a time                 |
 
 `queue-two-step`, `frames-writes-two-step`, `fixer-claim-unsafe`, `kit-look-unbound`,
 `kit-look-hello-once`, `kit-app-frame-no-close`, `kit-runtime-same-text`, `viewer-pages-old-page`, `viewer-overlays-today`, `design-change-unchecked`, `board-switch-board-only`, `viewer-walk-any-post`, `part-copies-outside-kit`, `access-browser-two-step`, `viewer-cases-packed`, `viewer-cases-pin-on-the-clicked-frame`, `stage-pin-no-key-check` and `stage-walk-pin-off-stage` break on purpose. Each shows the bug that a

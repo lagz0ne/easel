@@ -213,6 +213,28 @@ After this delta:
     (`easel:verdict`), with no `fetch` in the page. It does not go to `design/annotations.json`:
     the stage `easel-annotations` reads each entry there as a note on an element.
 
+### The canvas of the site
+
+The person, 2026-12-09: "The goal here is canvas as primitives ... no reason we should present those as
+texts", then "Go with A · one canvas, sections". Prior art: Figma sections, FigJam and tldraw (one
+canvas, sections, a list that moves the camera), and the rules of the hosted viewer canvas
+([viewer-canvas](docs/statecharts/viewer-canvas.md)). Chart: [site-canvas](docs/statecharts/site-canvas.md).
+
+39. The site is one canvas. Each page is a board on it, with its title. The pages of one top folder of
+    `design/pages` are a section, in one row, in the order of the menu. The pages at the top are the
+    first section. Each page mounts one time, when the site opens.
+40. A tap on the menu, Back, Forward or a link moves the camera to the board of the page. No page loads
+    again. The zoom fits the width of the board, but it is never less than 30%.
+41. At rest, the menu and the address show the page at the centre of the view.
+42. A drag or a scroll pans. Ctrl and scroll, or a pinch, zooms. Buttons zoom in, zoom out and fit the
+    page.
+43. A frame goes live only at rest, in view, at a zoom of 30% or more. The frame nearest the centre of
+    the view goes first, and one frame loads at a time. A far frame (more than one view away) stops at
+    rest.
+44. Until a live frame paints, its shell is on top: its title and a grey box. A white box never shows.
+45. A page that fails shows its finding on its board. The other boards show.
+46. Each board has its own verdicts and "read again" marks.
+
 ## Current behavior
 
 - The embed shows frames of `design/copy/`, a whole copy of the frontend at a base commit.
@@ -231,6 +253,7 @@ After this delta:
 6. T5 the layer reader and its check, rules 19 and 20.
 7. T6 the compare grid and the verdict, rules 35 to 38.
 8. T7 the first site in create, after the lead of `create/design-from-app` agrees.
+9. T10 the canvas of the site, rules 39 to 46.
 
 ## Success criteria
 
