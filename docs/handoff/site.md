@@ -28,19 +28,21 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
 
 ## In flight
 
-- Leg `review` (T8, the person 2026-12-09: "fix the speed before I confirm: build the review site"): `easel review
-build|serve` (`src/cli/review.ts`, `src/embed/review.server.ts`, `cmds/easel-review.ts`, review mode of the Vite
-  plugin, the HTTP channel of `verdict.ts`). On the clean clone of create: median page switch 633 ms at 100 ms more
-  latency (the dev site: 2688 ms). The review server runs from `~/work/tmp/2026-12-08-site-land/main/apps/app` on
-  port 5394, as the preview `easel-review`. Then: ship in easel, land the new pack in create (the lead of
-  `create/design-from-app` owns `apps/app/package.json`; asked), then the leg `confirm` on the review site.
+- T8, the review site, shipped at 211cc05 (the person 2026-12-09: "fix the speed before I confirm: build the review site"):
+  `easel review build|serve`. On the clean clone of create with pack 211cc05, the median page switch is 634 ms at 100 ms
+  more latency (the dev site: 2688 ms). The review server runs from `~/work/tmp/2026-12-08-site-land/main/apps/app` on
+  port 5394, as the preview `easel-review` (8 h from 2026-12-09 04:54 UTC).
+- Stream `review.land`: the pack 211cc05 goes into create when the lead of `create/design-from-app` says yes (it
+  claims `apps/app/package.json`). Change only the devDep path line, add the tgz, remove the old tgz, and name
+  `bun.lock` in create's ship.
 - Do not run `bun install` in `~/dev/create`: its `bun.lock` has the dirty lines of another agent.
 
 ## Next steps
 
-1. Ship T8, land the pack in create, then the person opens https://preview.vibea.dev/easel-review/easel/screens/admin/check,
-   sets one verdict, and confirms (leg `confirm`).
-2. Then fill "Done" in `tasks/site.md`, empty "Touching", and send the report.
+1. The person opens https://preview.vibea.dev/easel-review/easel/screens/admin/check, sets one verdict, and confirms
+   (leg `confirm`).
+2. Land the pack 211cc05 in create (stream `review.land`).
+3. Then fill "Done" in `tasks/site.md`, empty "Touching", run `preview rm easel-review`, and send the report.
 
 ## Waiting on the human
 
