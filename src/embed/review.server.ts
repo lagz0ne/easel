@@ -6,6 +6,8 @@ import { capsule, operation, tag } from "@tinkered/core";
 import { z } from "zod";
 
 import { givenPath, givenServe } from "./given.server";
+import { snapSave, snapShape } from "./site-snap";
+import { snapHeaders, snapHot, snapsRead, snapUrlPath } from "./site-snap.server";
 import { itemPath, sitePath } from "./site.server";
 import { codeEvent, hotPath, verdictEvent, verdictsAsk, verdictsEvent } from "./verdict";
 import { codeAnswer, verdictRead, verdictSave } from "./verdict.server";
@@ -73,8 +75,12 @@ export const reviewBuiltRead = operation({
 
 export const reviewHtml = operation({
   label: "embed.reviewHtml",
-  input: z.object({ title: z.string(), entry: reviewEntry }),
-  run: (_, { input: { title, entry } }) =>
+  input: z.object({
+    title: z.string(),
+    entry: reviewEntry,
+    snaps: z.array(snapShape).nullable(),
+  }),
+  run: (_, { input: { title, entry, snaps } }) =>
     [
       "<!doctype html>",
       '<html lang="en" data-easel-review>',
@@ -84,6 +90,11 @@ export const reviewHtml = operation({
       `    <title>${title}</title>`,
       "    <script>performance.setResourceTimingBufferSize(10000);</script>",
       ...entry.css.map((css) => `    <link rel="stylesheet" href="/${css}" />`),
+      ...(snaps === null
+        ? []
+        : [
+            `    <script type="application/json" data-easel-snaps>${JSON.stringify(snaps).replaceAll("<", "\\u003c")}</script>`,
+          ]),
       `    <script type="module" src="/${entry.file}"></script>`,
       "  </head>",
       '  <body style="margin: 0">',
@@ -97,7 +108,7 @@ export const reviewHtml = operation({
 export const reviewShell = operation({
   label: "embed.reviewShell",
   input: z.object({ dir: z.string(), name: z.enum(["site", "item"]), title: z.string() }),
-  depends: { reviewBuiltRead, reviewHtml },
+  depends: { reviewBuiltRead, reviewHtml, snapsRead },
   run: async (deps, { input: { dir, name, title } }) => {
     const built = await deps.reviewBuiltRead.run({ input: dir });
     const entry = built?.entries.find((one) => one.name === name);
@@ -105,7 +116,8 @@ export const reviewShell = operation({
       return { kind: "missing" as const };
     }
 
-    return { kind: "html" as const, html: deps.reviewHtml.run({ input: { title, entry } }) };
+    const snaps = name === "site" ? await deps.snapsRead.run({ input: dir }) : null;
+    return { kind: "html" as const, html: deps.reviewHtml.run({ input: { title, entry, snaps } }) };
   },
 });
 
@@ -130,15 +142,38 @@ export const reviewCodeUrls = operation({
   },
 });
 
+export const reviewCodeHot = operation({
+  label: "embed.reviewCodeHot",
+  input: z.object({ place: reviewPlace, body: z.unknown() }),
+  depends: { reviewCodeUrls, codeAnswer },
+  run: async (deps, { input: { place, body } }) => {
+    const told = z
+      .object({ page: z.string(), state: z.string(), urls: z.array(z.string()) })
+      .safeParse(body);
+    if (!told.success) return [];
+
+    const urls = await deps.reviewCodeUrls.run({ input: { out: place.out, urls: told.data.urls } });
+    const code = await deps.codeAnswer.run({
+      input: { root: place.root, app: place.app, body: { ...told.data, urls } },
+    });
+    return code.kind === "code"
+      ? [{ event: codeEvent, body: { state: code.state, code: code.code } }]
+      : [];
+  },
+});
+
 export const reviewHot = operation({
   label: "embed.reviewHot",
   input: z.object({ place: reviewPlace, body: z.unknown() }),
-  depends: { verdictRead, verdictSave, reviewCodeUrls, codeAnswer },
+  depends: { verdictRead, verdictSave, reviewCodeHot, snapHot },
   run: async (deps, { input: { place, body } }) => {
     const asked = hotAsk.safeParse(body);
     if (!asked.success) return [];
 
     const { event } = asked.data;
+    if (event === snapSave) {
+      return deps.snapHot.run({ input: { out: place.out, body: asked.data.body } });
+    }
     if (event === verdictsAsk) {
       const verdicts = await deps.verdictRead.run({ input: place.design });
       return [{ event: verdictsEvent, body: { verdicts } }];
@@ -153,19 +188,8 @@ export const reviewHot = operation({
         : [];
     }
 
-    if (event !== codeEvent) return [];
-
-    const told = z
-      .object({ page: z.string(), state: z.string(), urls: z.array(z.string()) })
-      .safeParse(asked.data.body);
-    if (!told.success) return [];
-
-    const urls = await deps.reviewCodeUrls.run({ input: { out: place.out, urls: told.data.urls } });
-    const code = await deps.codeAnswer.run({
-      input: { root: place.root, app: place.app, body: { ...told.data, urls } },
-    });
-    return code.kind === "code"
-      ? [{ event: codeEvent, body: { state: code.state, code: code.code } }]
+    return event === codeEvent
+      ? deps.reviewCodeHot.run({ input: { place, body: asked.data.body } })
       : [];
   },
 });
@@ -223,7 +247,9 @@ export const reviewBuiltFile = operation({
     const file = dir === null ? null : deps.reviewInside.run({ input: { dir, path } });
     return file === null
       ? deps.reviewNone.run({ input: "not found" })
-      : deps.reviewFileAnswer.run({ input: { path: file, headers: kept } });
+      : deps.reviewFileAnswer.run({
+          input: { path: file, headers: path.startsWith(snapUrlPath) ? snapHeaders : kept },
+        });
   },
 });
 

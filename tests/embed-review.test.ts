@@ -14,6 +14,7 @@ import { designHome, designRun } from "@/cli/design";
 import { reviewVite } from "@/cli/review";
 import type { ReviewCommand } from "@/cli/review";
 import { reviewAnswer, reviewParts } from "@/embed/review.server";
+import { snapKeep } from "@/embed/site-snap.server";
 import { reviewItemFiles, reviewItemModule } from "@/embed/site.server";
 import { hotChannel, verdictFetch, verdictHot } from "@/embed/verdict";
 import {
@@ -344,6 +345,64 @@ test("the review server answers the verdict channel over HTTP: the list, a save,
   expect(
     await (await scope.run(reviewAnswer, { input: { place, request: broken } })).json(),
   ).toEqual([]);
+});
+
+test("the review server keeps the snapshot of a frame with the build: a save gives it back, the site shell lists it, its file runs no script, and a bad save keeps nothing", async () => {
+  const place = await builtPlace();
+  const html = "<!doctype html><html><head></head><body><p>admin list</p></body></html>";
+  const saved = {
+    src: "/_admin?easel-case=admin",
+    html,
+    urls: ["http://127.0.0.1:5394/_easel/review/v/src/app-1.js"],
+  };
+
+  const replies = await (
+    await answer(place, "/_easel/hot", { event: "easel:snap-save", body: saved })
+  ).json();
+  expect(replies).toEqual([
+    {
+      event: "easel:snaps",
+      body: {
+        snaps: [
+          {
+            src: saved.src,
+            url: expect.stringMatching(/^\/_easel\/review\/site\/snap\/[0-9a-f]+\.html$/),
+            urls: saved.urls,
+          },
+        ],
+      },
+    },
+  ]);
+  const url: string = replies[0].body.snaps[0].url;
+  const kept = await answer(place, url);
+  expect(await kept.text()).toBe(html);
+  expect(kept.headers.get("content-security-policy")).toBe(
+    "sandbox allow-same-origin; script-src 'none'",
+  );
+  expect(kept.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+
+  await answer(place, "/_easel/hot", {
+    event: "easel:snap-save",
+    body: { ...saved, src: "/_easel/item?args=<b>" },
+  });
+  const shell = await (await answer(place, "/easel/screens/admin")).text();
+  expect(shell).toContain('<script type="application/json" data-easel-snaps>[');
+  expect(shell).toContain(JSON.stringify({ src: saved.src, url, urls: saved.urls }));
+  expect(shell).toContain("/_easel/item?args=\\u003cb>");
+  expect(shell).not.toContain("args=<b>");
+  expect(await (await answer(place, "/_easel/item?item=a#B")).text()).not.toContain(
+    "data-easel-snaps",
+  );
+
+  expect(
+    await (
+      await answer(place, "/_easel/hot", { event: "easel:snap-save", body: { src: "x" } })
+    ).json(),
+  ).toEqual([]);
+  const scope = await scopeOf();
+  expect(
+    await scope.run(snapKeep, { input: { out: join(place.root, "none"), body: saved } }),
+  ).toEqual({ kind: "no build" });
 });
 
 test("the review parts are the folders of design/options with an option.json, in order", async () => {

@@ -6,9 +6,10 @@ import { expect, onTestFinished, test } from "vite-plus/test";
 
 import { Frame } from "@/embed/frame";
 import { EaselSite } from "@/embed/site";
-import { framesLine, menuJump, readZoom, siteHistory } from "@/embed/site-canvas";
+import { framesLine, menuJump, paintedEvent, readZoom, siteHistory } from "@/embed/site-canvas";
 import { siteSections, sitePagesLoad } from "@/embed/site-pages";
 import type { SitePage } from "@/embed/site-pages";
+import { snapSave, snapStart, snapTake, snapsEvent } from "@/embed/site-snap";
 import { verdictHot } from "@/embed/verdict";
 
 function Home() {
@@ -75,7 +76,7 @@ const pages: SitePage[] = [
   { path: "plain", file: "design/pages/plain.tsx", load: async () => ({ meta: {} }) },
 ];
 
-async function shown(current: string) {
+async function shown(current: string, hot?: unknown) {
   const pushed: string[] = [];
   const replaced: string[] = [];
   const history = {
@@ -83,7 +84,7 @@ async function shown(current: string) {
     replaceState: (_: unknown, __: string, url?: string | URL | null) => replaced.push(String(url)),
   };
   const scope = await createScope({
-    tags: [siteHistory(() => history), verdictHot(() => undefined)],
+    tags: [siteHistory(() => history), verdictHot(() => hot)],
     capsules: [exits({ store: localStorage })],
   }).ready;
   onTestFinished(() => void scope.close());
@@ -132,8 +133,70 @@ const atRest = (canvas: HTMLElement) =>
 const zoomOf = (canvas: HTMLElement) => Number(canvas.dataset.easelZoom);
 
 const framesOf = (box: HTMLElement) => [
-  ...boardOf(box, "frames/row").querySelectorAll<HTMLIFrameElement>("iframe"),
+  ...boardOf(box, "frames/row").querySelectorAll<HTMLIFrameElement>("iframe[data-easel-src]"),
 ];
+
+type Sent = [string, unknown];
+
+function fakeHot() {
+  const sent: Sent[] = [];
+  const takers = new Map<string, (body: unknown) => void>();
+  const hot = {
+    send(event: string, body: unknown) {
+      sent.push([event, body]);
+    },
+    on(event: string, take: (body: unknown) => void) {
+      takers.set(event, take);
+    },
+  };
+  const tell = (event: string, body: unknown) => takers.get(event)?.(body);
+  return { hot, sent, tell };
+}
+
+const snapOf = (name: string) => ({
+  src: `data:text/html,<p>${name}</p>?easel-case=${name}`,
+  url: `data:text/html,<p>snapshot ${name}</p>`,
+  urls: [`/${name}.js`],
+});
+
+function snapsHeld(snaps: unknown) {
+  const held = document.head.appendChild(document.createElement("script"));
+  held.type = "application/json";
+  held.dataset.easelSnaps = "";
+  held.textContent = JSON.stringify(snaps);
+  onTestFinished(() => held.remove());
+}
+
+const stateOf = (frame: HTMLIFrameElement) => {
+  const cover =
+    frame.parentElement?.querySelector<HTMLIFrameElement>("iframe[data-easel-snap]") ?? null;
+  return {
+    live: frame.dataset.easelLive !== undefined,
+    wanted: frame.dataset.easelWanted !== undefined,
+    painted: frame.dataset.easelPainted !== undefined,
+    src: frame.getAttribute("src"),
+    taps: getComputedStyle(frame).pointerEvents,
+    cover:
+      cover === null
+        ? null
+        : {
+            src: cover.getAttribute("src"),
+            sandbox: cover.sandbox.value,
+            shown: cover.style.opacity,
+          },
+  };
+};
+
+async function snapRow(snaps: unknown) {
+  snapsHeld(snaps);
+  const { hot } = fakeHot();
+  const { box, canvas } = await shown("frames/row", hot);
+  await atRest(canvas);
+
+  const [a, b, c] = framesOf(box);
+  if (a === undefined || b === undefined || c === undefined) throw new Error("no row");
+  return { canvas, a, b, c };
+}
 
 test("the menu shows the folders and pages in their order, then by name, with the title of meta or the file name", async () => {
   const { box } = await shown("atoms/button");
@@ -375,4 +438,112 @@ test("a drag pans, two fingers pinch, Ctrl and scroll zoom, and the buttons zoom
     boardOf(box, currentOf(box)?.replace(/^\/easel\/?/, "") ?? "").getBoundingClientRect().left -
       canvas.getBoundingClientRect().left,
   ).toBeCloseTo(24, 0);
+});
+
+test("in a review build a frame with a snapshot shows it and starts no app; a tap on a frame with no snapshot, or while the canvas moves, starts nothing", async () => {
+  const { canvas, a, b, c } = await snapRow([snapOf("a"), snapOf("c")]);
+  await expect.poll(() => stateOf(b).painted, { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => stateOf(a).cover?.shown, { timeout: 15_000 }).toBe("1");
+
+  expect(a.dataset.easelSnapped).toBe("");
+  expect(stateOf(a)).toEqual({
+    live: false,
+    wanted: false,
+    painted: false,
+    src: null,
+    taps: "none",
+    cover: { src: snapOf("a").url, sandbox: "allow-same-origin", shown: "1" },
+  });
+  expect(stateOf(c)).toMatchObject({ live: false, src: null });
+  expect(stateOf(b).cover).toBeNull();
+
+  b.parentElement?.click();
+  expect(stateOf(b).wanted).toBe(false);
+  canvas.dispatchEvent(new WheelEvent("wheel", { deltaX: 1, cancelable: true }));
+  c.parentElement?.click();
+  await atRest(canvas);
+  expect(stateOf(c)).toMatchObject({ wanted: false, live: false, src: null });
+});
+
+test("a tap on a snapshot starts its app, and then the frame takes taps; a far frame stops and shows its snapshot again", async () => {
+  const { canvas, a, b } = await snapRow([snapOf("a")]);
+  await expect.poll(() => stateOf(a).cover?.shown, { timeout: 15_000 }).toBe("1");
+
+  a.parentElement?.click();
+  expect(stateOf(a).wanted).toBe(true);
+  await expect.poll(() => stateOf(a).painted, { timeout: 15_000 }).toBe(true);
+  expect(stateOf(a)).toMatchObject({ live: true, wanted: true, taps: "auto" });
+  await expect.poll(() => stateOf(b).painted, { timeout: 15_000 }).toBe(true);
+  expect(stateOf(b).taps).toBe("none");
+
+  canvas.dispatchEvent(new WheelEvent("wheel", { deltaX: 20_000, cancelable: true }));
+  await atRest(canvas);
+  expect(stateOf(a)).toMatchObject({
+    live: false,
+    wanted: false,
+    src: "about:blank",
+    cover: { shown: "1" },
+  });
+});
+
+test("after a frame with no snapshot paints and goes quiet, the site sends its snapshot: its HTML with no scripts, a base at its address, the rules of its sheets, and the files that it loaded", async () => {
+  snapsHeld([]);
+  const { hot, sent, tell } = fakeHot();
+  const scope = await createScope({
+    tags: [verdictHot(() => hot)],
+    capsules: [exits({ store: localStorage })],
+  }).ready;
+  onTestFinished(() => void scope.close());
+  const canvas = document.body.appendChild(document.createElement("div"));
+  onTestFinished(() => canvas.remove());
+  const shell = canvas.appendChild(document.createElement("div"));
+  const frame = shell.appendChild(document.createElement("iframe"));
+  frame.dataset.easelSrc = "/_admin?easel-case=admin";
+  const loaded = new Promise((done) => frame.addEventListener("load", done, { once: true }));
+  frame.srcdoc =
+    '<!doctype html><html><head><style></style><script>document.title = "ran"</script></head><body><p>admin list</p></body></html>';
+  await loaded;
+  frame.contentDocument?.querySelector("style")?.sheet?.insertRule("p { color: red; }");
+
+  expect(scope.run(snapStart, { input: canvas })).toMatchObject({ kind: "on", kept: 0 });
+  frame.dataset.easelLive = "";
+  frame.dataset.easelPainted = "";
+  frame.dispatchEvent(new Event(paintedEvent, { bubbles: true }));
+  await expect
+    .poll(() => sent.find(([event]) => event === snapSave), { timeout: 15_000 })
+    .toBeDefined();
+
+  const body = sent.find(([event]) => event === snapSave)?.[1];
+  expect(body).toMatchObject({ src: "/_admin?easel-case=admin", urls: ["about:srcdoc"] });
+  const html = typeof body === "object" && body !== null ? String(Reflect.get(body, "html")) : "";
+  expect(html.startsWith("<!doctype html>")).toBe(true);
+  expect(html).toContain('<base href="about:srcdoc">');
+  expect(html).toContain("p { color: red; }");
+  expect(html).toContain("<p>admin list</p>");
+  expect(html).not.toContain("<script");
+
+  tell(snapsEvent, { snaps: [{ src: "/_admin?easel-case=admin", url: "about:blank", urls: [] }] });
+  expect(frame.dataset.easelSnapped).toBe("");
+  expect(await scope.run(snapTake, { input: document.createElement("iframe") })).toEqual({
+    kind: "closed",
+  });
+});
+
+test("with no snapshot list, or with no channel, the site keeps no snapshot", async () => {
+  const canvas = document.createElement("div");
+  const { hot } = fakeHot();
+  const scope = await createScope({
+    tags: [verdictHot(() => hot)],
+    capsules: [exits({ store: localStorage })],
+  }).ready;
+  onTestFinished(() => void scope.close());
+  expect(scope.run(snapStart, { input: canvas })).toEqual({ kind: "off" });
+
+  snapsHeld([]);
+  const quiet = await createScope({
+    tags: [verdictHot(() => undefined)],
+    capsules: [exits({ store: localStorage })],
+  }).ready;
+  onTestFinished(() => void quiet.close());
+  expect(quiet.run(snapStart, { input: canvas })).toEqual({ kind: "off" });
 });

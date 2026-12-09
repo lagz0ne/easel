@@ -142,14 +142,15 @@ export const framesLine = operation({
         const box = frame.getBoundingClientRect();
         const across = Math.max(view.left - box.right, 0, box.left - view.right);
         const down = Math.max(view.top - box.bottom, 0, box.top - view.bottom);
+        const wanted = frame.dataset.easelWanted !== undefined;
         return {
           frame,
+          wanted,
           seen: across === 0 && down === 0 && box.width > 0,
           far: across > view.width || down > view.height,
-          away: Math.hypot(
-            box.left + box.width / 2 - middle.x,
-            box.top + box.height / 2 - middle.y,
-          ),
+          away: wanted
+            ? -1
+            : Math.hypot(box.left + box.width / 2 - middle.x, box.top + box.height / 2 - middle.y),
         };
       },
     );
@@ -159,6 +160,7 @@ export const framesLine = operation({
       delete frame.dataset.easelLive;
       delete frame.dataset.easelPainted;
       delete frame.dataset.easelLate;
+      delete frame.dataset.easelWanted;
       frame.src = "about:blank";
     }
 
@@ -172,7 +174,12 @@ export const framesLine = operation({
       camera.zoom < readZoom
         ? []
         : frames
-            .filter((one) => one.seen && one.frame.dataset.easelLive === undefined)
+            .filter(
+              (one) =>
+                one.seen &&
+                one.frame.dataset.easelLive === undefined &&
+                (one.wanted || one.frame.dataset.easelSnapped === undefined),
+            )
             .sort((one, other) => one.away - other.away);
     const started = waiting.slice(0, Math.max(0, loadsTogether - loading));
     for (const { frame } of started) {
@@ -199,6 +206,31 @@ export const framesLine = operation({
     }
 
     return { kind: "lined" as const, started: started.length, stopped: stopped.length };
+  },
+});
+
+export const frameTap = operation({
+  label: "embed.frameTap",
+  input: z.object({
+    canvas: element,
+    target: z.custom<Element | null>(
+      (value) => value === null || (typeof Element === "function" && value instanceof Element),
+    ),
+  }),
+  depends: { camera: siteCamera, framesLine },
+  run: ({ camera, framesLine }, { input: { canvas, target } }) => {
+    const shell = target === null ? null : target.closest('[data-slot="frame-shell"]');
+    const frame =
+      shell === null ? null : shell.querySelector<HTMLIFrameElement>("iframe[data-easel-src]");
+    if (frame?.dataset.easelSnapped === undefined) return { kind: "not a snapshot" as const };
+    if (camera.moving) return { kind: "moving" as const };
+
+    for (const other of canvas.querySelectorAll<HTMLElement>("[data-easel-wanted]")) {
+      delete other.dataset.easelWanted;
+    }
+    frame.dataset.easelWanted = "";
+    framesLine.run({ input: canvas });
+    return { kind: "tapped" as const };
   },
 });
 
@@ -386,6 +418,7 @@ export const canvasStart = operation({
     cameraDrag,
     cameraStep,
     framesLine,
+    frameTap,
     menuJump,
   },
   run: (deps, { input: { canvas, start } }) => {
@@ -443,6 +476,14 @@ export const canvasStart = operation({
         { signal },
       );
     }
+    canvas.addEventListener(
+      "click",
+      (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        deps.frameTap.run({ input: { canvas, target } });
+      },
+      { signal },
+    );
     canvas.addEventListener(restEvent, () => deps.cameraRest.run({ input: canvas }), { signal });
     canvas.addEventListener(paintedEvent, () => deps.framesLine.run({ input: canvas }), { signal });
     canvas.addEventListener(

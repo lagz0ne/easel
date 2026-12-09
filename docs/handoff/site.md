@@ -31,14 +31,21 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
   https://share.vibea.dev/<token>/ with no login. Use it only for a built site.
 - T10a, the canvas of the site (the person 2026-12-09 10:15: "Go with A · one canvas, sections"): SPEC-site.md rules 39
   to 46, the chart `docs/statecharts/site-canvas.md` and its model `models/site/SiteCanvas.tla`: 916b5d5 (graph fix 6f3d072).
+- T10b, the canvas (`src/embed/site-canvas.ts`, `site.tsx`, the shell in `frame.tsx`): f054c34. On the review build of
+  create (CPU x4, 100 ms more latency, 390 px) the median from a menu tap to a painted frame is 759 ms warm and 829 ms
+  cold (before: 1469 and 2870 ms).
+- T10d-a, the snapshot of a frame (the person 2026-12-09: "Go with A · HTML snapshot per frame"): SPEC-site.md rules 47
+  to 52, the chart `docs/statecharts/site-snapshot.md` and its model `models/site/SiteSnapshot.tla`: 83712ad.
 
 ## In flight
 
-- T10b, the canvas (`src/embed/site-canvas.ts`, `site.tsx`, the shell in `frame.tsx`): each page is a board, each top
-  folder a section; wheel, drag, pinch and the zoom buttons move the camera; the menu, Back and Forward jump to a board
-  with no page load; frames go live at rest, in view, at 30% or more, the centre first, one at a time; far frames stop.
-  On the review build of create (CPU x4, 100 ms more latency, 390 px): the median from a menu tap to a painted frame is
-  759 ms warm and 829 ms cold (the page switch before: 1469 and 2870 ms). Stream `t10b`.
+- T10d-b, the code of the snapshot (stream `t10d`). The client is `src/embed/site-snap.ts`: `snapStart` reads the list
+  in `script[data-easel-snaps]` of the site shell, `snapShow` puts a cover iframe (sandbox allow-same-origin) in the
+  shell, and after a frame with no snapshot paints and goes quiet, `snapTake` sends its HTML (`easel:snap-save`). A tap
+  on a snapshot (`frameTap` in `site-canvas.ts`) makes the frame wanted: it goes live first, and then takes the
+  pointer. The server is `src/embed/site-snap.server.ts`: it keeps each snapshot in
+  `design/.easel/review/site/_easel/review/site/snap/` (a new build removes it), and serves it with a CSP that blocks
+  scripts. `codeAsk` reads the kept urls in `data-easel-urls` of the cover.
 - Stream `land-t9`: land the newest pack in create once, after the canvas work. The lead of `create/design-from-app`
   claims `apps/app/package.json`: ask it first, change only the devDep path line, add the tgz, remove the old one, and
   name `bun.lock` in create's ship.
@@ -49,7 +56,8 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
 1. T10c: the behavior as a drawing (a frame for each state, an arrow for each move, a pin for each rule) and the compare
    grid with a verdict pin on each row. A frame is not live to the pointer on the canvas now (`pointer-events: none`): a
    mode to use a frame (double tap, as tldraw) is open.
-2. T10d: pictures in the review build, so that a shell shows the picture until its document paints.
+2. T10d-b: ship the code, build the review site of create again, warm the snapshots once with agent-browser, and
+   measure with `review-speed-canvas.ts` (target: a tap to a shown frame under 300 ms at CPU x4).
 3. T10e: land the pack in create (stream `land-t9`), then the person confirms on the phone (leg `confirm`).
 4. Then fill "Done" in `tasks/site.md`, empty "Touching", free the claims, run `preview rm easel-review`, and report.
 

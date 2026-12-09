@@ -32,6 +32,8 @@ const verdictAsk = z.object({ state: z.string(), value: z.enum(["ok", "wrong"]) 
 
 const codeTold = z.object({ state: z.string(), code: z.string() });
 
+const keptUrls = z.array(z.string());
+
 export const verdictHot = tag<() => unknown>({
   label: "embed.verdictHot",
   default: () => import.meta.hot,
@@ -153,10 +155,13 @@ export const codeAsk = operation({
       return { kind: "off" as const };
     }
 
-    const urls = [
-      view.location.href,
-      ...view.performance.getEntriesByType("resource").map((entry) => entry.name),
-    ];
+    const kept = keptUrls.safeParse(JSON.parse(frame.dataset.easelUrls ?? "null"));
+    const urls = kept.success
+      ? kept.data
+      : [
+          view.location.href,
+          ...view.performance.getEntriesByType("resource").map((entry) => entry.name),
+        ];
     Reflect.apply(channel.send, channel.hot, [codeEvent, { page, state, urls }]);
     return { kind: "asked" as const, urls: urls.length };
   },

@@ -104,7 +104,7 @@ function FrameBox({
       </figcaption>
       <div
         data-slot="frame-shell"
-        className="overflow-hidden rounded-lg border bg-muted shadow-sm"
+        className="relative overflow-hidden rounded-lg border bg-muted shadow-sm"
         style={{ width, height }}
       >
         <iframe
@@ -112,7 +112,7 @@ function FrameBox({
           data-easel-src={src}
           width={width}
           height={height}
-          className="pointer-events-none block bg-white opacity-0 data-easel-painted:opacity-100"
+          className="pointer-events-none relative block bg-white opacity-0 data-easel-painted:opacity-100 data-easel-wanted:data-easel-painted:pointer-events-auto"
         />
       </div>
     </figure>

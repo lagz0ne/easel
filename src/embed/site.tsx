@@ -4,6 +4,7 @@ import { canvasStart } from "./site-canvas";
 import { siteCss } from "./site-css";
 import { pageMount } from "./site-pages";
 import type { LoadedPage, SiteSection } from "./site-pages";
+import { snapStart } from "./site-snap";
 import {
   Breadcrumb,
   Button,
@@ -291,8 +292,12 @@ function SiteCanvas({
       ref={(canvas) => {
         if (canvas === null) return;
 
+        const snaps = scope.run(snapStart, { input: canvas });
         const started = scope.run(canvasStart, { input: { canvas, start } });
-        return () => started.listening.abort();
+        return () => {
+          started.listening.abort();
+          if (snaps.kind === "on") snaps.listening.abort();
+        };
       }}
     >
       <div

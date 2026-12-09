@@ -121,6 +121,14 @@ test("a shown page shows the verdicts again, and the frame of a state asks for t
   expect(asked).toMatchObject({ kind: "asked" });
   expect(sent.at(-1)?.[0]).toBe("easel:code");
   expect(sent.at(-1)?.[1]).toMatchObject({ page: "p", state: "list" });
+
+  const cover = box.appendChild(document.createElement("iframe"));
+  cover.dataset.easelUrls = JSON.stringify(["/_easel/review/v/src/app-1.js"]);
+  scope.run(codeAsk, { input: { frame: cover, page: "p", state: "list" } });
+  expect(sent.at(-1)).toEqual([
+    "easel:code",
+    { page: "p", state: "list", urls: ["/_easel/review/v/src/app-1.js"] },
+  ]);
 });
 
 test("with no HMR channel the verdicts are off, and a state shows not read", async () => {
