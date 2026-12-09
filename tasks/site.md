@@ -75,7 +75,8 @@ build` makes the site, each frame as hashed bundles, and `easel review serve` se
   `src/embed/layers.ts`, `scripts/embed-pack.sh`, `src/cli/option*.ts`,
   `src/cli/design.ts`, `cmds/easel.ts`, `tests/embed-option.test.ts`, `tests/embed-site.test.ts`,
   `tests/browser/embed-site.test.tsx`, `tests/cli-option*.test.ts`, `src/embed/verdict*.ts`, `src/embed/review*`,
-  `src/cli/review.ts`, `tests/embed-review.test.ts`, `docs/embed-guide.md`
+  `src/cli/review.ts`, `tests/embed-review.test.ts`, `docs/embed-guide.md`, `src/embed/frame.tsx`,
+  `cmds/site-css.ts`
 
 ## Plan
 
@@ -140,7 +141,15 @@ in tinker.graph, not in the code`.
 - [x] T7 the first site in create (create bba3e200, task T1317; on a clean clone: `easel check: OK`, 12 pages, 37 frames, 0 findings). Done in the copy `~/work/tmp/2026-12-08-easel-option-create/create/apps/app/design/pages/` (12 pages: Look, 3 atoms, 2 molecules, 2 organisms, ListPage, Admin with check and options; `easel check: OK`; `~/work/tmp/site-t7-pages.json`). Landing in `~/dev/create` waits on the person (road leg ask-create): the lead of create/design-from-app is closed. Before it, agree with the lead of `create/design-from-app`
       (`mission send`): the folder `apps/app/design/`, and typed behavior files in place of the `.md`
       files of `src/ui`.
-- [ ] T8 the review site: `easel review build` builds the site shell and, for `src` and each option, the app with its route and
+- [x] T8 the review site (211cc05; the CSS of the item frames 60888c4): `easel review build` builds the site shell and, for `src` and each option, the app with its route and
       item frames (hashed files under `design/.easel/review/`); `easel review serve` serves them, the given files, and the
       verdict and code over HTTP (the code from the build manifest); `verdict.ts` uses HTTP when no HMR channel is there.
       Check: `review-speed.ts` (Verify) exits 0 on the build of create.
+- [ ] T9 the look of shadcn/ui (the person 2026-12-09: "make use of shadcn and its styling", "as well as their composition
+      rules"): the site shell and the parts of `easel/frame` are made of parts with the composition of shadcn/ui
+      (`Sidebar`, `SidebarMenu`, `SidebarInset`, `Card`, `Table`, `Badge`, `Button`, `data-slot`) in
+      `src/embed/site-ui.tsx`, with the dark neutral tokens of shadcn/ui. Their CSS is compiled one time with Tailwind into
+      `src/embed/site-css.ts` (`bun cmds/site-css.ts`); a test fails when it is not current. On a phone the sidebar is a
+      sheet. No new dependency of the app. Check: the screenshots of the review site of create at 390 px and 1280 px.
+- [ ] T10 the speed on a phone CPU: with the CPU 4 times slower, the median page switch is 1.5 s (warm) and 2.9 s (cold),
+      because each app frame runs 92 modules of the app. Check: `review-speed-cpu.ts` median under 1 s.

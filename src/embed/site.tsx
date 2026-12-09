@@ -1,30 +1,69 @@
 import type { Scope } from "@tinkered/core";
 
+import { siteCss } from "./site-css";
 import { pageMount } from "./site-pages";
 import type { LoadedPage } from "./site-pages";
+import {
+  Breadcrumb,
+  Separator,
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuText,
+  SidebarProvider,
+  SidebarTrigger,
+} from "./site-ui";
 
-const siteStyle = `
-html { background: #121212; }
-.easel-site { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; background: #121212; color: #e8e8e8; font: 14px/1.4 system-ui, sans-serif; }
-.easel-site nav { padding: 24px 16px; border-right: 1px solid #2a2a2a; }
-.easel-site nav ul { list-style: none; margin: 0; padding: 0 0 0 12px; }
-.easel-site nav > ul { padding: 0; }
-.easel-site nav li { margin: 2px 0; }
-.easel-site nav a { color: #c8c8c8; text-decoration: none; }
-.easel-site nav a[aria-current="page"] { color: #fff; font-weight: 600; }
-.easel-site nav span { color: #9a9a9a; }
-.easel-site > section { padding: 24px; min-width: 0; }
-.easel-site .easel-finding { color: #f59e0b; font-family: ui-monospace, monospace; }
-`;
+const sidebarId = "easel-pages";
 
-function PageLink({ page, name, current }: { page: LoadedPage; name: string; current: string }) {
-  return (
-    <a
-      href={page.path === "" ? "/easel" : `/easel/${page.path}`}
-      aria-current={page.path === current ? "page" : undefined}
-    >
-      {page.title ?? name}
-    </a>
+const pageBox = "flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6";
+
+const finding = "easel-finding font-mono text-sm text-amber-400";
+
+type MenuEntry = { name: string; path: string; page: LoadedPage | undefined; deeper: boolean };
+
+type MenuProps = { pages: readonly LoadedPage[]; current: string; level: number };
+
+function MenuNode({ entry, pages, current, level }: MenuProps & { entry: MenuEntry }) {
+  const href = `/easel/${entry.path}`;
+  const active = entry.path === current;
+  const label = entry.page?.title ?? entry.name;
+  const shown =
+    entry.page === undefined ? (
+      <SidebarMenuText>{entry.name}</SidebarMenuText>
+    ) : level === 1 ? (
+      <SidebarMenuButton href={href} active={active}>
+        {label}
+      </SidebarMenuButton>
+    ) : (
+      <SidebarMenuSubButton href={href} active={active}>
+        {label}
+      </SidebarMenuSubButton>
+    );
+  const deeper = entry.deeper ? (
+    <SidebarMenuSub>
+      <MenuLevel folder={entry.path} pages={pages} current={current} level={level + 1} />
+    </SidebarMenuSub>
+  ) : null;
+
+  return level === 1 ? (
+    <SidebarMenuItem>
+      {shown}
+      {deeper}
+    </SidebarMenuItem>
+  ) : (
+    <li data-slot="sidebar-menu-sub-item" className="relative">
+      {shown}
+      {deeper}
+    </li>
   );
 }
 
@@ -32,11 +71,9 @@ function MenuLevel({
   folder,
   pages,
   current,
-}: {
-  folder: string;
-  pages: readonly LoadedPage[];
-  current: string;
-}) {
+  level,
+  home,
+}: MenuProps & { folder: string; home?: LoadedPage }) {
   const prefix = folder === "" ? "" : `${folder}/`;
   const names = [
     ...new Set(
@@ -45,27 +82,94 @@ function MenuLevel({
         .map((page) => page.path.slice(prefix.length).split("/")[0] ?? ""),
     ),
   ];
-  const items = names
+  const entries: MenuEntry[] = names
     .map((name) => ({ name, path: `${prefix}${name}` }))
-    .map((item) => ({ ...item, page: pages.find((page) => page.path === item.path) }))
-    .map((item) => ({ ...item, order: item.page?.order ?? Number.POSITIVE_INFINITY }))
-    .sort((one, other) => one.order - other.order || one.name.localeCompare(other.name));
+    .map((entry) => ({ ...entry, page: pages.find((page) => page.path === entry.path) }))
+    .map((entry) => ({
+      ...entry,
+      deeper: pages.some((one) => one.path.startsWith(`${entry.path}/`)),
+    }))
+    .sort(
+      (one, other) =>
+        (one.page?.order ?? Number.POSITIVE_INFINITY) -
+          (other.page?.order ?? Number.POSITIVE_INFINITY) || one.name.localeCompare(other.name),
+    );
+  if (level > 0) {
+    return entries.map((entry) => (
+      <MenuNode key={entry.path} entry={entry} pages={pages} current={current} level={level} />
+    ));
+  }
+
+  return <MenuGroups entries={entries} pages={pages} current={current} home={home} />;
+}
+
+function MenuGroups({
+  entries,
+  pages,
+  current,
+  home,
+}: Omit<MenuProps, "level"> & { entries: readonly MenuEntry[]; home?: LoadedPage }) {
+  const groups = entries.reduce<MenuEntry[][]>((runs, entry) => {
+    const last = runs.at(-1);
+    if (entry.deeper || last === undefined || last[0]?.deeper === true) return [...runs, [entry]];
+
+    return [...runs.slice(0, -1), [...last, entry]];
+  }, []);
+  const homeItem =
+    home === undefined ? null : (
+      <SidebarMenuItem>
+        <SidebarMenuButton href="/easel" active={current === ""}>
+          {home.title ?? "home"}
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
 
   return (
-    <ul>
-      {items.map(({ name, path, page }) => (
-        <li key={path}>
-          {page === undefined ? (
-            <span>{name}</span>
-          ) : (
-            <PageLink page={page} name={name} current={current} />
-          )}
-          {pages.some((one) => one.path.startsWith(`${path}/`)) ? (
-            <MenuLevel folder={path} pages={pages} current={current} />
-          ) : null}
-        </li>
-      ))}
-    </ul>
+    <>
+      {home === undefined || groups[0]?.[0]?.deeper === false ? null : (
+        <SidebarGroup>
+          <SidebarMenu>{homeItem}</SidebarMenu>
+        </SidebarGroup>
+      )}
+      {groups.map((group, at) => {
+        const head = group[0];
+        if (head === undefined || !head.deeper) {
+          return (
+            <SidebarGroup key={head?.path ?? at}>
+              <SidebarMenu>
+                {at === 0 ? homeItem : null}
+                {group.map((entry) => (
+                  <MenuNode
+                    key={entry.path}
+                    entry={entry}
+                    pages={pages}
+                    current={current}
+                    level={1}
+                  />
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          );
+        }
+
+        return (
+          <SidebarGroup key={head.path}>
+            <SidebarGroupLabel>{head.name}</SidebarGroupLabel>
+            <SidebarMenu>
+              {head.page === undefined ? null : (
+                <MenuNode
+                  entry={{ ...head, deeper: false }}
+                  pages={pages}
+                  current={current}
+                  level={1}
+                />
+              )}
+              <MenuLevel folder={head.path} pages={pages} current={current} level={1} />
+            </SidebarMenu>
+          </SidebarGroup>
+        );
+      })}
+    </>
   );
 }
 
@@ -80,7 +184,7 @@ function PageArea({
 }) {
   if (page === undefined) {
     return (
-      <section aria-label="page" data-easel-page="done">
+      <section aria-label="page" data-easel-page="done" className={pageBox}>
         {`No page at /easel/${current}. Add design/pages/${current}.tsx.`}
       </section>
     );
@@ -90,8 +194,8 @@ function PageArea({
   switch (shown.kind) {
     case "failed":
       return (
-        <section aria-label="page" data-easel-page="done">
-          <p className="easel-finding">{`${page.file} easel/page ${shown.message}`}</p>
+        <section aria-label="page" data-easel-page="done" className={pageBox}>
+          <p className={finding}>{`${page.file} easel/page ${shown.message}`}</p>
         </section>
       );
     case "page":
@@ -99,6 +203,7 @@ function PageArea({
         <section
           aria-label="page"
           data-easel-page="loading"
+          className={pageBox}
           ref={(host) => {
             if (host === null) return;
 
@@ -122,26 +227,45 @@ export function EaselSite({
   scope: Pick<Scope.Handle, "run">;
 }) {
   const home = pages.find((one) => one.path === "");
+  const page = pages.find((one) => one.path === current);
+  const parts = current === "" ? [home?.title ?? "home"] : current.split("/");
+  const crumbs = parts.map((part, at) =>
+    at === parts.length - 1 && page?.title !== undefined ? page.title : part,
+  );
 
   return (
-    <div className="easel-site">
-      <style>{siteStyle}</style>
-      <nav aria-label="pages">
-        <ul>
-          {home === undefined ? null : (
-            <li>
-              <PageLink page={home} name="home" current={current} />
-            </li>
-          )}
-        </ul>
-        <MenuLevel folder="" pages={pages} current={current} />
-      </nav>
-      <PageArea
-        key={current}
-        page={pages.find((one) => one.path === current)}
-        current={current}
-        scope={scope}
-      />
-    </div>
+    <SidebarProvider>
+      <style>{siteCss}</style>
+      <Sidebar id={sidebarId}>
+        <SidebarHeader>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton href="/easel" active={false} size="lg">
+                <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
+                  e
+                </span>
+                <span className="grid leading-tight">
+                  <span className="font-semibold">easel</span>
+                  <span className="text-xs text-sidebar-foreground/70">design site</span>
+                </span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
+        <SidebarContent>
+          <nav aria-label="pages">
+            <MenuLevel folder="" pages={pages} current={current} level={0} home={home} />
+          </nav>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+        <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
+          <SidebarTrigger target={sidebarId} />
+          <Separator orientation="vertical" className="mr-2 md:hidden" />
+          <Breadcrumb parts={crumbs} />
+        </header>
+        <PageArea key={current} page={page} current={current} scope={scope} />
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

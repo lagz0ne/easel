@@ -579,6 +579,9 @@ embed.schemaOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??)
 embed.scopeLists exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?: if if} own{4} depth{1} reach{0} weight{4}
 embed.shellModule exits{value} faults{} reads{} writes{} calls{embed.itemModule,embed.pageTree,embed.reviewItemFiles,embed.reviewItemModule,embed.siteModule} uses{} tree{switch(case(embed.pageTree embed.siteModule) case(?: if(embed.itemModule) embed.reviewItemFiles embed.reviewItemModule))} own{5} depth{3} reach{5} weight{20}
 embed.shellPage exits{value} faults{} reads{} writes{} calls{embed.canvasPage,embed.sitePage} uses{} tree{switch(case(embed.sitePage) case(embed.sitePage) case(embed.canvasPage))} own{1} depth{1} reach{2} weight{3}
+embed.siteCssMake exits{value} faults{} reads{} writes{} calls{} uses{} tree{fn(?:)} own{2} depth{2} reach{0} weight{2}
+embed.siteCssModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
+embed.siteCssSources exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map} own{0} depth{1} reach{0} weight{0}
 embed.siteModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map} own{0} depth{1} reach{0} weight{0}
 embed.sitePage exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.sitePagesLoad exits{value} faults{} reads{} writes{} calls{embed.pageLoad} uses{} tree{.map(embed.pageLoad)} own{0} depth{3} reach{1} weight{8}
@@ -1968,5 +1971,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{278} lines{63445}
+outside tests files{279} lines{63465}
 outside vendor files{26} lines{3747}

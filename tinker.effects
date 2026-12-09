@@ -841,6 +841,9 @@ embed.schemaOf value writes{}
 embed.scopeLists value writes{}
 embed.shellModule value writes{}
 embed.shellPage value writes{}
+embed.siteCssMake value writes{}
+embed.siteCssModule value writes{}
+embed.siteCssSources value writes{}
 embed.siteModule value writes{}
 embed.sitePage value writes{}
 embed.siteShown canvas writes{}

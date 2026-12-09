@@ -1,5 +1,20 @@
 import type { ComponentType } from "react";
 
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./site-ui";
+
 export interface Register {
   readonly easel?: true;
 }
@@ -61,6 +76,8 @@ export type StateFrameProps<R> = FrameSize & {
 
 const itemSource = "easelItem";
 
+const finding = "easel-finding font-mono text-sm text-amber-400";
+
 function FrameBox({
   src,
   title,
@@ -75,17 +92,22 @@ function FrameBox({
   height: number;
 }) {
   return (
-    <figure className="easel-frame" style={{ margin: 0, width }}>
-      <figcaption style={{ font: "12px system-ui, sans-serif", color: "#9a9a9a" }}>
-        {title}
-        {note === undefined ? null : <span className="easel-note">{` · ${note}`}</span>}
+    <figure data-slot="frame" className="easel-frame m-0 flex flex-col gap-2" style={{ width }}>
+      <figcaption className="flex min-w-0 flex-col gap-0.5 text-xs">
+        <span className="truncate font-medium text-foreground">{title}</span>
+        {note === undefined ? null : (
+          <span className="easel-note text-muted-foreground">
+            <span className="sr-only"> · </span>
+            {note}
+          </span>
+        )}
       </figcaption>
       <iframe
         title={title}
         data-easel-src={src}
         width={width}
         height={height}
-        style={{ display: "block", border: 0, outline: "1px solid #2a2a2a", background: "#fff" }}
+        className="block overflow-hidden rounded-lg border bg-white shadow-sm"
       />
     </figure>
   );
@@ -121,7 +143,7 @@ function NoSource({ item }: { item: unknown }) {
   const label = typeof item === "function" && item.name !== "" ? item.name : "an item";
 
   return (
-    <p className="easel-finding">
+    <p className={finding}>
       {`easel/frame-item ${label} has no source: import it from a file of src/ui`}
     </p>
   );
@@ -169,7 +191,7 @@ function ArgsFrame({ item, ...rest }: ArgsProps & { item: unknown }) {
 function StateFrame({ of, state, ...size }: FrameSize & { of: AnyRecord; state: string }) {
   const shown = of.states[state];
   if (shown === undefined) {
-    return <p className="easel-finding">{`easel/frame-state the record has no state ${state}`}</p>;
+    return <p className={finding}>{`easel/frame-state the record has no state ${state}`}</p>;
   }
 
   return <ArgsFrame item={of.item} args={shown.args} state={state} note={shown.note} {...size} />;
@@ -225,14 +247,20 @@ function CompareCell({ row, rows, column, width, height }: CompareCellProps) {
 
 function VerdictPart({ state }: { state: string }) {
   return (
-    <div className="easel-verdict-part">
-      <div>{state}</div>
-      <output data-easel-verdict={state}>not read</output>
-      <div>
+    <div className="easel-verdict-part flex flex-col items-start gap-2">
+      <span className="text-sm font-medium">{state}</span>
+      <Badge
+        variant="outline"
+        className="text-muted-foreground data-[easel-shown=ok]:border-transparent data-[easel-shown=ok]:bg-emerald-500/15 data-[easel-shown=ok]:text-emerald-400 data-[easel-shown=wrong]:border-transparent data-[easel-shown=wrong]:bg-destructive/15 data-[easel-shown=wrong]:text-destructive"
+      >
+        <output data-easel-verdict={state}>not read</output>
+      </Badge>
+      <div className="flex gap-2">
         {(["ok", "wrong"] as const).map((value) => (
-          <button
+          <Button
             key={value}
-            type="button"
+            variant="outline"
+            size="sm"
             onClick={(event) =>
               event.currentTarget.dispatchEvent(
                 new CustomEvent("easel:verdict", { detail: { state, value }, bubbles: true }),
@@ -240,7 +268,7 @@ function VerdictPart({ state }: { state: string }) {
             }
           >
             {value}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -264,36 +292,43 @@ export function Compare({
   );
 
   return (
-    <table className="easel-compare" style={{ borderSpacing: 16 }}>
-      <thead>
-        <tr>
-          <th scope="col">state</th>
-          {labels.map((label) => (
-            <th key={label} scope="col">
-              {label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {names.map((name) => (
-          <tr key={name} data-easel-state={name}>
-            <th scope="row" style={{ verticalAlign: "top", textAlign: "left" }}>
-              <VerdictPart state={name} />
-            </th>
-            {columns.map((column, at) => (
-              <td
-                key={labels[at]}
-                style={{ verticalAlign: "top" }}
-                data-easel-state-frame={column === "src" ? name : undefined}
-              >
-                <CompareCell row={name} rows={rows} column={column} width={width} height={height} />
-              </td>
+    <Card className="w-fit max-w-full py-0">
+      <Table className="easel-compare w-auto">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead scope="col">state</TableHead>
+            {labels.map((label) => (
+              <TableHead key={label} scope="col">
+                {label}
+              </TableHead>
             ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {names.map((name) => (
+            <TableRow key={name} data-easel-state={name} className="hover:bg-transparent">
+              <TableHead scope="row" className="h-auto p-3 align-top">
+                <VerdictPart state={name} />
+              </TableHead>
+              {columns.map((column, at) => (
+                <TableCell
+                  key={labels[at]}
+                  data-easel-state-frame={column === "src" ? name : undefined}
+                >
+                  <CompareCell
+                    row={name}
+                    rows={rows}
+                    column={column}
+                    width={width}
+                    height={height}
+                  />
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Card>
   );
 }
 
@@ -305,22 +340,47 @@ function RuleLine({ rule }: { rule: BehaviorRule }) {
         ? ["may", rule.may]
         : ["must not", rule.mustNot];
 
-  return <li>{`${word}: ${text}${rule.test === undefined ? "" : ` (test: ${rule.test})`}`}</li>;
+  const variant = word === "must" ? "secondary" : word === "may" ? "outline" : "destructive";
+
+  return (
+    <li className="flex items-start gap-2">
+      <Badge variant={variant} className="mt-0.5">
+        {word}
+      </Badge>
+      <span>
+        <span className="sr-only">: </span>
+        {text}
+        {rule.test === undefined ? null : (
+          <span className="block font-mono text-xs text-muted-foreground/80">
+            <span className="sr-only"> (test: </span>
+            {rule.test}
+            <span className="sr-only">)</span>
+          </span>
+        )}
+      </span>
+    </li>
+  );
 }
 
 function BehaviorList({ name, items }: { name: string; items: readonly string[] }) {
   return (
     <section aria-label={name}>
-      <h3>{name}</h3>
-      {items.length === 0 ? (
-        <p>none</p>
-      ) : (
-        <ul>
-          {items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      )}
+      <Card className="h-full">
+        <CardHeader>
+          <CardTitle className="text-sm capitalize">{name}</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm text-muted-foreground">
+          {items.length === 0 ? (
+            <p>none</p>
+          ) : (
+            <ul className="flex list-disc flex-col gap-1.5 pl-4">
+              {items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
     </section>
   );
 }
@@ -338,26 +398,34 @@ export function Behavior<R extends AnyRecord>({
   const rules = of.rules ?? [];
 
   return (
-    <div className="easel-behavior">
-      <section aria-label="states" style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
+    <div className="easel-behavior flex flex-col gap-6">
+      <section aria-label="states" className="flex flex-wrap gap-6">
         {Object.keys(of.states).map((state) => (
           <StateFrame key={state} of={of} state={state} width={width} height={height} />
         ))}
       </section>
-      <BehaviorList name="moves" items={moves} />
-      <BehaviorList name="hidden" items={of.hidden ?? []} />
-      <section aria-label="rules">
-        <h3>rules</h3>
-        {rules.length === 0 ? (
-          <p>none</p>
-        ) : (
-          <ul>
-            {rules.map((rule, at) => (
-              <RuleLine key={at} rule={rule} />
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <BehaviorList name="moves" items={moves} />
+        <BehaviorList name="hidden" items={of.hidden ?? []} />
+        <section aria-label="rules">
+          <Card className="h-full">
+            <CardHeader>
+              <CardTitle className="text-sm capitalize">rules</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              {rules.length === 0 ? (
+                <p>none</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {rules.map((rule, at) => (
+                    <RuleLine key={at} rule={rule} />
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+      </div>
     </div>
   );
 }
