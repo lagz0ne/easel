@@ -37,15 +37,16 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
 - T10d-a, the snapshot of a frame (the person 2026-12-09: "Go with A · HTML snapshot per frame"): SPEC-site.md rules 47
   to 52, the chart `docs/statecharts/site-snapshot.md` and its model `models/site/SiteSnapshot.tla`: 83712ad.
 
-## In flight
-
-- T10d-b, the code of the snapshot (stream `t10d`). The client is `src/embed/site-snap.ts`: `snapStart` reads the list
+- T10d-b, the code of the snapshot: 29de8f7, fix c494f5b (`tinker.effects` lines; the kind `missing`). The client is `src/embed/site-snap.ts`: `snapStart` reads the list
   in `script[data-easel-snaps]` of the site shell, `snapShow` puts a cover iframe (sandbox allow-same-origin) in the
   shell, and after a frame with no snapshot paints and goes quiet, `snapTake` sends its HTML (`easel:snap-save`). A tap
   on a snapshot (`frameTap` in `site-canvas.ts`) makes the frame wanted: it goes live first, and then takes the
   pointer. The server is `src/embed/site-snap.server.ts`: it keeps each snapshot in
   `design/.easel/review/site/_easel/review/site/snap/` (a new build removes it), and serves it with a CSP that blocks
   scripts. `codeAsk` reads the kept urls in `data-easel-urls` of the cover.
+
+## In flight
+
 - Stream `land-t9`: land the newest pack in create once, after the canvas work. The lead of `create/design-from-app`
   claims `apps/app/package.json`: ask it first, change only the devDep path line, add the tgz, remove the old one, and
   name `bun.lock` in create's ship.
@@ -54,10 +55,11 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
 ## Next steps
 
 1. T10c: the behavior as a drawing (a frame for each state, an arrow for each move, a pin for each rule) and the compare
-   grid with a verdict pin on each row. A frame is not live to the pointer on the canvas now (`pointer-events: none`): a
-   mode to use a frame (double tap, as tldraw) is open.
-2. T10d-b: ship the code, build the review site of create again, warm the snapshots once with agent-browser, and
-   measure with `review-speed-canvas.ts` (target: a tap to a shown frame under 300 ms at CPU x4).
+   grid with a verdict pin on each row. In a review build, a tap on a snapshot starts the frame and gives it the
+   pointer (T10d); in the dev site a frame does not take the pointer yet.
+2. After each new review build, warm the snapshots once: `bun ~/work/tmp/2026-12-08-site-land/warm-snaps.ts
+http://127.0.0.1:5394 <app>/design/.easel/review/site/_easel/review/site/snap <out.json>` (12 pages, 37 frames, 1 min).
+   Measured on 12-09: a menu tap to a shown frame 59 ms warm, 57 ms cold (CPU x4, 100 ms).
 3. T10e: land the pack in create (stream `land-t9`), then the person confirms on the phone (leg `confirm`).
 4. Then fill "Done" in `tasks/site.md`, empty "Touching", free the claims, run `preview rm easel-review`, and report.
 
@@ -73,6 +75,10 @@ cmds/embed-client.ts && bunx --no-install tinker check --write"`. vibea measures
 - Order before a ship: format the files (`bun --bun vp fmt --write <files>`), then `bunx --no-install tinker graph
 --write`, then the full check, then `scripts/ship.sh`. After the graph write on vibea, remove the line
   `outside .claude files{1} lines{40}` from `tinker.graph`: offload and CI do not count it.
+- To put a pack in the copy, use `rsync -a --checksum --delete`: the files of a pack have one fixed time, so a plain
+  `rsync -a` can keep the old bin.
+- A new server operation needs a line in `tinker.effects` for each exit. Only a check with tests writes it
+  (`--no-tests` does not), and a kind with a space has no line there.
 - A pack for create: `scripts/embed-pack.sh <dir>`, then `bun add <tgz> --ignore-scripts` in the app of the copy.
 - Quick tests: `offload --timeout 5min -- bun --bun vp test run <files>`.
 - Canvas speed: `bun ~/work/tmp/2026-12-08-site-land/review-speed-canvas.ts https://preview.vibea.dev/ easel-review <out.json>`
