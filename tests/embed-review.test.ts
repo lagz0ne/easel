@@ -402,7 +402,7 @@ test("the review server keeps the snapshot of a frame with the build: a save giv
   const scope = await scopeOf();
   expect(
     await scope.run(snapKeep, { input: { out: join(place.root, "none"), body: saved } }),
-  ).toEqual({ kind: "no build" });
+  ).toEqual({ kind: "missing" });
 });
 
 test("the review parts are the folders of design/options with an option.json, in order", async () => {

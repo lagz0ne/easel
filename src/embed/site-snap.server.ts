@@ -37,7 +37,7 @@ export const snapKeep = operation({
     if (!read.success) return { kind: "bad" as const };
 
     const site = join(out, "site");
-    if (!(await Bun.file(join(site, reviewFile)).exists())) return { kind: "no build" as const };
+    if (!(await Bun.file(join(site, reviewFile)).exists())) return { kind: "missing" as const };
 
     const { src, html, urls } = read.data;
     const name = Bun.hash(html).toString(16);

@@ -166,7 +166,7 @@ in tinker.graph, not in the code`.
         under 1 s.
   - [ ] T10c the behavior as a drawing: a frame for each state, an arrow for each move, a pin for each rule; the compare
         grid with a verdict pin on each row. Check: browser tests; screenshots at 390 px and 1280 px.
-  - [ ] T10d the snapshot of a frame (the person 2026-12-09: "Go with A · HTML snapshot per frame"; SPEC-site.md rules
+  - [x] T10d (83712ad, 29de8f7) the snapshot of a frame (the person 2026-12-09: "Go with A · HTML snapshot per frame"; SPEC-site.md rules
         47 to 52; chart `site-snapshot`). In a review build a frame shows its HTML snapshot, and its app starts only
         after a tap. After a frame with no snapshot paints, the site sends its snapshot, and the review server keeps
         it with the build. The verdict code comes from the files that the snapshot keeps. Check:

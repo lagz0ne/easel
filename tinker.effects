@@ -813,6 +813,7 @@ embed.reviewAppAnswer value writes{}
 embed.reviewAsked value writes{}
 embed.reviewBuiltFile value writes{}
 embed.reviewBuiltRead value writes{}
+embed.reviewCodeHot value writes{}
 embed.reviewCodeUrls value writes{}
 embed.reviewEntryCss value writes{}
 embed.reviewFileAnswer value writes{}
@@ -850,6 +851,12 @@ embed.siteShown canvas writes{}
 embed.siteShown item writes{}
 embed.siteShown other writes{}
 embed.siteShown site writes{}
+embed.snapDir value writes{}
+embed.snapHot value writes{}
+embed.snapKeep bad writes{}
+embed.snapKeep kept writes{}
+embed.snapKeep missing writes{}
+embed.snapsRead value writes{}
 embed.snapshotBase value writes{}
 embed.stageList value writes{}
 embed.stampFile value writes{}

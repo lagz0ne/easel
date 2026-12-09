@@ -604,7 +604,7 @@ embed.siteSections exits{value} faults{} reads{} writes{} calls{} uses{} tree{.m
 embed.siteShown exits{canvas,item,other,site} faults{} reads{} writes{} calls{} uses{} tree{?? if .some if if && if} own{5} depth{1} reach{0} weight{5}
 embed.snapDir exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.snapHot exits{value} faults{} reads{} writes{} calls{embed.snapKeep} uses{} tree{embed.snapKeep ?:} own{1} depth{1} reach{2} weight{3}
-embed.snapKeep exits{bad,kept,no build} faults{} reads{} writes{} calls{embed.snapDir} uses{} tree{if if embed.snapDir} own{2} depth{1} reach{1} weight{2}
+embed.snapKeep exits{bad,kept,missing} faults{} reads{} writes{} calls{embed.snapDir} uses{} tree{if if embed.snapDir} own{2} depth{1} reach{1} weight{2}
 embed.snapShow exits{shown} faults{} reads{} writes{} calls{} uses{} tree{.flatMap(.find || if ?? if .addEventListener if)} own{7} depth{2} reach{0} weight{7}
 embed.snapStart exits{off,on} faults{} reads{} writes{} calls{embed.hotChannel,embed.snapShow,embed.snapTake} uses{} tree{embed.hotChannel || if || ?: .map embed.snapShow fn(&& ?: ?: for embed.snapShow) .addEventListener(embed.snapShow) .addEventListener(|| if if embed.snapTake .then(if ??))} own{19} depth{5} reach{5} weight{65}
 embed.snapTake exits{closed,taken} faults{} reads{} writes{} calls{embed.frameHtml} uses{} tree{|| if MutationObserver || if .map embed.frameHtml} own{4} depth{3} reach{1} weight{9}
