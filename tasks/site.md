@@ -80,7 +80,8 @@ build` makes the site, each frame as hashed bundles, and `easel review serve` se
   `tests/browser/embed-site.test.tsx`, `tests/cli-option*.test.ts`, `src/embed/verdict*.ts`, `src/embed/review*`,
   `src/cli/review.ts`, `tests/embed-review.test.ts`, `docs/embed-guide.md`, `src/embed/frame.tsx`,
   `cmds/site-css.ts`, `docs/statecharts/models/site/`, `docs/statecharts/site-canvas.md`, `docs/statecharts/charts.tsv`,
-  `docs/statecharts/README.md`
+  `docs/statecharts/README.md`, `docs/statecharts/site-snapshot.md`, `tests/embed-verdict.test.ts`,
+  `tests/browser/embed-verdict*`
 
 ## Plan
 
@@ -159,12 +160,18 @@ in tinker.graph, not in the code`.
       canvas, sections"; SPEC-site.md rules 39 to 46). The page switch was the slow part: with the CPU 4 times slower,
       the median switch was 1.5 s (warm) and 2.9 s (cold), because each page starts its frames again.
   - [x] T10a (916b5d5, graph 6f3d072) the chart `site-canvas` and its model `SiteCanvas.tla`. Check: `scripts/statecharts.sh --check site-canvas`.
-  - [ ] T10b the canvas: each page is a board, each top folder a section; pan, zoom and pinch; the menu and the address
+  - [x] T10b (f054c34) the canvas: each page is a board, each top folder a section; pan, zoom and pinch; the menu and the address
         move the camera; frames go live at rest, in view, at 30% or more, the centre first, one at a time. Check: the
         browser tests of each rule of the chart; `review-speed-cpu.ts` gives a median from a tap to a painted frame
         under 1 s.
   - [ ] T10c the behavior as a drawing: a frame for each state, an arrow for each move, a pin for each rule; the compare
         grid with a verdict pin on each row. Check: browser tests; screenshots at 390 px and 1280 px.
-  - [ ] T10d pictures in the review build: the shell of a frame shows its picture until the document paints.
+  - [ ] T10d the snapshot of a frame (the person 2026-12-09: "Go with A · HTML snapshot per frame"; SPEC-site.md rules
+        47 to 52; chart `site-snapshot`). In a review build a frame shows its HTML snapshot, and its app starts only
+        after a tap. After a frame with no snapshot paints, the site sends its snapshot, and the review server keeps
+        it with the build. The verdict code comes from the files that the snapshot keeps. Check:
+        `scripts/statecharts.sh --check site-snapshot`; the browser tests and the server tests of each rule; on the
+        review build of create, with the CPU 4 times slower, the median from a menu tap to a shown frame is under
+        300 ms.
   - [ ] T10e the land in create (the pack, with the yes of the lead of `create/design-from-app`), and the person
         confirms on the phone.

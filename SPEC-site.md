@@ -235,6 +235,25 @@ canvas, sections, a list that moves the camera), and the rules of the hosted vie
 45. A page that fails shows its finding on its board. The other boards show.
 46. Each board has its own verdicts and "read again" marks.
 
+### The snapshot of a frame
+
+The person, 2026-12-09: "Go with A · HTML snapshot per frame". Prior art: Percy and Chromatic keep a DOM
+snapshot of each page or story and show it with no code of the app; [canvas-speed](docs/canvas-speed.md)
+measures why a static frame is fast. Chart: [site-snapshot](docs/statecharts/site-snapshot.md).
+
+47. In a review build, a frame shows its snapshot when it has one. A snapshot is the HTML of the document of
+    the frame after it painted, with no scripts. It runs no code of the app. The dev site keeps no snapshot.
+48. A frame with a snapshot goes live only after the person taps it. Then it goes live by rule 43, and it
+    takes taps, scrolls and keys. A frame with no snapshot goes live by rule 43.
+49. After a frame with no snapshot paints and goes quiet, the site sends its snapshot to the review server.
+    The server keeps it with the build. A new build removes it.
+50. Until the document paints, the snapshot stays on top. A far frame stops at rest, and its snapshot shows
+    again.
+51. The verdict code of a frame comes from the files that its snapshot keeps. So "read again" shows with no
+    live frame.
+52. A snapshot runs no script, also when a person opens its address. The server sends it with a policy that
+    blocks scripts.
+
 ## Current behavior
 
 - The embed shows frames of `design/copy/`, a whole copy of the frontend at a base commit.
@@ -253,7 +272,7 @@ canvas, sections, a list that moves the camera), and the rules of the hosted vie
 6. T5 the layer reader and its check, rules 19 and 20.
 7. T6 the compare grid and the verdict, rules 35 to 38.
 8. T7 the first site in create, after the lead of `create/design-from-app` agrees.
-9. T10 the canvas of the site, rules 39 to 46.
+9. T10 the canvas of the site, rules 39 to 46; T10d the snapshot of a frame, rules 47 to 52.
 
 ## Success criteria
 
