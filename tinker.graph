@@ -1969,7 +1969,7 @@ copy switch(case(cli.say) case(cli.say) case(cli.say)) cli.addUser cli.rename cl
 copy switch(case(cli.say) case(cli.say)) cli.canvasNew cli.canvasRm cli.deny cli.endSession cli.pageOrder
 copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson paseoAdapter.reportToEasel
 outside . files{1} lines{127}
-outside docs files{53} lines{2474}
+outside docs files{54} lines{2502}
 outside scripts files{2} lines{59}
 outside tests files{279} lines{63465}
 outside vendor files{26} lines{3747}
