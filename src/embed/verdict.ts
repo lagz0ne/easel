@@ -13,6 +13,8 @@ export const pageShownEvent = "easel:page-shown";
 
 export const codeQuietMs = 1500;
 
+export const hotPath = "/_easel/hot";
+
 export const verdictShape = z.object({
   page: z.string(),
   state: z.string(),
@@ -35,16 +37,78 @@ export const verdictHot = tag<() => unknown>({
   default: () => import.meta.hot,
 });
 
+export const verdictFetch = tag<() => typeof fetch | null>({
+  label: "embed.verdictFetch",
+  default: () =>
+    typeof document === "object" && document.documentElement.hasAttribute("data-easel-review")
+      ? fetch
+      : null,
+});
+
+const hotReplies = z.array(z.object({ event: z.string(), body: z.unknown() }));
+
+type HotHandler = (body: unknown) => void;
+
+type HttpHot = {
+  on: (event: string, handler: HotHandler) => void;
+  send: (event: string, body: unknown) => void;
+};
+
+const httpHots = new WeakMap<typeof fetch, HttpHot>();
+
+export const httpChannel = operation({
+  label: "embed.httpChannel",
+  depends: { verdictFetch },
+  run: ({ verdictFetch }) => {
+    const ask = verdictFetch();
+    if (ask === null) {
+      return { kind: "off" as const };
+    }
+
+    const kept = httpHots.get(ask);
+    if (kept !== undefined) {
+      return { kind: "on" as const, hot: kept, send: kept.send, on: kept.on };
+    }
+
+    const handlers = new Map<string, HotHandler[]>();
+    const hot: HttpHot = {
+      on: (event, handler) => {
+        handlers.set(event, [...(handlers.get(event) ?? []), handler]);
+      },
+      send: (event, body) => {
+        const init = {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ event, body }),
+        };
+        void ask(hotPath, init)
+          .then((answer) => answer.json())
+          .then(
+            (replies: unknown) => {
+              const read = hotReplies.safeParse(replies);
+              for (const reply of read.success ? read.data : []) {
+                for (const handler of handlers.get(reply.event) ?? []) handler(reply.body);
+              }
+            },
+            () => undefined,
+          );
+      },
+    };
+    httpHots.set(ask, hot);
+    return { kind: "on" as const, hot, send: hot.send, on: hot.on };
+  },
+});
+
 export const hotChannel = operation({
   label: "embed.hotChannel",
-  depends: { verdictHot },
-  run: ({ verdictHot }) => {
+  depends: { verdictHot, httpChannel },
+  run: ({ verdictHot, httpChannel }) => {
     const hot = verdictHot();
     const held = typeof hot === "object" && hot !== null;
     const send: unknown = held ? Reflect.get(hot, "send") : null;
     const on: unknown = held ? Reflect.get(hot, "on") : null;
     if (typeof send !== "function" || typeof on !== "function") {
-      return { kind: "off" as const };
+      return httpChannel.run();
     }
 
     return { kind: "on" as const, hot, send, on };

@@ -495,6 +495,34 @@ the code that the `src` frame of the state loads changes, the verdict shows "rea
 
 A page that does not load, or that throws, shows one finding in its place. The other pages open.
 
+### Review on a phone
+
+The dev site loads each frame as many small modules. Through a remote link, such as a phone on a
+mobile network, a page switch then takes some seconds. For a review from far away, build the site:
+
+1. Build the site:
+
+   ```sh
+   ./node_modules/.bin/easel review build
+   ```
+
+   It builds the shell of the site, and the app once for `src` and once for each option of
+   `design/options/`, into `design/.easel/review/`. Each frame then loads a few hashed files, and the
+   browser keeps them. An item frame shows an item of `src/ui` only.
+
+2. Serve the build:
+
+   ```sh
+   ./node_modules/.bin/easel review serve --port 5394
+   ```
+
+   It serves the pages at `http://127.0.0.1:5394/easel`, with the given files and the verdicts. A
+   click on `ok` or `wrong` writes `design/verdicts.json`, as on the dev site.
+
+A review build does not follow an edit. Build again after an edit. The code of a verdict comes from the
+files of the chunks that the frame loaded. It can differ from the code on the dev site, and then the
+verdict shows "read again" there.
+
 ## 12. When something goes wrong
 
 | What you see                                       | Cause and fix                                                                                                                                              |

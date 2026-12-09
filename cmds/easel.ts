@@ -141,6 +141,11 @@ const help = `easel: the canvas CLI. Every command takes --json (one JSON value 
                                                    answer, and exit 1 when there is one
   easel check                                      check the design part: write design/easel-env.d.ts, then tsc of
                                                    design/tsconfig.json; one line for each finding, exit 1 on one
+  easel review build                               build the site of design/pages for review on a phone: the shell, and
+                                                   the app for src and for each option, as hashed files in
+                                                   design/.easel/review; build again after an edit
+  easel review serve [--port <n>]                  serve that build on 127.0.0.1 (port 5394), with the given files and
+                                                   the verdicts; the dev site stays the place for live edits
   easel annotations check                          check design/annotations.json against the easel ids of design/copy:
                                                    easel/annotation-moved when the view of an id changed, and
                                                    easel/annotation-gone when no element has the id; exit 1 on one
@@ -205,6 +210,7 @@ Exit: 0 success, 1 another answer, 2 refused, 64 usage, 65 invalid, 69 unreachab
 const options = {
   json: { type: "boolean" },
   server: { type: "string" },
+  port: { type: "string" },
   name: { type: "string" },
   setup: { type: "string" },
   "no-wait": { type: "boolean" },
@@ -1060,6 +1066,15 @@ const designInvocations = [
     })),
   z
     .object({
+      positionals: z.tuple([z.literal("review"), z.literal("build")]),
+      values: z.strictObject(common),
+    })
+    .transform(({ values }): unknown => ({
+      at: values.server,
+      command: { kind: "design", act: { kind: "review", act: { kind: "build" } } },
+    })),
+  z
+    .object({
       positionals: z.tuple([z.literal("annotations"), z.literal("check")]),
       values: z.strictObject(common),
     })
@@ -1501,6 +1516,9 @@ const main = defineMain(async (ctx) => {
   const { env, args, signal, stdout, stderr, exit, cwd } = ctx;
   if (args[0] === "serve") {
     return (await import("./server")).default({ ...ctx, args: args.slice(1) });
+  }
+  if (args[0] === "review" && args[1] === "serve") {
+    return (await import("./easel-review")).default({ ...ctx, args: args.slice(2) });
   }
 
   const asJson = args.includes("--json");

@@ -114,10 +114,10 @@ cli.deadline exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .t
 cli.deliveries exits{value} faults{?} reads{} writes{} calls{?,cli.channelInvalid,cli.channelUsage,cli.deliveriesText,cli.queueDeadline,cli.queueExitOf,cli.queueFault,cli.say} uses{} tree{if(cli.channelUsage) if(cli.channelInvalid) cli.queueDeadline ? if(cli.queueFault) if(cli.queueFault) ?:(cli.deliveriesText) cli.say cli.queueExitOf} own{5} depth{4} reach{13} weight{75}
 cli.deliveriesText exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(?:) .map(?: ?: ?: ?:(?:(?? ??)))} own{14} depth{3} reach{0} weight{14}
 cli.deny exits{value} faults{?} reads{} writes{} calls{?,cli.deadline,cli.exitOf,cli.faultExit,cli.say} uses{} tree{cli.deadline ? if(cli.faultExit) if(cli.faultExit) switch(case(cli.say) case(cli.say)) cli.exitOf} own{3} depth{3} reach{9} weight{48}
-cli.design exits{value} faults{} reads{} writes{} calls{cli.designAtHome,cli.designCopy,cli.designFixture,cli.designIds,cli.designPatch} uses{} tree{if(cli.designAtHome) switch(case(cli.designCopy) case(cli.designPatch) case(cli.designIds) case(cli.designFixture))} own{2} depth{11} reach{188} weight{2792}
+cli.design exits{value} faults{} reads{} writes{} calls{cli.designAtHome,cli.designCopy,cli.designFixture,cli.designIds,cli.designPatch} uses{} tree{if(cli.designAtHome) switch(case(cli.designCopy) case(cli.designPatch) case(cli.designIds) case(cli.designFixture))} own{2} depth{11} reach{191} weight{2826}
 cli.designAbsentPaths exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(.then .then) .filter} own{0} depth{2} reach{0} weight{0}
 cli.designAnnotations exits{value} faults{} reads{} writes{} calls{cli.copyIdViews,cli.say,embed.annotationFindings} uses{} tree{if(cli.say) .then .then if(?? cli.say) .then .then if(cli.say) cli.copyIdViews embed.annotationFindings if(cli.say) .flatMap cli.say} own{4} depth{4} reach{10} weight{68}
-cli.designAtHome exits{value} faults{} reads{} writes{} calls{cli.designAnnotations,cli.designCheck,cli.designLook,cli.designPush,cli.option} uses{} tree{switch(case(cli.designLook) case(cli.designAnnotations) case(cli.designPush) case(cli.option) case(cli.designCheck))} own{1} depth{10} reach{167} weight{2313}
+cli.designAtHome exits{value} faults{} reads{} writes{} calls{cli.designAnnotations,cli.designCheck,cli.designLook,cli.designPush,cli.option,cli.reviewRun} uses{} tree{switch(case(cli.designLook) case(cli.designAnnotations) case(cli.designPush) case(cli.option) case(cli.designCheck) case(cli.reviewRun))} own{1} depth{10} reach{170} weight{2338}
 cli.designCheck exits{value} faults{} reads{} writes{} calls{cli.behaviorTests,cli.designUnread,cli.layerFindings,cli.optionTypeErrors,cli.pathExists,cli.say,embed.envWrite} uses{} tree{embed.envWrite cli.pathExists if else(cli.designUnread cli.optionTypeErrors .filter .map .filter .map) cli.behaviorTests cli.layerFindings ?:(?:) cli.say ?:} own{6} depth{4} reach{14} weight{45}
 cli.designCopy exits{value} faults{} reads{} writes{} calls{cli.designAbsentPaths,cli.designGit,cli.designUnsavedFiles,cli.designWriteCopy,cli.say} uses{} tree{cli.designGit if(cli.say) cli.designAbsentPaths if(cli.say) ?:(cli.designUnsavedFiles) if(cli.say) cli.designWriteCopy ?: cli.say} own{5} depth{3} reach{12} weight{31}
 cli.designDiffInTree exits{value} faults{} reads{} writes{} calls{cli.designGitText,cli.designPutCopy} uses{} tree{cli.designPutCopy .map cli.designGitText cli.designGitText cli.designGitText .filter} own{0} depth{2} reach{4} weight{5}
@@ -347,9 +347,11 @@ cli.reportCall exits{failed,started,state} faults{} reads{} writes{} calls{} use
 cli.requestLine exits{value} faults{} reads{} writes{} calls{queue.stateOf} uses{} tree{?:(?:) queue.stateOf ?:} own{4} depth{2} reach{1} weight{12}
 cli.requests exits{value} faults{?} reads{} writes{} calls{?,cli.queueBadLine,cli.queueDeadline,cli.queueExitOf,cli.queueFault,cli.queueUsage,cli.requestLine,cli.say} uses{} tree{if(cli.queueUsage cli.queueBadLine) cli.queueDeadline ? if(cli.queueFault) if(cli.queueFault) .map(cli.requestLine) cli.say || cli.queueExitOf} own{4} depth{3} reach{14} weight{75}
 cli.resolveText exits{value} faults{} reads{} writes{} calls{} uses{} tree{switch(case case case case case)} own{1} depth{1} reach{0} weight{1}
+cli.reviewBuild exits{value} faults{} reads{} writes{} calls{cli.optionWhere,cli.pathExists,cli.say,embed.reviewParts} uses{} tree{cli.pathExists if(cli.say) cli.optionWhere if(cli.say) embed.reviewParts .map for(?:(??) cli.say) cli.say} own{5} depth{2} reach{5} weight{11}
+cli.reviewRun exits{value} faults{} reads{} writes{} calls{cli.reviewBuild} uses{} tree{switch(case(cli.reviewBuild))} own{1} depth{3} reach{6} weight{26}
 cli.revoke exits{value} faults{?} reads{} writes{} calls{?,cli.deadline,cli.exitOf,cli.faultExit,cli.say} uses{} tree{cli.deadline ? if(cli.faultExit) if(cli.faultExit) switch(case(cli.say) case(cli.say) case(cli.say)) cli.exitOf} own{3} depth{3} reach{9} weight{48}
 cli.rm exits{value} faults{?} reads{} writes{} calls{?,cli.framesDeadline,cli.framesExitOf,cli.framesFault,cli.say} uses{} tree{cli.framesDeadline ? if(cli.framesFault) if(cli.framesFault) switch(case(cli.say) case(cli.say) case(cli.say)) cli.framesExitOf} own{3} depth{3} reach{10} weight{51}
-cli.run exits{value} faults{} reads{} writes{} calls{cli.canvasRun,cli.design,cli.kitRun,cli.mcp,cli.open,cli.shell,cli.stage,cli.workRun} uses{} tree{if(cli.canvasRun) if(cli.workRun) if(cli.kitRun) if(cli.mcp) if(cli.open) if(cli.stage) if(cli.design) cli.shell} own{7} depth{12} reach{457} weight{6797}
+cli.run exits{value} faults{} reads{} writes{} calls{cli.canvasRun,cli.design,cli.kitRun,cli.mcp,cli.open,cli.shell,cli.stage,cli.workRun} uses{} tree{if(cli.canvasRun) if(cli.workRun) if(cli.kitRun) if(cli.mcp) if(cli.open) if(cli.stage) if(cli.design) cli.shell} own{7} depth{12} reach{460} weight{6840}
 cli.runStageApp exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?:} own{2} depth{1} reach{0} weight{2}
 cli.runTinkerCheck exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 cli.say exits{value} faults{} reads{} writes{} calls{} uses{} tree{if ?:} own{2} depth{1} reach{0} weight{2}
@@ -486,7 +488,7 @@ embed.boxAt exits{found,none} faults{} reads{} writes{} calls{} uses{} tree{.fil
 embed.canvasModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: .map .map} own{1} depth{1} reach{0} weight{1}
 embed.canvasPage exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
 embed.codeAnswer exits{bad,code} faults{} reads{} writes{} calls{embed.codeFiles} uses{} tree{if embed.codeFiles .map(.catch)} own{1} depth{3} reach{1} weight{10}
-embed.codeAsk exits{asked,off} faults{} reads{} writes{} calls{embed.hotChannel} uses{} tree{embed.hotChannel || if .map} own{2} depth{1} reach{1} weight{7}
+embed.codeAsk exits{asked,off} faults{} reads{} writes{} calls{embed.hotChannel} uses{} tree{embed.hotChannel || if .map} own{2} depth{5} reach{2} weight{25}
 embed.codeFiles exits{value} faults{} reads{} writes{} calls{} uses{} tree{.flatMap(?: && && ?:(?:))} own{9} depth{3} reach{0} weight{9}
 embed.contractBase exits{made,noSchema,unmade} faults{} reads{} writes{} calls{embed.baseValue,embed.schemaOf} uses{} tree{embed.schemaOf if embed.baseValue || if ?? .map(??) if} own{4} depth{4} reach{12} weight{121}
 embed.declarationName exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??) if ?:} own{3} depth{1} reach{0} weight{3}
@@ -505,7 +507,8 @@ embed.givenFile exits{html,image,none} faults{} reads{} writes{} calls{} uses{} 
 embed.givenServe exits{value} faults{} reads{} writes{} calls{embed.givenFile} uses{} tree{embed.givenFile switch(case case case(?: ?:))} own{5} depth{2} reach{1} weight{12}
 embed.graphViews exits{value} faults{} reads{} writes{} calls{} uses{} tree{for(if ?? ?? .map(.filter) ?? ??)} own{3} depth{3} reach{0} weight{3}
 embed.holdCanvas exits{alone,held} faults{} reads{} writes{} calls{} uses{} tree{|| if fn fn} own{2} depth{1} reach{0} weight{2}
-embed.hotChannel exits{off,on} faults{} reads{} writes{} calls{} uses{} tree{&& ?: ?: || if} own{5} depth{1} reach{0} weight{5}
+embed.hotChannel exits{off,on} faults{} reads{} writes{} calls{embed.httpChannel} uses{} tree{&& ?: ?: || if(embed.httpChannel)} own{5} depth{5} reach{1} weight{23}
+embed.httpChannel exits{off,on} faults{} reads{} writes{} calls{} uses{} tree{if if fn(??) fn(.then .then(?: for(?? for)) .then)} own{12} depth{4} reach{0} weight{12}
 embed.injectStage exits{injected,noCapsules} faults{} reads{} writes{} calls{embed.insertAt,embed.scopeLists} uses{} tree{if embed.scopeLists embed.insertAt} own{1} depth{1} reach{2} weight{5}
 embed.inlineAssets exits{value} faults{} reads{} writes{} calls{embed.assetData} uses{} tree{.map(??) .filter(&&) for(embed.assetData) .replace(|| ?:)} own{5} depth{2} reach{1} weight{11}
 embed.insertAt exits{value} faults{} reads{} writes{} calls{} uses{} tree{.sort .reduce} own{0} depth{1} reach{0} weight{0}
@@ -545,10 +548,35 @@ embed.pageLoad exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then 
 embed.pageMount exits{value} faults{} reads{} writes{} calls{embed.frameWatch} uses{} tree{fn(?:) fn(if embed.frameWatch)} own{4} depth{6} reach{3} weight{50}
 embed.pageQuiet exits{quiet} faults{} reads{} writes{} calls{} uses{} tree{?: ?: MutationObserver} own{2} depth{1} reach{0} weight{2}
 embed.pageTree exits{value} faults{} reads{} writes{} calls{} uses{} tree{.catch .filter(&&) .map(?:) .sort} own{3} depth{2} reach{0} weight{3}
+embed.resolveAsk exits{value} faults{} reads{} writes{} calls{embed.optionAsked,embed.reviewOwnId,embed.withoutOption} uses{} tree{??(embed.optionAsked embed.optionAsked) ?:(embed.withoutOption) embed.reviewOwnId} own{1} depth{2} reach{3} weight{9}
+embed.reviewAnswer exits{value} faults{} reads{} writes{} calls{embed.reviewAppAnswer,embed.reviewAsked,embed.reviewBuiltFile,embed.reviewGivenAnswer,embed.reviewGivenFile,embed.reviewHotAnswer,embed.reviewPartDir,embed.reviewRoute,embed.reviewShellAnswer} uses{} tree{embed.reviewAsked embed.reviewRoute switch(case(embed.reviewHotAnswer) case(embed.reviewBuiltFile) case(embed.reviewGivenAnswer) case(embed.reviewGivenFile) case(embed.reviewShellAnswer) case(embed.reviewShellAnswer embed.reviewPartDir) case(embed.reviewAppAnswer))} own{1} depth{4} reach{24} weight{142}
+embed.reviewAppAnswer exits{value} faults{} reads{} writes{} calls{embed.reviewFileAnswer,embed.reviewInside,embed.reviewNone,embed.reviewPage,embed.reviewPartDir} uses{} tree{embed.reviewPartDir if(embed.reviewNone) embed.reviewInside && if(embed.reviewFileAnswer) ?:(embed.reviewPage embed.reviewNone)} own{4} depth{2} reach{5} weight{13}
+embed.reviewAsked exits{value} faults{} reads{} writes{} calls{} uses{} tree{??} own{0} depth{0} reach{0} weight{0}
+embed.reviewBuiltFile exits{value} faults{} reads{} writes{} calls{embed.reviewFileAnswer,embed.reviewInside,embed.reviewNone,embed.reviewPartDir} uses{} tree{?:(?? ??) embed.reviewPartDir ?:(embed.reviewInside) ?:(embed.reviewNone embed.reviewFileAnswer)} own{3} depth{2} reach{4} weight{13}
+embed.reviewBuiltRead exits{value} faults{} reads{} writes{} calls{} uses{} tree{if ?:} own{2} depth{1} reach{0} weight{2}
+embed.reviewCodeUrls exits{value} faults{} reads{} writes{} calls{embed.reviewBuiltRead,embed.reviewPartDir} uses{} tree{.map(if ?:(?? ??) embed.reviewPartDir ?:(embed.reviewBuiltRead) ??) .map} own{6} depth{3} reach{2} weight{20}
+embed.reviewFileAnswer exits{value} faults{} reads{} writes{} calls{} uses{} tree{?:} own{1} depth{1} reach{0} weight{1}
+embed.reviewGivenAnswer exits{value} faults{} reads{} writes{} calls{embed.givenServe,embed.reviewPage} uses{} tree{?? ?? embed.givenServe embed.reviewPage} own{0} depth{2} reach{3} weight{12}
+embed.reviewGivenFile exits{value} faults{} reads{} writes{} calls{embed.reviewFileAnswer,embed.reviewInside,embed.reviewNone} uses{} tree{?:(embed.reviewInside) ?:(embed.reviewNone embed.reviewFileAnswer)} own{2} depth{2} reach{3} weight{9}
+embed.reviewHot exits{value} faults{} reads{} writes{} calls{embed.codeAnswer,embed.reviewCodeUrls,embed.verdictRead,embed.verdictSave} uses{} tree{if if(embed.verdictRead) if(embed.verdictSave ?:) if if embed.reviewCodeUrls embed.codeAnswer ?:} own{8} depth{3} reach{7} weight{46}
+embed.reviewHotAnswer exits{value} faults{} reads{} writes{} calls{embed.reviewHot} uses{} tree{.catch embed.reviewHot} own{0} depth{3} reach{8} weight{46}
+embed.reviewHtml exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map} own{0} depth{1} reach{0} weight{0}
+embed.reviewInside exits{value} faults{} reads{} writes{} calls{} uses{} tree{?:} own{1} depth{1} reach{0} weight{1}
+embed.reviewItemFiles exits{value} faults{} reads{} writes{} calls{} uses{} tree{.filter .map} own{0} depth{1} reach{0} weight{0}
+embed.reviewItemModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: .map} own{1} depth{1} reach{0} weight{1}
+embed.reviewNone exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
+embed.reviewOwnId exits{value} faults{} reads{} writes{} calls{} uses{} tree{if ||(??)} own{2} depth{1} reach{0} weight{2}
+embed.reviewPage exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
+embed.reviewPartDir exits{value} faults{} reads{} writes{} calls{} uses{} tree{if || if} own{3} depth{1} reach{0} weight{3}
+embed.reviewParts exits{value} faults{} reads{} writes{} calls{} uses{} tree{.catch .filter(&&) .map(?:) .filter} own{3} depth{2} reach{0} weight{3}
+embed.reviewRecord exits{value} faults{} reads{} writes{} calls{} uses{} tree{.filter .map .map(.filter .map(??))} own{0} depth{2} reach{0} weight{0}
+embed.reviewRoute exits{value} faults{} reads{} writes{} calls{} uses{} tree{&& if if if if if ?:} own{7} depth{1} reach{0} weight{7}
+embed.reviewShell exits{html,missing} faults{} reads{} writes{} calls{embed.reviewBuiltRead,embed.reviewHtml} uses{} tree{embed.reviewBuiltRead .find if embed.reviewHtml} own{1} depth{1} reach{2} weight{3}
+embed.reviewShellAnswer exits{value} faults{} reads{} writes{} calls{embed.reviewNone,embed.reviewPage,embed.reviewShell} uses{} tree{?:(embed.reviewShell) ?:(embed.reviewPage embed.reviewNone)} own{2} depth{2} reach{5} weight{13}
 embed.saveSnapshot exits{bad,same,saved} faults{} reads{} writes{} calls{embed.inlineAssets,embed.snapshotBase} uses{} tree{if(??) embed.snapshotBase embed.inlineAssets .replace .catch if} own{2} depth{2} reach{3} weight{14}
 embed.schemaOf exits{value} faults{} reads{} writes{} calls{} uses{} tree{if(??)} own{1} depth{1} reach{0} weight{1}
 embed.scopeLists exits{value} faults{} reads{} writes{} calls{} uses{} tree{?: ?: if if} own{4} depth{1} reach{0} weight{4}
-embed.shellModule exits{value} faults{} reads{} writes{} calls{embed.itemModule,embed.pageTree,embed.siteModule} uses{} tree{switch(case(embed.pageTree embed.siteModule) case(embed.itemModule ?:))} own{3} depth{3} reach{3} weight{12}
+embed.shellModule exits{value} faults{} reads{} writes{} calls{embed.itemModule,embed.pageTree,embed.reviewItemFiles,embed.reviewItemModule,embed.siteModule} uses{} tree{switch(case(embed.pageTree embed.siteModule) case(?: if(embed.itemModule) embed.reviewItemFiles embed.reviewItemModule))} own{5} depth{3} reach{5} weight{20}
 embed.shellPage exits{value} faults{} reads{} writes{} calls{embed.canvasPage,embed.sitePage} uses{} tree{switch(case(embed.sitePage) case(embed.sitePage) case(embed.canvasPage))} own{1} depth{1} reach{2} weight{3}
 embed.siteModule exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map} own{0} depth{1} reach{0} weight{0}
 embed.sitePage exits{value} faults{} reads{} writes{} calls{} uses{} tree{} own{0} depth{0} reach{0} weight{0}
@@ -567,7 +595,7 @@ embed.topDeclarations exits{value} faults{} reads{} writes{} calls{embed.declara
 embed.verdictRead exits{value} faults{} reads{} writes{} calls{} uses{} tree{.catch || ?:} own{2} depth{1} reach{0} weight{2}
 embed.verdictSave exits{bad,saved} faults{} reads{} writes{} calls{embed.verdictRead} uses{} tree{if(??) embed.verdictRead .filter(||)} own{2} depth{1} reach{1} weight{4}
 embed.verdictShow exits{value} faults{} reads{} writes{} calls{} uses{} tree{?? ?: .map(?? .find(&&) && ?:(?:))} own{8} depth{3} reach{0} weight{8}
-embed.verdictStart exits{off,on} faults{} reads{} writes{} calls{embed.codeAsk,embed.hotChannel,embed.verdictShow} uses{} tree{embed.hotChannel if .addEventListener(?: if ??) .addEventListener(embed.verdictShow) .addEventListener(if if setTimeout(embed.codeAsk)) fn(&& ?: ?: embed.verdictShow) fn(if if embed.verdictShow)} own{18} depth{4} reach{3} weight{41}
+embed.verdictStart exits{off,on} faults{} reads{} writes{} calls{embed.codeAsk,embed.hotChannel,embed.verdictShow} uses{} tree{embed.hotChannel if .addEventListener(?: if ??) .addEventListener(embed.verdictShow) .addEventListener(if if setTimeout(embed.codeAsk)) fn(&& ?: ?: embed.verdictShow) fn(if if embed.verdictShow)} own{18} depth{5} reach{4} weight{59}
 embed.viewOpenings exits{value} faults{} reads{} writes{} calls{embed.elementOpenings,embed.topDeclarations} uses{embed.jsx} tree{embed.topDeclarations embed.elementOpenings .flatMap(.find(&&) || if)} own{4} depth{3} reach{6} weight{36}
 embed.virtualId exits{value} faults{} reads{} writes{} calls{embed.withOption} uses{} tree{if && if if ?:(embed.withOption)} own{5} depth{1} reach{1} weight{6}
 embed.wireCall exits{decode,encode,failed,invalid,link,missing,refused,value} faults{} reads{} writes{} calls{embed.wireReply,embed.wireStamp} uses{} tree{embed.wireReply if embed.wireStamp} own{1} depth{4} reach{28} weight{211}
@@ -1879,6 +1907,7 @@ capsule queue.starts exports{?,answer=rpc.answer,stream=rpc.stream} governs{} co
 capsule queue.viewer exports{?,answer=rpc.answer,stream=rpc.stream} governs{} config{implement,onError,onFinish,onStart,onSuccess,remote,retry} hooks{run,start}
 capsule queueServer exports{} governs{} config{perAddress,perPass,stdout} hooks{start}
 capsule release exports{install=release.install,version=release.version} governs{} config{build,client,commit,downloads,origin} hooks{}
+capsule reviewDoor exports{} governs{} config{place} hooks{start}
 capsule shareServer exports{} governs{} config{lockTime,maxWrongTries,opensPerMinute,passesPerLink,tryWindow} hooks{start}
 capsule speed exports{serverBudgets=speed.serverBudgets,speedArgs=speed.args,speedRun=speed.run} governs{} config{budgetTests,env,flags,output,panMs,panRuns,quietLoad,root,runs,settleMs,startMs,viewport} hooks{}
 capsule stage exports{api=stage.api,board=stage.board} governs{} config{} hooks{}
@@ -1915,11 +1944,14 @@ hook portLink.client#start reads{} writes{portLink.clientSide.set} runs{} wraps{
 hook portLink.server#run reads{portLink.serverSide.get} writes{} runs{portLink.serve,portLink.serveStream} wraps{portLink.accept,portLink.serve,portLink.serveStream} uses{}
 hook portLink.server#start reads{} writes{portLink.serverSide.set} runs{} wraps{} uses{?}
 hook queueServer#start reads{} writes{} runs{queue.load} wraps{} uses{}
+hook reviewDoor#start reads{} writes{} runs{embed.reviewAnswer} wraps{} uses{}
 hook shareServer#start reads{} writes{} runs{frames.loadShares} wraps{} uses{}
 hook stageServer#start reads{} writes{} runs{stage.restore} wraps{} uses{}
 hook ui#start reads{} writes{} runs{kit.contrast} wraps{} uses{look.styles,look.values.read}
 copy .flatMap(??(frames.removeFrameRow)) frames.dropFrame frames.writeCaseFrames
 copy ?:(cli.printed cli.signedIn) cli.keepGranted cli.waited
+copy ?:(embed.reviewNone embed.reviewFileAnswer) embed.reviewBuiltFile embed.reviewGivenFile
+copy ?:(embed.reviewPage embed.reviewNone) embed.reviewAppAnswer embed.reviewShellAnswer
 copy case(.map(?:) cli.say) cli.lookTellSet cli.pagesLs
 copy case(cli.forget cli.no) cli.waited cli.waited
 copy case(cli.say cli.lookStale) cli.lookTellSet cli.lookUndo
@@ -1935,5 +1967,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{53} lines{2474}
 outside scripts files{2} lines{59}
-outside tests files{277} lines{62960}
+outside tests files{278} lines{63422}
 outside vendor files{26} lines{3747}

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import { createScope, operation } from "@tinkered/core";
-import type { Plugin, ViteDevServer } from "vite-plus";
+import type { Plugin, UserConfig, ViteDevServer } from "vite-plus";
 import { z } from "zod";
 
 import { canvasModule, canvasPath, canvasScript } from "./canvas.server";
@@ -33,6 +33,50 @@ import { snapshotEvent } from "./stage";
 import { codeEvent, verdictEvent, verdictsAsk, verdictsEvent } from "./verdict";
 import { codeAnswer, verdictRead, verdictSave } from "./verdict.server";
 import { designChange, designLayers, dropEarlyRpc, graphViews, injectStage } from "./walk.server";
+
+export const reviewShape = z.object({
+  part: z.enum(["site", "app"]),
+  option: z.string().nullable(),
+});
+
+export type ReviewPart = z.infer<typeof reviewShape>;
+
+export const reviewKey = "easelReview";
+
+export const reviewFile = "easel-review.json";
+
+export const reviewRecord = operation({
+  label: "embed.reviewRecord",
+  input: z.object({
+    chunks: z.array(
+      z.object({
+        fileName: z.string(),
+        name: z.string(),
+        isEntry: z.boolean(),
+        moduleIds: z.array(z.string()),
+        css: z.array(z.string()),
+      }),
+    ),
+  }),
+  run: (_, { input: { chunks } }) => {
+    const entries = chunks
+      .filter((chunk) => chunk.isEntry)
+      .map((chunk) => ({ name: chunk.name, file: chunk.fileName, css: chunk.css }));
+    const modules = Object.fromEntries(
+      chunks.map((chunk) => [
+        chunk.fileName,
+        [
+          ...new Set(
+            chunk.moduleIds
+              .filter((id) => !id.startsWith("\0"))
+              .map((id) => id.split("?")[0] ?? id),
+          ),
+        ].sort(),
+      ]),
+    );
+    return { entries, modules };
+  },
+});
 
 const resourceTimingTag = {
   tag: "script",
@@ -94,6 +138,37 @@ export const virtualId = operation({
   },
 });
 
+export const reviewOwnId = operation({
+  label: "embed.reviewOwnId",
+  input: z.object({ id: z.string(), importer: z.string().optional(), review: z.boolean() }),
+  run: (_, { input: { id, importer, review } }) => {
+    if (!review) return false;
+
+    return importer === undefined || (id.split("?")[0] ?? id).endsWith(".html");
+  },
+});
+
+export const resolveAsk = operation({
+  label: "embed.resolveAsk",
+  input: z.object({
+    id: z.string(),
+    importer: z.string().optional(),
+    review: reviewShape.nullable(),
+    front: z.string(),
+  }),
+  depends: { optionAsked, withoutOption, reviewOwnId },
+  run: (deps, { input: { id, importer, review, front } }) => {
+    const option =
+      review?.option ??
+      deps.optionAsked.run({ input: id }) ??
+      deps.optionAsked.run({ input: importer });
+    const plain = option === null ? id : deps.withoutOption.run({ input: id });
+    const fromFront = importer?.startsWith(front) === true;
+    const own = deps.reviewOwnId.run({ input: { id, importer, review: review !== null } });
+    return { option, plain, fromFront, own };
+  },
+});
+
 export function easel(options: EaselViteOptions): Plugin {
   const scope = createScope();
 
@@ -110,14 +185,36 @@ export function easel(options: EaselViteOptions): Plugin {
     (options.copy === undefined ? join(options.app, "design") : dirname(options.copy));
   const root = options.root ?? options.app;
   const where = { root, options: join(design, "options") };
-  const held: { server?: ViteDevServer; alias: AliasEntry[] } = { alias: [] };
+  const held: { server?: ViteDevServer; alias: AliasEntry[]; review: ReviewPart | null } = {
+    alias: [],
+    review: null,
+  };
 
   return {
     name: "easel",
     enforce: "pre",
-    config: () => ({
-      resolve: { dedupe: ["@tinkered/core", "@tinkered/react", "zod", "react", "react-dom"] },
-    }),
+    config: (user): UserConfig => {
+      const dedupe = ["@tinkered/core", "@tinkered/react", "zod", "react", "react-dom"];
+      const asked = reviewShape.safeParse(Reflect.get(user, reviewKey));
+      if (!asked.success) return { resolve: { dedupe } };
+
+      const review = asked.data;
+      held.review = review;
+      const input: Record<string, string> =
+        review.part === "site"
+          ? { site: siteScript }
+          : { app: join(user.root ?? ".", "index.html"), item: itemScript };
+      return {
+        resolve: { dedupe },
+        build: {
+          assetsDir:
+            review.part === "site"
+              ? "_easel/review/site"
+              : `_easel/review/v/${review.option ?? "src"}`,
+          rollupOptions: { input },
+        },
+      };
+    },
     configResolved: (config) => {
       held.alias = config.resolve.alias.flatMap((one) =>
         typeof one.find === "string" ? [{ find: one.find, replacement: one.replacement }] : [],
@@ -229,18 +326,21 @@ export function easel(options: EaselViteOptions): Plugin {
         option === null ? plain : scope.run(optionHtml, { input: { html: plain, option } });
       return { html: shown, tags: [resourceTimingTag] };
     },
-    resolveId: async (id, importer) => {
-      const option =
-        scope.run(optionAsked, { input: id }) ?? scope.run(optionAsked, { input: importer });
-      const plain = option === null ? id : scope.run(withoutOption, { input: id });
-      const fromFront = importer?.startsWith(front) === true;
+    async resolveId(id, importer) {
+      const asked = scope.run(resolveAsk, {
+        input: { id, importer, review: held.review, front },
+      });
+      const { plain, option, fromFront } = asked;
       const virtual = scope.run(virtualId, { input: { plain, option, fromFront, client } });
       if (virtual !== null) return virtual;
-      if (option === null || held.server === undefined) return null;
+      if (option === null || asked.own) return null;
 
-      const container = held.server.pluginContainer;
+      const container = held.server?.pluginContainer;
       const input = { ...where, plain, importer, option, aliases: held.alias };
-      const resolve = (one: string, from?: string) => container.resolveId(one, from);
+      const resolve = (one: string, from?: string) =>
+        container === undefined
+          ? this.resolve(one, from, { skipSelf: true })
+          : container.resolveId(one, from);
       return scope.run(optionResolve, { input: { ...input, resolve } });
     },
     load: async (id) => {
@@ -252,7 +352,16 @@ export function easel(options: EaselViteOptions): Plugin {
 
       const shell = shellIds.get(id);
       if (shell !== undefined) {
-        const input = { kind: shell, design, root, site, load: sitePages, verdict: verdictClient };
+        const review = held.review === null ? undefined : { app: options.app };
+        const input = {
+          kind: shell,
+          design,
+          root,
+          site,
+          load: sitePages,
+          verdict: verdictClient,
+          review,
+        };
         return scope.run(shellModule, { input });
       }
 
@@ -290,6 +399,25 @@ export function easel(options: EaselViteOptions): Plugin {
       const input = { ...where, file, code, app: options.app, copy: options.copy };
       const stamped = scope.run(stampFile, { input });
       return stamped === null ? null : { code: stamped, map: null };
+    },
+    generateBundle(_output, bundle) {
+      if (held.review === null) return;
+
+      const chunks = Object.values(bundle).flatMap((one) =>
+        one.type === "chunk"
+          ? [
+              {
+                fileName: one.fileName,
+                name: one.name,
+                isEntry: one.isEntry,
+                moduleIds: one.moduleIds,
+                css: [...(one.viteMetadata?.importedCss ?? [])],
+              },
+            ]
+          : [],
+      );
+      const record = scope.run(reviewRecord, { input: { chunks } });
+      this.emitFile({ type: "asset", fileName: reviewFile, source: JSON.stringify(record) });
     },
     closeBundle: async () => {
       await scope.close();

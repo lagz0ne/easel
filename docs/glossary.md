@@ -156,17 +156,18 @@ The terms of [governed-design](intent/governed-design.md) and E13. A "handover" 
 
 The terms of [SPEC-site](../SPEC-site.md) and [base.md](base.md): the design site of one Tinker app.
 
-| Term            | Type      | Definition                                                                                                 |
-| --------------- | --------- | ---------------------------------------------------------------------------------------------------------- |
-| page            | noun      | A TSX file in `design/pages/` of an app. Its path is its route under `/easel/`. Its folder gives the menu. |
-| item            | noun      | One exported component of `src/ui/<layer>/` of an app.                                                     |
-| layer           | noun      | One level of the design system of an app: tokens, atoms, molecules, organisms, templates.                  |
-| behavior record | noun      | A typed file beside an item that gives its states, moves, hidden behavior and rules.                       |
-| option          | noun      | A named set of changed files of an app in `design/options/<name>/`. A frame shows the app with them.       |
-| behind          | adjective | The state of a file of an option when its file in `src` changed after the option took it.                  |
-| owed file       | noun      | A file outside an option that the types refuse when the option is in place. Delivery must change it.       |
-| element id      | noun      | The value of `data-easel-id` on a host element of a frame. It is equal in `src` and in each option.        |
-| verdict         | noun      | What a person says on one state of a counter-check: `ok` or `wrong`. It asks to read again after a change. |
+| Term            | Type      | Definition                                                                                                     |
+| --------------- | --------- | -------------------------------------------------------------------------------------------------------------- |
+| page            | noun      | A TSX file in `design/pages/` of an app. Its path is its route under `/easel/`. Its folder gives the menu.     |
+| item            | noun      | One exported component of `src/ui/<layer>/` of an app.                                                         |
+| layer           | noun      | One level of the design system of an app: tokens, atoms, molecules, organisms, templates.                      |
+| behavior record | noun      | A typed file beside an item that gives its states, moves, hidden behavior and rules.                           |
+| option          | noun      | A named set of changed files of an app in `design/options/<name>/`. A frame shows the app with them.           |
+| review build    | noun      | A build of the design site in `design/.easel/review/`, for a review from far away. It does not follow an edit. |
+| behind          | adjective | The state of a file of an option when its file in `src` changed after the option took it.                      |
+| owed file       | noun      | A file outside an option that the types refuse when the option is in place. Delivery must change it.           |
+| element id      | noun      | The value of `data-easel-id` on a host element of a frame. It is equal in `src` and in each option.            |
+| verdict         | noun      | What a person says on one state of a counter-check: `ok` or `wrong`. It asks to read again after a change.     |
 
 ### Hosted easel
 

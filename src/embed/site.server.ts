@@ -151,6 +151,48 @@ export const itemModule = operation({
     ].join("\n"),
 });
 
+export const reviewItemModule = operation({
+  label: "embed.reviewItemModule",
+  input: z.object({ root: z.string(), preview: z.string().nullable(), files: z.array(z.string()) }),
+  run: (_, { input: { root, preview, files } }) =>
+    [
+      'import { createElement, Fragment } from "react";',
+      'import { createRoot } from "react-dom/client";',
+      preview === null
+        ? "const Preview = Fragment;"
+        : `import Preview from ${JSON.stringify(preview)};`,
+      "const items = {",
+      ...files.map(
+        (file) =>
+          `  ${JSON.stringify(relative(root, file))}: () => import(${JSON.stringify(file)}),`,
+      ),
+      "};",
+      "const query = new URLSearchParams(location.search);",
+      'const [file = "", name = ""] = (query.get("item") ?? "").split("#");',
+      "const load = items[file];",
+      "const module = load === undefined ? {} : await load();",
+      "const Item = module[name];",
+      'const args = JSON.parse(query.get("args") ?? "{}");',
+      "const shown = Item === undefined",
+      '  ? createElement("p", { className: "easel-finding" }, `easel/review-item ${file}#${name} is not in the review build: put the item in src/ui`)',
+      "  : createElement(Item, args);",
+      'createRoot(document.getElementById("easel")).render(createElement(Preview, null, shown));',
+      "",
+    ].join("\n"),
+});
+
+export const reviewItemFiles = operation({
+  label: "embed.reviewItemFiles",
+  input: z.string(),
+  run: async (_, { input: app }) => {
+    const found = await Array.fromAsync(new Bun.Glob("src/ui/**/*.tsx").scan({ cwd: app }));
+    return found
+      .filter((path) => !/\.(test|spec)\.tsx$/.test(path))
+      .map((path) => join(app, path))
+      .sort();
+  },
+});
+
 export const shellModule = operation({
   label: "embed.shellModule",
   input: z.object({
@@ -160,9 +202,10 @@ export const shellModule = operation({
     site: z.string(),
     load: z.string(),
     verdict: z.string(),
+    review: z.object({ app: z.string() }).optional(),
   }),
-  depends: { pageTree, siteModule, itemModule },
-  run: async (deps, { input: { kind, design, root, site, load, verdict } }) => {
+  depends: { pageTree, siteModule, itemModule, reviewItemModule, reviewItemFiles },
+  run: async (deps, { input: { kind, design, root, site, load, verdict, review } }) => {
     switch (kind) {
       case "site": {
         const pages = await deps.pageTree.run({ input: design });
@@ -170,8 +213,13 @@ export const shellModule = operation({
       }
       case "item": {
         const preview = join(design, "preview.tsx");
-        const found = await Bun.file(preview).exists();
-        return deps.itemModule.run({ input: { root, preview: found ? preview : null } });
+        const shown = (await Bun.file(preview).exists()) ? preview : null;
+        if (review === undefined) {
+          return deps.itemModule.run({ input: { root, preview: shown } });
+        }
+
+        const files = await deps.reviewItemFiles.run({ input: review.app });
+        return deps.reviewItemModule.run({ input: { root, preview: shown, files } });
       }
     }
   },

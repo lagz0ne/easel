@@ -16,6 +16,7 @@ import { exits } from "./exit";
 import { optionCommand } from "./option";
 import { optionRun } from "./option-run";
 import { say } from "./output";
+import { reviewCommand, reviewRun } from "./review";
 
 const appPath = z
   .string()
@@ -38,6 +39,7 @@ const designHomeCommand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("push"), act: pushCommand }),
   z.object({ kind: z.literal("option"), act: optionCommand }),
   z.object({ kind: z.literal("check") }),
+  z.object({ kind: z.literal("review"), act: reviewCommand }),
 ]);
 
 export const designCommand = z.discriminatedUnion("kind", [
@@ -341,7 +343,15 @@ export const designFixture = operation({
 export const designAtHome = operation({
   label: "cli.designAtHome",
   input: designHomeCommand,
-  depends: { designHome, designLook, designAnnotations, designPush, optionRun, designCheck },
+  depends: {
+    designHome,
+    designLook,
+    designAnnotations,
+    designPush,
+    optionRun,
+    designCheck,
+    reviewRun,
+  },
   run: (deps, { input }) => {
     const home = resolve(deps.designHome);
     switch (input.kind) {
@@ -355,6 +365,8 @@ export const designAtHome = operation({
         return deps.optionRun.run({ input: { home, act: input.act } });
       case "check":
         return deps.designCheck.run({ input: home });
+      case "review":
+        return deps.reviewRun.run({ input: { home, act: input.act } });
     }
   },
 });

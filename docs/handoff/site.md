@@ -28,18 +28,23 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
 
 ## In flight
 
-- Leg `confirm`: the person opens the site of create, sets one verdict, and confirms. The dev server runs from the clean
-  clone `~/work/tmp/2026-12-08-site-land/main/apps/app` (`bun --bun vp dev --config design/vite.config.ts`, port 5392).
-  Do not run `bun install` in `~/dev/create`: its `bun.lock` has the dirty lines of another agent.
+- Leg `review` (T8, the person 2026-12-09: "fix the speed before I confirm: build the review site"): `easel review
+build|serve` (`src/cli/review.ts`, `src/embed/review.server.ts`, `cmds/easel-review.ts`, review mode of the Vite
+  plugin, the HTTP channel of `verdict.ts`). On the clean clone of create: median page switch 633 ms at 100 ms more
+  latency (the dev site: 2688 ms). The review server runs from `~/work/tmp/2026-12-08-site-land/main/apps/app` on
+  port 5394, as the preview `easel-review`. Then: ship in easel, land the new pack in create (the lead of
+  `create/design-from-app` owns `apps/app/package.json`; asked), then the leg `confirm` on the review site.
+- Do not run `bun install` in `~/dev/create`: its `bun.lock` has the dirty lines of another agent.
 
 ## Next steps
 
-1. The person opens the site of create, sets one verdict, and confirms (leg `confirm`).
+1. Ship T8, land the pack in create, then the person opens https://preview.vibea.dev/easel-review/easel/screens/admin/check,
+   sets one verdict, and confirms (leg `confirm`).
 2. Then fill "Done" in `tasks/site.md`, empty "Touching", and send the report.
 
 ## Waiting on the human
 
-- `confirm`: the person opens `/easel/screens/admin/check` of create, sets ok or wrong, and confirms.
+- `confirm`: the person opens `/easel/screens/admin/check` of the review site of create, sets ok or wrong, and confirms.
 
 ## How
 
@@ -51,6 +56,9 @@ cmds/embed-client.ts && bunx --no-install tinker check --write"`. vibea measures
   `outside .claude files{1} lines{40}` from `tinker.graph`: offload and CI do not count it.
 - A pack for create: `scripts/embed-pack.sh <dir>`, then `bun add <tgz> --ignore-scripts` in the app of the copy.
 - Quick tests: `offload --timeout 5min -- bun --bun vp test run <files>`.
+- Phone speed: `bun ~/work/tmp/2026-12-08-site-land/review-speed.ts https://preview.vibea.dev/ <preview name> <out.json>`
+  (100 ms more latency through CDP; exit 0 when the median page switch is less than 1 s).
+- A preview for the person: `preview add <name> <port>` (skill `preview`); never ask for ssh.
 
 ## Traps
 
@@ -71,6 +79,11 @@ cmds/embed-client.ts && bunx --no-install tinker check --write"`. vibea measures
 - tsc sorts a string union in its message: expect `"danger" | "plain"`, not the order of the source.
 - A ref callback of a parent runs after its children mount; `flushSync` in a ref callback does nothing.
 - `git clone --shared` under `~/work/tmp` is the way to work on create with no change in `~/dev/create`.
+- `tinker/plain` refuses a named helper function, and a `fetch` handler outside a capsule hook that runs an operation.
+  A long-running server is the `serve` capsule of `@tinkered/bun` with a handler capsule (`reviewDoor`).
+- `scope.run` with a signal rejects with `AbortError` when the signal aborts, even if the operation returns.
+- A review build with an option must not add `?option=` to an entry or to an `.html` id: Vite then does not read it as HTML.
+- Two Vite servers of one app share `node_modules/.vite`; a second config re-optimizes the deps of the first. Give it its own `cacheDir`.
 - create's `scripts/ship.sh` makes `bun.lock` (name `bun.lock` in the paths) and `apps/app/tinker.graph` itself on HEAD
   plus the ship. It does not read the dirty copies of the checkout. `tinker graph` counts `design/` (31 files).
 

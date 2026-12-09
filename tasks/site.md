@@ -42,6 +42,10 @@ values up to the screen Admin, with the behavior of each item, a counter-check a
 - The first site: create has the pages of 1 look page, 3 atoms, 2 molecules, 2 organisms, the template
   `ListPage` and the screen Admin. No page uses `tests/specimens` or `scripts/canvas` of create.
 - The embed works as before: `scripts/embed-check.sh` passes, and its canvas is the default page.
+- Review on a phone (the person, 2026-12-09: "fix the speed before I confirm: build the review site"): `easel review
+build` makes the site, each frame as hashed bundles, and `easel review serve` serves it. Through
+  `preview.vibea.dev`, with 100 ms more latency, the median page switch is less than 1 s (the dev site: 2.7 s).
+  A verdict set there goes to `design/verdicts.json`.
 
 ## Nono
 
@@ -60,6 +64,7 @@ values up to the screen Admin, with the behavior of each item, a counter-check a
 - `offload --timeout 5min -- bun run check:plain` prints `tinker check: OK`.
 - `offload -- scripts/embed-check.sh` passes on the design part of create, and opens each page of the site.
 - A test adds a page file, and reads it in the page tree. A test gives a wrong arg, and gets the finding.
+- `bun ~/work/tmp/2026-12-08-site-land/review-speed.ts https://preview.vibea.dev/ easel-review <out.json>` exits 0.
 - The person opens the site of create, sets one verdict, and confirms the first site.
 - Live: the hosted easel does not change. `bun run smoke` passes.
 
@@ -69,7 +74,8 @@ values up to the screen Admin, with the behavior of each item, a counter-check a
 - `src/embed/option.server.ts`, `src/embed/vite.server.ts`, `src/embed/walk.server.ts`, `src/embed/site*`,
   `src/embed/layers.ts`, `scripts/embed-pack.sh`, `src/cli/option*.ts`,
   `src/cli/design.ts`, `cmds/easel.ts`, `tests/embed-option.test.ts`, `tests/embed-site.test.ts`,
-  `tests/browser/embed-site.test.tsx`, `tests/cli-option*.test.ts`
+  `tests/browser/embed-site.test.tsx`, `tests/cli-option*.test.ts`, `src/embed/verdict*.ts`, `src/embed/review*`,
+  `src/cli/review.ts`, `tests/embed-review.test.ts`, `docs/embed-guide.md`
 
 ## Plan
 
@@ -131,6 +137,10 @@ in tinker.graph, not in the code`.
 - [x] T4 behavior record and its check: `<Item>.behavior.ts` is an object that `satisfies BehaviorRecord<typeof Item, states>` (no helper function: `tinker/plain`); `<Frame of state>` and `<Behavior of>` from `easel/frame`; `easel check` gives `easel/behavior` (tsc) and `easel/behavior-test`.
 - [x] T5 layer reader and its check (reads the imports; tinkered#91 has no `renders` edges yet): the layer of an item is its folder in `src/ui/`; `easel check` gives `easel/layer` for a use of a higher layer. On the create copy: 74 imports in the layers, 0 findings; an atom that imports an organism gives one line (`~/work/tmp/site-t5-layer-proof.log`).
 - [x] T6 the compare grid (counter-check and options) and the verdict: `<Compare rows columns>` puts states in rows and `src`, options and `design/given/` in columns; `ok` or `wrong` goes to `design/verdicts.json` over the HMR channel; a change of a file that the `src` frame loaded shows "read again". Proof on the create copy: `~/work/tmp/site-t6a-compare.png`, `~/work/tmp/site-t6b-verdict-proof.log`.
-- [ ] T7 the first site in create. Done in the copy `~/work/tmp/2026-12-08-easel-option-create/create/apps/app/design/pages/` (12 pages: Look, 3 atoms, 2 molecules, 2 organisms, ListPage, Admin with check and options; `easel check: OK`; `~/work/tmp/site-t7-pages.json`). Landing in `~/dev/create` waits on the person (road leg ask-create): the lead of create/design-from-app is closed. Before it, agree with the lead of `create/design-from-app`
+- [x] T7 the first site in create (create bba3e200, task T1317; on a clean clone: `easel check: OK`, 12 pages, 37 frames, 0 findings). Done in the copy `~/work/tmp/2026-12-08-easel-option-create/create/apps/app/design/pages/` (12 pages: Look, 3 atoms, 2 molecules, 2 organisms, ListPage, Admin with check and options; `easel check: OK`; `~/work/tmp/site-t7-pages.json`). Landing in `~/dev/create` waits on the person (road leg ask-create): the lead of create/design-from-app is closed. Before it, agree with the lead of `create/design-from-app`
       (`mission send`): the folder `apps/app/design/`, and typed behavior files in place of the `.md`
       files of `src/ui`.
+- [ ] T8 the review site: `easel review build` builds the site shell and, for `src` and each option, the app with its route and
+      item frames (hashed files under `design/.easel/review/`); `easel review serve` serves them, the given files, and the
+      verdict and code over HTTP (the code from the build manifest); `verdict.ts` uses HTTP when no HMR channel is there.
+      Check: `review-speed.ts` (Verify) exits 0 on the build of create.
