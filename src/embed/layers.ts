@@ -166,10 +166,11 @@ export const layerCellOutput = operation({
   depends: { layerCellSchema },
   run: ({ layerCellSchema }, { input }) => {
     const found = layerCellSchema.run({ input });
-    const parse = zodSchema.safeParse(found?.schema);
-    if (found === null || !parse.success) return null;
+    if (found === null) return null;
 
-    return found.keyed ? z.array(parse.data) : parse.data;
+    const parse = zodSchema.safeParse(found.schema);
+    const shape = parse.success ? parse.data : z.unknown();
+    return found.keyed ? z.array(shape) : shape;
   },
 });
 

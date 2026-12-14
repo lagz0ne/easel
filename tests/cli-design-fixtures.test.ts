@@ -125,6 +125,22 @@ test("easel fixture list names each address with its variants, and each case", a
   expect(empty.out()).toBe("no fixtures and no cases in design/. Run easel fixture new.\n");
 });
 
+test("easel fixture check finds a cell with no parse schema, and takes each answer of it, as it has no shape to check", async () => {
+  const a = await appWith({
+    "fixtures/orders.ts": [
+      "export default {",
+      '  cells: { orders: { mode: "keyed", parse: undefined, keyed: {} } },',
+      '  answers: { "orders.ask": { none: { set: () => [] } } },',
+      "};",
+      "",
+    ].join("\n"),
+    "cases/home.ts": 'export default { route: "/", answers: { "orders.ask": "none" } };\n',
+  });
+
+  expect(await a.fixture({ kind: "check" })).toBe(0);
+  expect(a.out()).toBe("fixture check: 1 fixtures, 1 cases, 1 answers, 0 bad\n");
+});
+
 test("easel fixture new writes a fixture for one api, and refuses a second time", async () => {
   const a = await appWith({});
   const asked = { kind: "new" as const, area: "projects", api: "@/project/contract#projectApi" };
