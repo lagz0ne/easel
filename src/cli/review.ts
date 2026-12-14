@@ -58,7 +58,9 @@ export const reviewPartBuild = operation({
     const why = failed.replace(colourMark, "");
     await mkdir(outDir, { recursive: true });
     await Bun.write(join(outDir, refusedFile), why);
-    const first = why.split("\n").find((line) => line.trim() !== "") ?? "";
+    const lines = why.split("\n").map((line) => line.trim());
+    const first =
+      lines.find((line) => /^\[[A-Z_]+\]/.test(line)) ?? lines.find((line) => line !== "") ?? "";
     const text = `review build: ${name} is refused: ${first}. Its frames show it. Run: easel option check ${option}`;
     deps.say.run({ input: { json: { refused: option, why: first }, text, error: true } });
     return { kind: "refused" as const };

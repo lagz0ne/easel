@@ -18,7 +18,7 @@ Your app must have all of these. Check each one before you start.
 
 | Need                                                          | How to check                                                              |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `@tinkered/core` 0.36.12 or later, before 0.38                | `jq -r .version node_modules/@tinkered/core/package.json`                 |
+| `@tinkered/core` 0.36.12 or later, before 0.41                | `jq -r .version node_modules/@tinkered/core/package.json`                 |
 | The client talks to the server through `@tinkered/bun/client` | `grep -rn "@tinkered/bun/client" src tinker cmds` gives a line            |
 | One client entry that makes the scope with `capsules: [`      | for example `cmds/browser.tsx`: `grep -n "capsules: \[" cmds/browser.tsx` |
 | An `index.html` for that entry                                | for example `cmds/index.html`                                             |
@@ -538,7 +538,7 @@ verdict shows "read again" there.
 | `tinker check` fails on a file in `design/copy/`   | Keep `design/` out of the checks of the app (step 3, item 3).                                                                                              |
 | `tinker/graph outside design`                      | Run `bun x tinker graph --write` and commit `tinker.graph`.                                                                                                |
 | `easel copy` refuses                               | The copy has changes that no patch holds. Run `easel patch` first, or `easel copy ... --force`.                                                            |
-| `@tinkered/core` 0.38 or later                     | easel accepts `>=0.36.12 <0.38`. Ask the easel lead for a new package.                                                                                     |
+| `@tinkered/core` 0.41 or later                     | easel accepts `>=0.36.12 <0.41`. Ask the easel lead for a new package.                                                                                     |
 
 ## 13. A start prompt for an agent in your repo
 

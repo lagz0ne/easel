@@ -37,7 +37,7 @@ test(
       "easel-annotations": "./bin/easel-annotations.js",
       "easel-check": "./bin/easel-check.js",
     });
-    expect(manifest.peerDependencies).toEqual({ "@tinkered/core": ">=0.36.12 <0.38" });
+    expect(manifest.peerDependencies).toEqual({ "@tinkered/core": ">=0.36.12 <0.41" });
     expect(Object.keys(manifest.dependencies).sort()).toEqual([
       "lightningcss",
       "oxc-parser",

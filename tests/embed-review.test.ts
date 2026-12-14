@@ -537,7 +537,7 @@ test("easel review build goes on when an option does not build: it gives the fin
   const { root, app, design } = await appWithOption();
   await Bun.write(join(design, "vite.config.ts"), "export default {};\n");
   expect(await git(root, "init", "-q", "-b", "main")).toBe(0);
-  const why = `${String.fromCharCode(27)}[31m[MISSING_EXPORT]${String.fromCharCode(27)}[0m "adminBoard" is not exported\n  at contract.ts`;
+  const why = `Build failed with 2 errors:\n\n${String.fromCharCode(27)}[31m[MISSING_EXPORT]${String.fromCharCode(27)}[0m "adminBoard" is not exported\n  at contract.ts`;
   const failing = async (config: InlineConfig) => {
     const review = Reflect.get(config, reviewKey);
     if (JSON.stringify(review).includes("wide")) throw new Error(why);
@@ -553,7 +553,7 @@ test("easel review build goes on when an option does not build: it gives the fin
     'review build: v/wide is refused: [MISSING_EXPORT] "adminBoard" is not exported. Its frames show it. Run: easel option check wide\n',
   );
   expect(await Bun.file(join(design, ".easel", "review", "v", "wide", "refused.txt")).text()).toBe(
-    '[MISSING_EXPORT] "adminBoard" is not exported\n  at contract.ts',
+    'Build failed with 2 errors:\n\n[MISSING_EXPORT] "adminBoard" is not exported\n  at contract.ts',
   );
 }, 60_000);
 

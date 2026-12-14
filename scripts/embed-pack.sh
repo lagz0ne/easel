@@ -59,7 +59,7 @@ cat >"$pkg/package.json" <<JSON
   "type": "module",
   "exports": { "./vite": "./src/embed/vite.js", "./embed": "./src/embed/layers.ts", "./frame": "./src/embed/frame.tsx" },
   "bin": { "easel": "./bin/easel.js", "easel-annotations": "./bin/easel-annotations.js", "easel-check": "./bin/easel-check.js" },
-  "peerDependencies": { "@tinkered/core": ">=0.36.12 <0.38" },
+  "peerDependencies": { "@tinkered/core": ">=0.36.12 <0.41" },
   "dependencies": {
     "zod": "$(version zod)",
     "oxc-parser": "$(version oxc-parser)",
