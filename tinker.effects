@@ -522,6 +522,8 @@ cli.requestLine value writes{}
 cli.requests value writes{}
 cli.resolveText value writes{}
 cli.reviewBuild value writes{}
+cli.reviewPartBuild built writes{}
+cli.reviewPartBuild refused writes{}
 cli.reviewRun value writes{}
 cli.revoke value writes{access.logins,access.users}
 cli.revoke value writes{access.users}
@@ -831,6 +833,8 @@ embed.reviewPage value writes{}
 embed.reviewPartDir value writes{}
 embed.reviewParts value writes{}
 embed.reviewRecord value writes{}
+embed.reviewRefused built writes{}
+embed.reviewRefused refused writes{}
 embed.reviewRoute value writes{}
 embed.reviewShell html writes{}
 embed.reviewShell missing writes{}

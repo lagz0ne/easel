@@ -169,7 +169,9 @@ After this delta:
     new files of the working tree, then the option. `easel option check` runs on it: the types, the
     fixture check, and `tinker check --no-tests`. A file of the option with a finding fails the check.
     A file outside the option with a type error is an owed file, not a failure.
-28. A frame of an option that the check refused shows the finding, not the frame.
+28. A frame of an option that the check refused shows the finding, not the frame. In a review build,
+    an option that does not build keeps its finding, the other parts build, and each frame of that option shows
+    `easel/option-refused <name>`.
 
 ### The changes by class
 

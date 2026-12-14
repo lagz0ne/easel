@@ -225,6 +225,7 @@ async function builtPlace() {
     [join(out, "v", "src", "favicon.svg")]: "<svg/>",
     [join(out, "v", "src", "_easel", "review", "v", "src", "app-1.js")]: "export {};",
     [join(out, "v", "bare", "index.txt")]: "no build",
+    [join(out, "v", "late", "refused.txt")]: 'the export "adminBoard" <is> missing',
     [join(app, "src", "admin.tsx")]: "export const a = 1;",
     [join(design, "given", "live", "list.png")]: "png",
   };
@@ -513,6 +514,47 @@ test("easel review build builds the site, src and each option into design/.easel
     app,
     root: expect.stringContaining("easel-review-"),
   });
+}, 60_000);
+
+test("the review server answers each frame of a refused option with its finding, and no code of the app", async () => {
+  const place = await builtPlace();
+
+  const frames = [
+    await answer(place, "/_admin?option=late&easel-case=admin"),
+    await answer(place, "/_easel/item?option=late&item=a#B"),
+  ];
+  const pages = await Promise.all(frames.map((page) => page.text()));
+  expect(frames.map((page) => page.status)).toEqual([200, 200]);
+  expect(pages[0]).toBe(pages[1]);
+  expect(pages[0]).toContain(
+    "easel/option-refused late: the review build of this option failed. Run: easel option check late",
+  );
+  expect(pages[0]).toContain("the export &quot;adminBoard&quot; &lt;is&gt; missing");
+  expect(pages[0]).not.toContain("<script");
+});
+
+test("easel review build goes on when an option does not build: it gives the finding, and keeps it for the frames of that option", async () => {
+  const { root, app, design } = await appWithOption();
+  await Bun.write(join(design, "vite.config.ts"), "export default {};\n");
+  expect(await git(root, "init", "-q", "-b", "main")).toBe(0);
+  const why = `${String.fromCharCode(27)}[31m[MISSING_EXPORT]${String.fromCharCode(27)}[0m "adminBoard" is not exported\n  at contract.ts`;
+  const failing = async (config: InlineConfig) => {
+    const review = Reflect.get(config, reviewKey);
+    if (JSON.stringify(review).includes("wide")) throw new Error(why);
+  };
+  const easelIn = await easelAt(
+    app,
+    reviewVite(async () => failing),
+  );
+
+  expect(await easelIn.run({ kind: "build" })).toBe(0);
+  expect(easelIn.out()).toContain("review build: site\nreview build: v/src\nreview build: 3 parts");
+  expect(easelIn.err()).toBe(
+    'review build: v/wide is refused: [MISSING_EXPORT] "adminBoard" is not exported. Its frames show it. Run: easel option check wide\n',
+  );
+  expect(await Bun.file(join(design, ".easel", "review", "v", "wide", "refused.txt")).text()).toBe(
+    '[MISSING_EXPORT] "adminBoard" is not exported\n  at contract.ts',
+  );
 }, 60_000);
 
 test("easel review serve serves the build on its port until the stop, and refuses when no build is there", async () => {

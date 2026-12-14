@@ -1,10 +1,11 @@
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
 import { operation, tag } from "@tinkered/core";
 import type { InlineConfig } from "vite-plus";
 import { z } from "zod";
 
-import { reviewFolder, reviewParts } from "@/embed/review.server";
+import { refusedFile, reviewFolder, reviewParts } from "@/embed/review.server";
 import { reviewKey } from "@/embed/vite.server";
 import type { ReviewPart } from "@/embed/vite.server";
 
@@ -29,10 +30,45 @@ export const reviewVite = tag<() => Promise<ViteBuild>>({
   default: async () => viteModule.parse(await import(vitePackage)).build,
 });
 
+const colourMark = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+
+export const reviewPartBuild = operation({
+  label: "cli.reviewPartBuild",
+  input: z.object({
+    build: z.custom<ViteBuild>((value) => typeof value === "function"),
+    inline: z.custom<InlineConfig>((value) => typeof value === "object" && value !== null),
+    option: z.string().nullable(),
+    name: z.string(),
+    outDir: z.string(),
+  }),
+  depends: { say },
+  run: async (deps, { input: { build, inline, option, name, outDir } }) => {
+    const failed =
+      option === null
+        ? await build(inline).then(() => null)
+        : await build(inline).then(
+            () => null,
+            (error: unknown) => (error instanceof Error ? error.message : String(error)),
+          );
+    if (failed === null || option === null) {
+      deps.say.run({ input: { json: { built: name }, text: `review build: ${name}` } });
+      return { kind: "built" as const };
+    }
+
+    const why = failed.replace(colourMark, "");
+    await mkdir(outDir, { recursive: true });
+    await Bun.write(join(outDir, refusedFile), why);
+    const first = why.split("\n").find((line) => line.trim() !== "") ?? "";
+    const text = `review build: ${name} is refused: ${first}. Its frames show it. Run: easel option check ${option}`;
+    deps.say.run({ input: { json: { refused: option, why: first }, text, error: true } });
+    return { kind: "refused" as const };
+  },
+});
+
 export const reviewBuild = operation({
   label: "cli.reviewBuild",
   input: z.string(),
-  depends: { reviewVite, reviewParts, optionWhere, pathExists, say },
+  depends: { reviewVite, reviewParts, reviewPartBuild, optionWhere, pathExists, say },
   run: async (deps, { input: home }) => {
     const design = join(home, "design");
     const configFile = join(design, "vite.config.ts");
@@ -60,15 +96,17 @@ export const reviewBuild = operation({
     const build = await deps.reviewVite();
     for (const review of parts) {
       const name = review.part === "site" ? "site" : join("v", review.option ?? "src");
+      const outDir = join(out, name);
       const inline = {
         configFile,
         mode: "production",
         logLevel: "warn" as const,
         [reviewKey]: review,
-        build: { outDir: join(out, name), emptyOutDir: true },
+        build: { outDir, emptyOutDir: true },
       };
-      await build(inline);
-      deps.say.run({ input: { json: { built: name }, text: `review build: ${name}` } });
+      await deps.reviewPartBuild.run({
+        input: { build, inline, option: review.option, name, outDir },
+      });
     }
 
     const place = { out, design, app: home, root: where.root };

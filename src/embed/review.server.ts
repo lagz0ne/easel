@@ -1,5 +1,5 @@
 import { readdir } from "node:fs/promises";
-import { join, normalize } from "node:path";
+import { basename, join, normalize } from "node:path";
 
 import type { Handler } from "@tinkered/bun";
 import { capsule, operation, tag } from "@tinkered/core";
@@ -14,6 +14,8 @@ import { codeAnswer, verdictRead, verdictSave } from "./verdict.server";
 import { reviewFile } from "./vite.server";
 
 export const reviewFolder = "review";
+
+export const refusedFile = "refused.txt";
 
 export const reviewPrefix = "/_easel/review/";
 
@@ -268,6 +270,25 @@ export const reviewGivenFile = operation({
   },
 });
 
+export const reviewRefused = operation({
+  label: "embed.reviewRefused",
+  input: z.string(),
+  run: async (_, { input: dir }) => {
+    const file = Bun.file(join(dir, refusedFile));
+    if (!(await file.exists())) return { kind: "built" as const };
+
+    const name = basename(dir);
+    const why = Bun.escapeHTML((await file.text()).slice(0, 20_000));
+    const html = [
+      '<!doctype html><html lang="en"><meta charset="utf-8"><title>easel: refused</title>',
+      '<body style="margin:0;padding:16px;font:13px/1.5 ui-monospace,monospace;color:#b45309;background:#fff">',
+      `<p class="easel-finding">easel/option-refused ${name}: the review build of this option failed. Run: easel option check ${name}</p>`,
+      `<pre style="white-space:pre-wrap;color:#57534e">${why}</pre></body></html>`,
+    ].join("");
+    return { kind: "refused" as const, html };
+  },
+});
+
 export const reviewShellAnswer = operation({
   label: "embed.reviewShellAnswer",
   input: z.object({
@@ -275,8 +296,11 @@ export const reviewShellAnswer = operation({
     name: z.enum(["site", "item"]),
     title: z.string(),
   }),
-  depends: { reviewShell, reviewPage, reviewNone },
+  depends: { reviewShell, reviewPage, reviewNone, reviewRefused },
   run: async (deps, { input: { dir, name, title } }) => {
+    const refused = dir === null ? null : await deps.reviewRefused.run({ input: dir });
+    if (refused?.kind === "refused") return deps.reviewPage.run({ input: refused.html });
+
     const shell = dir === null ? null : await deps.reviewShell.run({ input: { dir, name, title } });
     return shell?.kind === "html"
       ? deps.reviewPage.run({ input: shell.html })
@@ -287,10 +311,13 @@ export const reviewShellAnswer = operation({
 export const reviewAppAnswer = operation({
   label: "embed.reviewAppAnswer",
   input: routeAsk,
-  depends: { reviewPartDir, reviewInside, reviewFileAnswer, reviewPage, reviewNone },
+  depends: { reviewPartDir, reviewInside, reviewFileAnswer, reviewPage, reviewNone, reviewRefused },
   run: async (deps, { input: { place, path, option } }) => {
     const dir = deps.reviewPartDir.run({ input: { out: place.out, part: option } });
     if (dir === null) return deps.reviewNone.run({ input: noBuild });
+
+    const refused = await deps.reviewRefused.run({ input: dir });
+    if (refused.kind === "refused") return deps.reviewPage.run({ input: refused.html });
 
     const own = deps.reviewInside.run({ input: { dir, path } });
     if (own !== null && path !== "/index.html" && (await Bun.file(own).exists())) {
