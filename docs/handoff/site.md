@@ -51,22 +51,26 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
   compare row has a verdict pin on its `src` frame; its look comes from the verdict mark by CSS `:has`. The layout
   is inline style: the browser tests load no site CSS.
 
+- T10e, the land in create: create 4697677b2 (task T1686, pack 4c3c819), then create 5960f1f2b (task T1694, pack e7c2872), with the
+  yes of `create/design-from-app` and `create/zero-issues` (it claims `apps/app/package.json` now).
+- e7c2872: `easel review build` goes on when an option does not build. The option keeps its finding in
+  `v/<option>/refused.txt`, and each frame of it shows `easel/option-refused <option>` (rule 28). On create main the
+  option `place` is behind `src` (`adminBoard`, `adminRoom`), so its frames show that finding.
+
 ## In flight
 
-- Stream `land-t9`: land the newest pack in create once, after the canvas work. The lead of `create/design-from-app`
-  claims `apps/app/package.json`: ask it first, change only the devDep path line, add the tgz, remove the old one, and
-  name `bun.lock` in create's ship.
-- Do not run `bun install` in `~/dev/create`: its `bun.lock` has the dirty lines of another agent.
+- Nothing. The leg `confirm` waits on the person.
 
 ## Next steps
 
-1. In a review build, a tap on a snapshot starts the frame and gives it the pointer (T10d); in the dev site a frame
-   does not take the pointer yet.
-2. After each new review build, warm the snapshots once: `bun ~/work/tmp/2026-12-08-site-land/warm-snaps.ts
-http://127.0.0.1:5394 <app>/design/.easel/review/site/_easel/review/site/snap <out.json>` (12 pages, 37 frames, 1 min).
-   Measured on 12-09: a menu tap to a shown frame 59 ms warm, 57 ms cold (CPU x4, 100 ms).
-3. T10e: land the pack in create (stream `land-t9`), then the person confirms on the phone (leg `confirm`).
-4. Then fill "Done" in `tasks/site.md`, empty "Touching", free the claims, run `preview rm easel-review`, and report.
+1. The person confirms on the phone (leg `confirm`). The review server runs from the clone
+   `~/work/tmp/2026-12-08-site-land/land-t10e` (create main with pack e7c2872) on 5394 for 2 h, with
+   `preview share easel-review`.
+2. Then fill "Done" in `tasks/site.md`, empty "Touching", free the claims, run `preview rm easel-review`, and report.
+3. Open for create (not this mission): the strict case `admin` does not name `adminViews.ask`, `screen.tab` and
+   `screenOrders.ask`; the option `place` needs `easel option merge place` (1 conflict in `admin.vi.ts`); the pack
+   names `@tinkered/core >=0.36.12 <0.38` as a peer, and create has 0.40.0.
+4. The first line of a refused option says only "Build failed with 5 errors:". The full text is in the frame.
 
 ## Waiting on the human
 
@@ -108,6 +112,12 @@ cmds/embed-client.ts && bunx --no-install tinker check --write"`. vibea measures
   verdict changes from load to load.
 - A test of a position in `tests/browser` has no site CSS: a Tailwind class such as `absolute` or `m-0` does
   nothing there. Put the layout that a test reads in inline style.
+- A create ship from a worktree: branch `t-<task id>` (`paseo worktree create --mode branch-off --new-branch t/T<n>
+--base origin/main`), `TASK_ACTOR=paseo-<id> scripts/ship.sh -m ... -i T<n> -- <paths>`. Name a removed file by
+  its folder: git refuses a deleted path. A change of `package.json` makes the create check run the whole app suite,
+  so an older red test shows on your ship: run it on the commit before yours first.
+- When a full check fails on load timeouts, it does not write `tinker.effects`. Write the line of each new exit by
+  hand (`<label> <kind> writes{}`, sorted); CI gates then checks it (e7c2872).
 - A tsc message sorts a string union: expect `"late" | "plain"`, not the order of the source.
 - `tinker/plain` refuses a helper function such as `behavior()`: use a type and `satisfies`.
 

@@ -173,5 +173,5 @@ in tinker.graph, not in the code`.
         `scripts/statecharts.sh --check site-snapshot`; the browser tests and the server tests of each rule; on the
         review build of create, with the CPU 4 times slower, the median from a menu tap to a shown frame is under
         300 ms.
-  - [ ] T10e the land in create (the pack, with the yes of the lead of `create/design-from-app`), and the person
+  - [x] T10e (create 4697677b2 pack 4c3c819; e7c2872 review build goes on past a refused option, create 5960f1f2b pack e7c2872, task T1694) the land in create (the pack, with the yes of the lead of `create/design-from-app`), and the person
         confirms on the phone.
