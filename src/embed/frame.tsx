@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { type ComponentType, useId } from "react";
 
 import {
   Badge,
@@ -29,8 +29,13 @@ type PropsOf<C> = C extends ComponentType<infer P> ? P : never;
 
 type TestName = `${string}#${string}`;
 
-export type BehaviorRule = ({ must: string } | { may: string } | { mustNot: string }) & {
+export type BehaviorRule<S extends string = string> = (
+  | { must: string }
+  | { may: string }
+  | { mustNot: string }
+) & {
   test?: TestName;
+  on?: S;
 };
 
 export type BehaviorRecord<C, S extends string> = {
@@ -38,7 +43,7 @@ export type BehaviorRecord<C, S extends string> = {
   states: Record<S, { args: PropsOf<C>; note?: string }>;
   moves?: ReadonlyArray<{ from: NoInfer<S>; to: NoInfer<S>; by: string }>;
   hidden?: readonly string[];
-  rules?: readonly BehaviorRule[];
+  rules?: readonly BehaviorRule<NoInfer<S>>[];
 };
 
 type AnyRecord = {
@@ -92,7 +97,11 @@ function FrameBox({
   height: number;
 }) {
   return (
-    <figure data-slot="frame" className="easel-frame m-0 flex flex-col gap-2" style={{ width }}>
+    <figure
+      data-slot="frame"
+      className="easel-frame m-0 flex flex-col gap-2"
+      style={{ width, margin: 0 }}
+    >
       <figcaption className="flex min-w-0 flex-col gap-0.5 text-xs">
         <span className="truncate font-medium text-foreground">{title}</span>
         {note === undefined ? null : (
@@ -251,6 +260,13 @@ function CompareCell({ row, rows, column, width, height }: CompareCellProps) {
   );
 }
 
+const verdictPinLook = [
+  "absolute top-1 right-1 z-10 flex size-6 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground shadow ring-2 ring-background after:content-['?']",
+  "group-has-[[data-easel-shown=ok]]:bg-emerald-500 group-has-[[data-easel-shown=ok]]:text-white group-has-[[data-easel-shown=ok]]:after:content-['✓']",
+  "group-has-[[data-easel-shown=wrong]]:bg-destructive group-has-[[data-easel-shown=wrong]]:text-white group-has-[[data-easel-shown=wrong]]:after:content-['✗']",
+  "group-has-[[data-easel-shown^=read]]:bg-amber-500 group-has-[[data-easel-shown^=read]]:text-white group-has-[[data-easel-shown^=read]]:after:content-['↻']",
+].join(" ");
+
 function VerdictPart({ state }: { state: string }) {
   return (
     <div className="easel-verdict-part flex flex-col items-start gap-2">
@@ -312,7 +328,7 @@ export function Compare({
         </TableHeader>
         <TableBody>
           {names.map((name) => (
-            <TableRow key={name} data-easel-state={name} className="hover:bg-transparent">
+            <TableRow key={name} data-easel-state={name} className="group hover:bg-transparent">
               <TableHead scope="row" className="h-auto p-3 align-top">
                 <VerdictPart state={name} />
               </TableHead>
@@ -320,7 +336,11 @@ export function Compare({
                 <TableCell
                   key={labels[at]}
                   data-easel-state-frame={column === "src" ? name : undefined}
+                  className="relative"
                 >
+                  {column === "src" ? (
+                    <span data-easel-pin="verdict" aria-hidden="true" className={verdictPinLook} />
+                  ) : null}
                   <CompareCell
                     row={name}
                     rows={rows}
@@ -338,19 +358,37 @@ export function Compare({
   );
 }
 
-function RuleLine({ rule }: { rule: BehaviorRule }) {
-  const [word, text] =
-    "must" in rule
-      ? ["must", rule.must]
-      : "may" in rule
-        ? ["may", rule.may]
-        : ["must not", rule.mustNot];
+type RuleWord = "must" | "may" | "must not";
 
-  const variant = word === "must" ? "secondary" : word === "may" ? "outline" : "destructive";
+type NumberedRule = { rule: BehaviorRule; number: number; word: RuleWord };
+
+const ruleBadge = { must: "secondary", may: "outline", "must not": "destructive" } as const;
+
+const pinTone = {
+  must: "bg-primary text-primary-foreground",
+  may: "bg-secondary text-secondary-foreground",
+  "must not": "bg-destructive text-white",
+};
+
+function RulePin({ number, word }: { number: number; word: RuleWord }) {
+  return (
+    <span
+      data-easel-pin="rule"
+      className={`relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold shadow ring-2 ring-background ${pinTone[word]}`}
+    >
+      {number}
+    </span>
+  );
+}
+
+function RuleLine({ rule, number, word }: NumberedRule) {
+  const text = "must" in rule ? rule.must : "may" in rule ? rule.may : rule.mustNot;
 
   return (
     <li className="flex items-start gap-2">
-      <Badge variant={variant} className="mt-0.5">
+      <RulePin number={number} word={word} />
+      <span className="sr-only"> </span>
+      <Badge variant={ruleBadge[word]} className="mt-0.5">
         {word}
       </Badge>
       <span>
@@ -391,27 +429,238 @@ function BehaviorList({ name, items }: { name: string; items: readonly string[] 
   );
 }
 
-export function Behavior<R extends AnyRecord>({
+const drawPad = 24;
+
+const captionHeight = 48;
+
+const columnGap = 192;
+
+const rowGap = 72;
+
+const laneGap = 20;
+
+const loopRoom = 160;
+
+type Way = "forward" | "back" | "self";
+
+type Box = { x: number; y: number; width: number; height: number };
+
+type DrawnMove = { from: Box; to: Box; by: string; way: Way; move: string; lane: number };
+
+function MoveArrow({ from, to, by, way, move, lane, marker }: DrawnMove & { marker: string }) {
+  const right = from.x + from.width;
+  const fromMid = from.y + from.height / 2;
+  const toMid = to.y + to.height / 2;
+  const bend = columnGap / 2;
+  const fromFoot = from.x + from.width / 2;
+  const toFoot = to.x + to.width / 2;
+  const fromBottom = from.y + from.height;
+  const toBottom = to.y + to.height;
+  const loopTop = fromBottom - 30;
+  const loopBottom = fromBottom - 10;
+
+  const shapes = {
+    forward: {
+      d: `M ${right} ${fromMid} C ${right + bend} ${fromMid}, ${to.x - bend} ${toMid}, ${to.x} ${toMid}`,
+      x: (right + to.x) / 2,
+      y: (fromMid + toMid) / 2 - 8,
+    },
+    back: {
+      d: `M ${fromFoot} ${fromBottom} C ${fromFoot} ${lane}, ${toFoot} ${lane}, ${toFoot} ${toBottom}`,
+      x: (fromFoot + toFoot) / 2,
+      y: (fromBottom + toBottom) / 8 + (lane * 3) / 4 + 14,
+    },
+    self: {
+      d: `M ${right} ${loopTop} C ${right + 48} ${loopTop}, ${right + 48} ${loopBottom}, ${right} ${loopBottom}`,
+      x: right + 44,
+      y: (loopTop + loopBottom) / 2 + 4,
+    },
+  };
+  const shape = { ...shapes[way], anchor: way === "self" ? "start" : "middle" } as const;
+
+  return (
+    <g data-easel-move={move} data-easel-way={way}>
+      <path
+        d={shape.d}
+        fill="none"
+        strokeWidth={1.5}
+        markerEnd={`url(#${marker})`}
+        className="stroke-muted-foreground"
+      />
+      <text
+        x={shape.x}
+        y={shape.y}
+        textAnchor={shape.anchor}
+        strokeWidth={4}
+        className="fill-muted-foreground stroke-background text-xs [paint-order:stroke]"
+      >
+        {by}
+      </text>
+    </g>
+  );
+}
+
+function BehaviorDrawing({
   of,
+  rules,
   width,
   height,
+}: {
+  of: AnyRecord;
+  rules: readonly NumberedRule[];
+  width: number;
+  height: number;
+}) {
+  const marker = `easel-arrow-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const states = Object.keys(of.states);
+  const moves = of.moves ?? [];
+  const depth = new Map(states.slice(0, 1).map((state): [string, number] => [state, 0]));
+
+  states.forEach(() => {
+    const known = new Map(depth);
+    moves.forEach((move) => {
+      const from = known.get(move.from);
+      if (from !== undefined && !depth.has(move.to)) depth.set(move.to, from + 1);
+    });
+  });
+
+  const last = Math.max(-1, ...depth.values());
+  states
+    .filter((state) => !depth.has(state))
+    .forEach((state, at) => depth.set(state, last + 1 + at));
+
+  const boxes = new Map(
+    states.map((state): [string, Box] => {
+      const column = depth.get(state) ?? 0;
+      const row = states.filter((other) => depth.get(other) === column).indexOf(state);
+      const x = drawPad + column * (width + columnGap);
+      const y = drawPad + captionHeight + row * (height + captionHeight + rowGap);
+      return [state, { x, y, width, height }];
+    }),
+  );
+
+  const placed = [...boxes.values()];
+  const bottom = Math.max(0, ...placed.map((box) => box.y + box.height));
+  const ways = moves.map((move): Way => {
+    const step = (depth.get(move.to) ?? 0) - (depth.get(move.from) ?? 0);
+
+    return move.from === move.to ? "self" : step > 0 ? "forward" : "back";
+  });
+  const backs = ways.filter((way) => way === "back").length;
+
+  const drawn = moves.flatMap((move, at): DrawnMove[] => {
+    const from = boxes.get(move.from);
+    const to = boxes.get(move.to);
+    const way = ways[at] ?? "forward";
+    const lane = bottom + 32 + ways.slice(0, at).filter((one) => one === "back").length * laneGap;
+    const name = `${move.from} ${move.to}`;
+
+    return from === undefined || to === undefined
+      ? []
+      : [{ from, to, way, lane, by: move.by, move: name }];
+  });
+
+  const room = ways.includes("self") ? loopRoom : drawPad;
+  const size = {
+    width: Math.max(0, ...placed.map((box) => box.x + box.width)) + room,
+    height: bottom + (backs === 0 ? drawPad : 48 + backs * laneGap),
+  };
+
+  return (
+    <section aria-label="states" className="flex flex-col gap-3">
+      <div data-easel-pins="all" className="flex min-h-6 items-center gap-1.5">
+        {rules
+          .filter(({ rule }) => rule.on === undefined)
+          .map(({ number, word }) => (
+            <RulePin key={number} number={number} word={word} />
+          ))}
+        {rules.some(({ rule }) => rule.on === undefined) ? (
+          <span className="text-xs text-muted-foreground">on each state</span>
+        ) : null}
+      </div>
+      <div style={{ ...size, position: "relative" }}>
+        <svg
+          aria-hidden="true"
+          width={size.width}
+          height={size.height}
+          className="pointer-events-none overflow-visible"
+          style={{ position: "absolute", left: 0, top: 0 }}
+        >
+          <defs>
+            <marker
+              id={marker}
+              viewBox="0 0 10 10"
+              refX={9}
+              refY={5}
+              markerWidth={8}
+              markerHeight={8}
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 0 L 10 5 L 0 10 z" className="fill-muted-foreground" />
+            </marker>
+          </defs>
+          {drawn.map((move) => (
+            <MoveArrow key={`${move.move} ${move.by}`} marker={marker} {...move} />
+          ))}
+        </svg>
+        {states.map((state) => {
+          const box = boxes.get(state);
+          return box === undefined ? null : (
+            <div
+              key={state}
+              data-easel-node={state}
+              style={{
+                position: "absolute",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "flex-end",
+                left: box.x,
+                top: box.y - captionHeight,
+                height: box.height + captionHeight,
+              }}
+            >
+              <StateFrame of={of} state={state} width={width} height={height} />
+              <div
+                className="flex gap-1"
+                style={{ position: "absolute", right: -12, top: captionHeight - 12 }}
+              >
+                {rules
+                  .filter(({ rule }) => rule.on === state)
+                  .map(({ number, word }) => (
+                    <RulePin key={number} number={number} word={word} />
+                  ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export function Behavior<R extends AnyRecord>({
+  of,
+  width = 320,
+  height = 200,
 }: {
   of: R;
   width?: number;
   height?: number;
 }) {
   const moves = (of.moves ?? []).map((move) => `${move.from} → ${move.to}: ${move.by}`);
-  const rules = of.rules ?? [];
+  const rules = (of.rules ?? []).map((rule, at): NumberedRule => ({
+    rule,
+    number: at + 1,
+    word: "must" in rule ? "must" : "may" in rule ? "may" : "must not",
+  }));
 
   return (
     <div className="easel-behavior flex flex-col gap-6">
-      <section aria-label="states" className="flex flex-wrap gap-6">
-        {Object.keys(of.states).map((state) => (
-          <StateFrame key={state} of={of} state={state} width={width} height={height} />
-        ))}
-      </section>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <BehaviorDrawing of={of} rules={rules} width={width} height={height} />
+      <div className="sr-only">
         <BehaviorList name="moves" items={moves} />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
         <BehaviorList name="hidden" items={of.hidden ?? []} />
         <section aria-label="rules">
           <Card className="h-full">
@@ -423,8 +672,8 @@ export function Behavior<R extends AnyRecord>({
                 <p>none</p>
               ) : (
                 <ul className="flex flex-col gap-2">
-                  {rules.map((rule, at) => (
-                    <RuleLine key={at} rule={rule} />
+                  {rules.map((rule) => (
+                    <RuleLine key={rule.number} {...rule} />
                   ))}
                 </ul>
               )}

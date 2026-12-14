@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { expect, onTestFinished, test } from "vite-plus/test";
+import { expect, expectTypeOf, onTestFinished, test } from "vite-plus/test";
 
 import { Behavior, type BehaviorRecord, Compare, Frame } from "@/embed/frame";
 
@@ -120,10 +120,80 @@ test("the behavior of an item shows a frame for each state, the moves, the hidde
   expect(listOf(box, "moves")).toEqual(["open → late: the due date passes"]);
   expect(listOf(box, "hidden")).toEqual(["a screen reader reads the tone"]);
   expect(listOf(box, "rules")).toEqual([
-    "must: show the label (test: tests/ui/badge.test.tsx#shows the label)",
-    "may: shorten a long label",
-    "must not: wrap the label",
+    "1 must: show the label (test: tests/ui/badge.test.tsx#shows the label)",
+    "2 may: shorten a long label",
+    "3 must not: wrap the label",
   ]);
+});
+
+const shellOf = (box: HTMLElement, state: string) =>
+  box
+    .querySelector(`[data-easel-node=${state}] [data-slot=frame-shell]`)
+    ?.getBoundingClientRect() ?? new DOMRect();
+
+const arrowsOf = (box: HTMLElement) =>
+  [...box.querySelectorAll<SVGGElement>("[data-easel-move]")].map((arrow) => ({
+    move: arrow.dataset.easelMove,
+    way: arrow.dataset.easelWay,
+    by: arrow.textContent,
+  }));
+
+const lineOf = (box: HTMLElement, at: number) =>
+  box.querySelectorAll("[data-easel-move] path")[at]?.getBoundingClientRect() ?? new DOMRect();
+
+test("the drawing of a behavior puts a state after the state of its move, with an arrow between the frames", () => {
+  const box = shown(<Behavior of={badgeRecord} width={200} height={80} />);
+
+  const open = shellOf(box, "open");
+  const late = shellOf(box, "late");
+  const line = lineOf(box, 0);
+  expect(late.top).toBe(open.top);
+  expect(late.left).toBeGreaterThan(open.right + 100);
+  expect(arrowsOf(box)).toEqual([{ move: "open late", way: "forward", by: "the due date passes" }]);
+  expect(line.left).toBeGreaterThanOrEqual(open.right - 1);
+  expect(line.right).toBeLessThanOrEqual(late.left + 1);
+});
+
+const loopRecord = {
+  item: Badge,
+  states: { ...badgeRecord.states, gone: { args: { tone: "plain", label: "Gone" } } },
+  moves: [
+    { from: "open", to: "late", by: "the due date passes" },
+    { from: "late", to: "open", by: "a person pays" },
+    { from: "late", to: "late", by: "a day passes" },
+  ],
+} satisfies BehaviorRecord<typeof Badge, "open" | "late" | "gone">;
+
+test("a move back goes under the frames, a move to the same state loops beside it, and a state with no move in comes last", () => {
+  const box = shown(<Behavior of={loopRecord} width={200} height={80} />);
+
+  expect(arrowsOf(box).map((arrow) => [arrow.move, arrow.way])).toEqual([
+    ["open late", "forward"],
+    ["late open", "back"],
+    ["late late", "self"],
+  ]);
+  expect(lineOf(box, 1).bottom).toBeGreaterThan(shellOf(box, "open").bottom + 8);
+  expect(lineOf(box, 2).left).toBeGreaterThanOrEqual(shellOf(box, "late").right - 1);
+  expect(shellOf(box, "gone").left).toBeGreaterThan(shellOf(box, "late").right);
+});
+
+const pinnedRecord = {
+  ...badgeRecord,
+  rules: [{ must: "show the label" }, { mustNot: "wrap the label", on: "late" }],
+} satisfies BehaviorRecord<typeof Badge, "open" | "late">;
+
+test("each rule has a numbered pin: on the frame of its state, or on the drawing when it names no state", () => {
+  const box = shown(<Behavior of={pinnedRecord} />);
+
+  const pins = (at: string) =>
+    [...box.querySelectorAll(`${at} [data-easel-pin=rule]`)].map((pin) => pin.textContent);
+  expect(pins("[data-easel-node=late]")).toEqual(["2"]);
+  expect(pins("[data-easel-node=open]")).toEqual([]);
+  expect(pins("[data-easel-pins=all]")).toEqual(["1"]);
+  expect(listOf(box, "rules")).toEqual(["1 must: show the label", "2 must not: wrap the label"]);
+  expectTypeOf<
+    NonNullable<BehaviorRecord<typeof Badge, "open" | "late">["rules"]>[number]["on"]
+  >().toEqualTypeOf<"open" | "late" | undefined>();
 });
 
 test("a record with no moves, hidden behavior or rules says none for each", () => {
@@ -188,4 +258,17 @@ test("a compare grid of an item has one row for each state of its record", () =>
     ["late", null, "bold"],
   ]);
   expect(box.querySelector("iframe")?.width).toBe("200");
+});
+
+test("each row of a compare grid has a verdict pin on its src frame", () => {
+  const box = shown(<Compare rows={badgeRecord} columns={["bold", "src"]} />);
+
+  const rows = [...box.querySelectorAll<HTMLElement>("tbody tr")].map((row) => [
+    row.querySelectorAll("[data-easel-pin=verdict]").length,
+    row.querySelector("[data-easel-state-frame] [data-easel-pin=verdict]") !== null,
+  ]);
+  expect(rows).toEqual([
+    [1, true],
+    [1, true],
+  ]);
 });

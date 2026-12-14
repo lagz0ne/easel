@@ -127,13 +127,14 @@ After this delta:
     - `states`: `{ <name>: { args, note? } }`. The args are typed by the props of the item.
     - `moves`: `[{ from, to, by }]`, where `from` and `to` are state names.
     - `hidden`: a list of texts: a behavior that no frame shows, such as a focus trap.
-    - `rules`: `[{ must | may | mustNot: <text>, test?: "<test file>#<title>" }]`.
+    - `rules`: `[{ must | may | mustNot: <text>, test?: "<test file>#<title>", on?: <state> }]`. `on` names
+      the state that shows the rule (rule 55).
 17. `tsc` refuses a record with a move to a state that does not exist, a state that the type does not
     name, a name of the type with no state, or args that do not fit. `easel check` gives each as
     `easel/behavior`. It also refuses a rule that names a test that does not exist
     (`easel/behavior-test`). A state is its own case, so each state has one frame.
-18. A page of an item places `<Behavior of={record} />`. It shows a frame for each state, the moves
-    as a list, the hidden behavior and the rules.
+18. A page of an item places `<Behavior of={record} />`. It shows the drawing of the behavior (rules 53
+    to 55), the hidden behavior and the rules.
 
 ### Layers
 
@@ -254,6 +255,22 @@ measures why a static frame is fast. Chart: [site-snapshot](docs/statecharts/sit
 52. A snapshot runs no script, also when a person opens its address. The server sends it with a policy that
     blocks scripts.
 
+### The drawing of behavior
+
+The person, 2026-12-09: "no reason we should present those as texts", then 2026-12-14: "Go on". Prior art: the
+Stately visualizer of XState (a box for each state, an arrow with its event for each move) and the connectors of
+FigJam.
+
+53. The drawing has a frame for each state. The first state is in the first column. A state is one column after
+    the nearest state with a move to it. A state with no move to it comes after the other columns.
+54. Each move is an arrow with its `by` text. A move to a later column goes from the right edge of the frame to
+    the left edge of the next frame. A move to the same column or back goes under the frames. A move to the same
+    state loops on the right edge of its frame.
+55. Each rule has a pin with its number. The pin of a rule with `on` is on the frame of that state. The pins of
+    the other rules are above the drawing. The list of rules gives each number.
+56. In a compare grid, the `src` frame of each row has a verdict pin. It shows the verdict of the row: ok,
+    wrong, read again, or not read, with a mark and a colour.
+
 ## Current behavior
 
 - The embed shows frames of `design/copy/`, a whole copy of the frontend at a base commit.
@@ -272,7 +289,8 @@ measures why a static frame is fast. Chart: [site-snapshot](docs/statecharts/sit
 6. T5 the layer reader and its check, rules 19 and 20.
 7. T6 the compare grid and the verdict, rules 35 to 38.
 8. T7 the first site in create, after the lead of `create/design-from-app` agrees.
-9. T10 the canvas of the site, rules 39 to 46; T10d the snapshot of a frame, rules 47 to 52.
+9. T10 the canvas of the site, rules 39 to 46; T10d the snapshot of a frame, rules 47 to 52; T10c the drawing
+   of behavior, rules 53 to 56.
 
 ## Success criteria
 
