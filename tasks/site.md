@@ -164,7 +164,7 @@ in tinker.graph, not in the code`.
         move the camera; frames go live at rest, in view, at 30% or more, the centre first, one at a time. Check: the
         browser tests of each rule of the chart; `review-speed-cpu.ts` gives a median from a tap to a painted frame
         under 1 s.
-  - [ ] T10c the behavior as a drawing: a frame for each state, an arrow for each move, a pin for each rule; the compare
+  - [x] T10c (9959f1f) the behavior as a drawing (the person 2026-12-14: "Go on"; SPEC-site.md rules 53 to 56): a frame for each state, an arrow for each move, a pin for each rule; the compare
         grid with a verdict pin on each row. Check: browser tests; screenshots at 390 px and 1280 px.
   - [x] T10d (83712ad, 29de8f7) the snapshot of a frame (the person 2026-12-09: "Go with A · HTML snapshot per frame"; SPEC-site.md rules
         47 to 52; chart `site-snapshot`). In a review build a frame shows its HTML snapshot, and its app starts only

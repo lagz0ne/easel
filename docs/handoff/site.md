@@ -45,6 +45,12 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
   `design/.easel/review/site/_easel/review/site/snap/` (a new build removes it), and serves it with a CSP that blocks
   scripts. `codeAsk` reads the kept urls in `data-easel-urls` of the cover.
 
+- T10c, the drawing of behavior (the person 2026-12-14: "Go on"; SPEC-site.md rules 53 to 56): 9959f1f. `<Behavior>`
+  in `src/embed/frame.tsx` draws a frame for each state (a column for each step from the first state), an SVG arrow
+  with its `by` text for each move, and a numbered pin for each rule (a rule can name its state with `on`). Each
+  compare row has a verdict pin on its `src` frame; its look comes from the verdict mark by CSS `:has`. The layout
+  is inline style: the browser tests load no site CSS.
+
 ## In flight
 
 - Stream `land-t9`: land the newest pack in create once, after the canvas work. The lead of `create/design-from-app`
@@ -54,9 +60,8 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
 
 ## Next steps
 
-1. T10c: the behavior as a drawing (a frame for each state, an arrow for each move, a pin for each rule) and the compare
-   grid with a verdict pin on each row. In a review build, a tap on a snapshot starts the frame and gives it the
-   pointer (T10d); in the dev site a frame does not take the pointer yet.
+1. In a review build, a tap on a snapshot starts the frame and gives it the pointer (T10d); in the dev site a frame
+   does not take the pointer yet.
 2. After each new review build, warm the snapshots once: `bun ~/work/tmp/2026-12-08-site-land/warm-snaps.ts
 http://127.0.0.1:5394 <app>/design/.easel/review/site/_easel/review/site/snap <out.json>` (12 pages, 37 frames, 1 min).
    Measured on 12-09: a menu tap to a shown frame 59 ms warm, 57 ms cold (CPU x4, 100 ms).
@@ -101,6 +106,8 @@ cmds/embed-client.ts && bunx --no-install tinker check --write"`. vibea measures
 
 - A frame of create loads more than 250 resources: the plugin raises the buffer to 10000, or the code hash of a
   verdict changes from load to load.
+- A test of a position in `tests/browser` has no site CSS: a Tailwind class such as `absolute` or `m-0` does
+  nothing there. Put the layout that a test reads in inline style.
 - A tsc message sorts a string union: expect `"late" | "plain"`, not the order of the source.
 - `tinker/plain` refuses a helper function such as `behavior()`: use a type and `satisfies`.
 
