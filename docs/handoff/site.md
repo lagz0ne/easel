@@ -64,13 +64,15 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
 ## Next steps
 
 1. The person confirms on the phone (leg `confirm`). The review server runs from the clone
-   `~/work/tmp/2026-12-08-site-land/land-t10e` (create main with pack e7c2872) on 5394 for 2 h, with
+   `~/work/tmp/2026-12-08-site-land/land-t10e` (create main d1a3dbd68 with pack 13048f9) on 5394 for 2 h, with
    `preview share easel-review`.
 2. Then fill "Done" in `tasks/site.md`, empty "Touching", free the claims, run `preview rm easel-review`, and report.
-3. Open for create (not this mission): the strict case `admin` does not name `adminViews.ask`, `screen.tab` and
-   `screenOrders.ask`; the option `place` needs `easel option merge place` (1 conflict in `admin.vi.ts`); the pack
-   names `@tinkered/core >=0.36.12 <0.38` as a peer, and create has 0.40.0.
-4. The first line of a refused option says only "Build failed with 5 errors:". The full text is in the frame.
+3. The 4 findings of T10e are fixed (the person 2026-12-14: "Fix all 4 open findings"): easel 8e36d77 (peer
+   `@tinkered/core >=0.36.12 <0.41`; a refused option names its first error line) and 13048f9 (the fixture check
+   takes an answer of a data cell with no parse schema), and create T1699 (pack 13048f9; `easel option merge` of
+   `place` and `place-sorted`; the strict case `admin` answers `adminNews.ask`, `screen.tab`, `screenOrders.ask`).
+4. When `src` of create moves, a strict case or an option can fall behind again: run `easel option check <name>` and
+   read the notes of the admin frames after each pack swap.
 
 ## Waiting on the human
 
