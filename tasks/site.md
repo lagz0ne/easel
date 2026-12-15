@@ -3,7 +3,8 @@
 Lead: easel-10 (the session of the person, 2026-12-08), then the lead `easel/site` (2026-12-08). Accepted: 2026-12-08, the person: "The top of
 the mission: accept", with "Discovery (options of a screen): in" and "Where the behavior of an item
 lives: typed". The option checks: accepted 2026-12-08, the person: "The option checks of the mission:
-accept". Done: -.
+accept". Done: 2026-12-15, easel edba23e and create 4883e8f5f (task T1727, pack edba23e); the person:
+"confirmed" on the share link of the review site of create.
 
 The base: [docs/base.md](../docs/base.md). The person on 2026-12-08: "Focus much more on exploration
 because that'll cause the complexity. You said rendering off src, and that's where the breakpoint is.
@@ -73,15 +74,7 @@ build` makes the site, each frame as hashed bundles, and `easel review serve` se
 
 ## Touching
 
-- `docs/base.md`, `tasks/site.md`, `docs/handoff/site.md`, `SPEC-site.md`, `docs/glossary.md`
-- `src/embed/option.server.ts`, `src/embed/vite.server.ts`, `src/embed/walk.server.ts`, `src/embed/site*`,
-  `src/embed/layers.ts`, `scripts/embed-pack.sh`, `src/cli/option*.ts`,
-  `src/cli/design.ts`, `cmds/easel.ts`, `tests/embed-option.test.ts`, `tests/embed-site.test.ts`,
-  `tests/browser/embed-site.test.tsx`, `tests/cli-option*.test.ts`, `src/embed/verdict*.ts`, `src/embed/review*`,
-  `src/cli/review.ts`, `tests/embed-review.test.ts`, `docs/embed-guide.md`, `src/embed/frame.tsx`,
-  `cmds/site-css.ts`, `docs/statecharts/models/site/`, `docs/statecharts/site-canvas.md`, `docs/statecharts/charts.tsv`,
-  `docs/statecharts/README.md`, `docs/statecharts/site-snapshot.md`, `tests/embed-verdict.test.ts`,
-  `tests/browser/embed-verdict*`
+- Nothing. The mission is done.
 
 ## Plan
 

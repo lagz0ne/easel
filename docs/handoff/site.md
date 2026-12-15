@@ -57,26 +57,28 @@ shows `src`, or `src` with one option. The base and its reasons: `docs/base.md`.
   `v/<option>/refused.txt`, and each frame of it shows `easel/option-refused <option>` (rule 28). On create main the
   option `place` is behind `src` (`adminBoard`, `adminRoom`), so its frames show that finding.
 
+- The person confirmed the site on the share link (2026-12-15: "confirmed"). The mission is done.
+- edba23e: a frame snapshot names the files of its own server by path (rule 47). Before, a snapshot that a browser
+  on the server took kept `http://127.0.0.1:<port>` in its base and its links, and a share link showed frames with no
+  style. Create 4883e8f5f (task T1727) has pack edba23e, with the yes of `create/design-from-app` and `create/zero-issues`.
+
 ## In flight
 
-- Nothing. The leg `confirm` waits on the person.
+- Nothing. The mission is done.
 
 ## Next steps
 
-1. The person confirms on the phone (leg `confirm`). The review server runs from the clone
-   `~/work/tmp/2026-12-08-site-land/land-t10e` (create main d1a3dbd68 with pack 13048f9) on 5394 for 2 h, with
-   `preview share easel-review`.
-2. Then fill "Done" in `tasks/site.md`, empty "Touching", free the claims, run `preview rm easel-review`, and report.
-3. The 4 findings of T10e are fixed (the person 2026-12-14: "Fix all 4 open findings"): easel 8e36d77 (peer
+1. None for this mission. A new need of the site starts a new mission.
+2. The 4 findings of T10e are fixed (the person 2026-12-14: "Fix all 4 open findings"): easel 8e36d77 (peer
    `@tinkered/core >=0.36.12 <0.41`; a refused option names its first error line) and 13048f9 (the fixture check
    takes an answer of a data cell with no parse schema), and create T1699 (pack 13048f9; `easel option merge` of
    `place` and `place-sorted`; the strict case `admin` answers `adminNews.ask`, `screen.tab`, `screenOrders.ask`).
-4. When `src` of create moves, a strict case or an option can fall behind again: run `easel option check <name>` and
+3. When `src` of create moves, a strict case or an option can fall behind again: run `easel option check <name>` and
    read the notes of the admin frames after each pack swap.
 
 ## Waiting on the human
 
-- `confirm`: the person opens the review site of create on the phone, sets ok or wrong, and confirms.
+- Nothing.
 
 ## How
 
@@ -128,6 +130,9 @@ cmds/embed-client.ts && bunx --no-install tinker check --write"`. vibea measures
 - A test that spawns git needs a window (`, 60_000`): the project rule boot-on-default.
 - The merged tree must not link a `node_modules` folder whole: a workspace link then reads the repo copy, not the
   option copy. Link each entry, and point a workspace link into the tree.
+- A snapshot that a pack before edba23e took keeps the address of its browser. Remove
+  `design/.easel/review/site/_easel/review/site/snap/` (or build again) before you share such a site.
+- A share link (`preview share`) dies when the preview is added again. Make a new one after each `preview add`.
 - `design/.easel/` is local data. easel writes `design/.easel/.gitignore`; a merged tree must never copy it.
 - An app can have type errors of its own (a file that only its build makes). `option check` leaves them out.
 - `tests/speed-run.test.ts` failed once in CI on a timing count. A rerun of the job was green.
