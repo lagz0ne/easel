@@ -246,6 +246,8 @@ measures why a static frame is fast. Chart: [site-snapshot](docs/statecharts/sit
 
 47. In a review build, a frame shows its snapshot when it has one. A snapshot is the HTML of the document of
     the frame after it painted, with no scripts. It runs no code of the app. The dev site keeps no snapshot.
+    A snapshot names each file of its own server by path, so it keeps its look on each address of the
+    review site, such as a share link.
 48. A frame with a snapshot goes live only after the person taps it. Then it goes live by rule 43, and it
     takes taps, scrolls and keys. A frame with no snapshot goes live by rule 43.
 49. After a frame with no snapshot paints and goes quiet, the site sends its snapshot to the review server.

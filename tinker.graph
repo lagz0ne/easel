@@ -509,7 +509,7 @@ embed.elementOpenings exits{value} faults{} reads{} writes{} calls{embed.jsxRoot
 embed.envTypes exits{value} faults{} reads{} writes{} calls{} uses{} tree{.map(?:(.map))} own{2} depth{3} reach{0} weight{2}
 embed.envWrite exits{same,written} faults{} reads{} writes{} calls{embed.designLayers,embed.envTypes} uses{} tree{embed.designLayers .catch .filter .map embed.envTypes && if} own{2} depth{3} reach{2} weight{4}
 embed.fileExists exits{value} faults{} reads{} writes{} calls{} uses{} tree{.then .then} own{0} depth{1} reach{0} weight{0}
-embed.frameHtml exits{value} faults{} reads{} writes{} calls{} uses{} tree{for(&& if(.map)) for} own{5} depth{3} reach{0} weight{5}
+embed.frameHtml exits{value} faults{} reads{} writes{} calls{} uses{} tree{.forEach(&& if(.map)) for ?:} own{5} depth{3} reach{0} weight{5}
 embed.frameSeen exits{away,stopped,waits} faults{} reads{} writes{} calls{} uses{embed.frameLine} tree{if(&& if) if if} own{6} depth{2} reach{0} weight{6}
 embed.frameStart exits{started} faults{} reads{} writes{} calls{} uses{embed.frameLine} tree{for(.addEventListener(&&) setTimeout(&&) ??)} own{3} depth{2} reach{0} weight{3}
 embed.frameTap exits{moving,not a snapshot,tapped} faults{} reads{} writes{} calls{embed.framesLine} uses{embed.siteCamera} tree{?: ?: if if for embed.framesLine} own{5} depth{3} reach{1} weight{24}
@@ -1995,5 +1995,5 @@ copy ||(paseoAdapter.lastLine paseoAdapter.lastLine) paseoAdapter.paseoJson pase
 outside . files{1} lines{127}
 outside docs files{55} lines{2536}
 outside scripts files{2} lines{59}
-outside tests files{279} lines{64030}
+outside tests files{279} lines{64049}
 outside vendor files{26} lines{3747}

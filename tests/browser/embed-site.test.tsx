@@ -9,7 +9,7 @@ import { EaselSite } from "@/embed/site";
 import { framesLine, menuJump, paintedEvent, readZoom, siteHistory } from "@/embed/site-canvas";
 import { siteSections, sitePagesLoad } from "@/embed/site-pages";
 import type { SitePage } from "@/embed/site-pages";
-import { snapSave, snapStart, snapTake, snapsEvent } from "@/embed/site-snap";
+import { frameHtml, snapSave, snapStart, snapTake, snapsEvent } from "@/embed/site-snap";
 import { verdictHot } from "@/embed/verdict";
 
 function Home() {
@@ -546,4 +546,26 @@ test("with no snapshot list, or with no channel, the site keeps no snapshot", as
   }).ready;
   onTestFinished(() => void quiet.close());
   expect(quiet.run(snapStart, { input: canvas })).toEqual({ kind: "off" });
+});
+
+test("a snapshot names the files of its own server by path, so that it shows its look on each address of the review site, such as a share link", async () => {
+  const scope = await createScope({ capsules: [exits({ store: localStorage })] }).ready;
+  onTestFinished(() => void scope.close());
+  const frame = document.body.appendChild(document.createElement("iframe"));
+  onTestFinished(() => frame.remove());
+  const doc = frame.contentDocument;
+  if (doc === null) throw new Error("the frame has no document");
+
+  doc.open();
+  doc.write(
+    `<!doctype html><html><head><link rel="stylesheet" href="${location.origin}/_easel/review/v/src/style.css"><link rel="stylesheet" href="https://fonts.example/a.css"></head><body><p>admin list</p></body></html>`,
+  );
+  doc.close();
+  const html = scope.run(frameHtml, { input: doc });
+
+  expect(doc.URL.startsWith(location.origin)).toBe(true);
+  expect(html).not.toContain(location.origin);
+  expect(html).toMatch(/<base href="\/[^"]*">/);
+  expect(html).toContain('href="/_easel/review/v/src/style.css"');
+  expect(html).toContain('href="https://fonts.example/a.css"');
 });

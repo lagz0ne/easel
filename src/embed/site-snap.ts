@@ -39,12 +39,12 @@ export const frameHtml = operation({
   run: (_, { input: doc }) => {
     const root = document.importNode(doc.documentElement, true);
     const own = [...doc.querySelectorAll<HTMLStyleElement>("style")];
-    for (const [at, style] of [...root.querySelectorAll<HTMLStyleElement>("style")].entries()) {
+    [...root.querySelectorAll<HTMLStyleElement>("style")].forEach((style, at) => {
       const rules = own[at]?.sheet?.cssRules;
       if (style.textContent === "" && rules !== undefined) {
         style.textContent = [...rules].map((rule) => rule.cssText).join("\n");
       }
-    }
+    });
     for (const node of root.querySelectorAll(
       "script, noscript, link[rel=modulepreload], link[rel=preload]",
     )) {
@@ -54,7 +54,10 @@ export const frameHtml = operation({
     const base = document.createElement("base");
     base.href = doc.URL;
     root.querySelector("head")?.prepend(base);
-    return `<!doctype html>\n${root.outerHTML}`;
+
+    const html = `<!doctype html>\n${root.outerHTML}`;
+    const { origin } = new URL(doc.URL);
+    return origin === "null" ? html : html.replaceAll(`${origin}/`, "/");
   },
 });
 
