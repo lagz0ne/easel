@@ -37,7 +37,7 @@ The person starts a few leads, and gives each lead one mission (the user decided
   ship, a design round, a question to the person), each with a check command. Leads only add lines
   (`mission open|log|close easel/<mission> <stream> "<text>" [--check "<cmd>"]`); nobody rewrites it. It is the
   source of truth for open work. A lead writes only to its own mission's ledger. Work that is not in its mission
-  file goes to that mission's lead (`mission send`) or to the hub (`hubq`).
+  file goes to that mission's lead (`mission send`).
 - **Road.** Each mission has one road in its ledger: `mission road easel/<mission>`. It shows each leg from the
   start to the Success checks (the plan steps, the stops for the person) as done, now, next or waits on you. The
   lead writes it once from the plan and changes a leg when its state changes
